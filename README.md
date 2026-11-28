@@ -7,7 +7,7 @@
 | 作品名稱 | 澳門風味 · 傳統美食食譜 AI |
 | 形式 | 網頁應用（瀏覽器開啟即用，Flask + 前端靜態頁） |
 | 核心 AI | DeepSeek 官方 API（deepseek-chat）· 華為雲 MaaS 接入指南備用 |
-| 菜譜庫 | 179 道，六大類，人工核對 |
+| 菜譜庫 | 219 道，六大類，人工核對 |
 | 開發工具 | 華為雲 CodeArts IDE（碼道） |
 
 > 除了直接講菜名，亦支援**食材清單**說法：例如「我有豬扒同埋麵包」「我手上有雞蛋同麵粉」，助手會識別食材、自動配對菜譜庫，再給出精確克數同步驟。
@@ -23,7 +23,7 @@ huawei-ict/
     ├── ai_recipe_search.py    AI 檢索與生成邏輯
     ├── catalog_index.py       菜名識別與目錄索引
     ├── recipe_enrich.py       配方補充資料
-    ├── recipes_*.py           179 道菜譜資料（按六大類分檔）
+    ├── recipes_*.py           219 道菜譜資料（按六大類分檔）
     ├── static/                網頁介面（Azulejo 藍白瓷磚風格）
     ├── requirements.txt       Python 依賴
     ├── 【先看我】使用說明.txt   執行步驟（先讀這份）
@@ -39,7 +39,7 @@ huawei-ict/
 2. Windows 雙擊 `start.bat`；macOS 雙擊 `start.command`（首次會自動建 venv 並裝依賴）
 3. 瀏覽器開 <http://127.0.0.1:5000>
 
-未設定華為雲 API Key 時會進入**演示模式**：179 道內建菜譜照常可用，庫外菜給出標註為估算的本地配方。目前核心 AI 已切換至 **DeepSeek 官方 API**（因華為雲 MaaS 國際站對澳門地區有限制，見 進度.md 決策記錄）。Key 一律只存後端 `maas_key.txt`（已 gitignore，不會上傳）；換 Key 或引擎時於網頁頁首按「🔑 設定 Key」貼上即可，無需重啟。
+未設定華為雲 API Key 時會進入**演示模式**：219 道內建菜譜照常可用，庫外菜給出標註為估算的本地配方。目前核心 AI 已切換至 **DeepSeek 官方 API**（因華為雲 MaaS 國際站對澳門地區有限制，見 進度.md 決策記錄）。Key 一律只存後端 `maas_key.txt`（已 gitignore，不會上傳）；換 Key 或引擎時於網頁頁首按「🔑 設定 Key」貼上即可，無需重啟。
 
 ## 團隊協作方式
 

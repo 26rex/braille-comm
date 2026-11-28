@@ -291,6 +291,17 @@ try:
 except ImportError:
     pass  # 扩充文件缺失时仍可正常运行原有配方
 
+# 合并传统美食清单补录配方（依据完整清单补录的甜品、手信、饮品与咸点大菜）
+try:
+    from recipes_traditional_savory import TRADITIONAL_SAVORY_RECIPES
+    from recipes_traditional_sweet import TRADITIONAL_SWEET_RECIPES
+    for _group in (TRADITIONAL_SAVORY_RECIPES, TRADITIONAL_SWEET_RECIPES):
+        for _r in _group:
+            _r.setdefault("source", "standard")
+        RECIPES.extend(_group)
+except ImportError:
+    pass  # 扩充文件缺失时仍可正常运行原有配方
+
 # 说明：早期版本曾把 recipe_generator 生成的 1500+ 道「风味派生菜」并入菜谱库，
 # 但这些并非真实存在的澳门传统菜，容易误导用户与评委，已移除。
 # recipe_generator 现仅作为库外 AI 检索的本地兜底数据表保留，不对外作为菜式展示。
