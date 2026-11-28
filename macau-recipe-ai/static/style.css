@@ -209,13 +209,19 @@ body {
 
 /* 食谱卡片（AI 气泡内） */
 .recipe-card { margin-top: 14px; border-top: 1px dashed var(--blue-line); padding-top: 14px; }
+/* 大标题横幅：一眼看到「今日做什么」 */
 .recipe-title {
-  display: flex; align-items: center; gap: 9px;
-  font-size: 16px; font-weight: 700; color: var(--blue-deep);
-  margin-bottom: 4px;
+  display: flex; align-items: center; gap: 12px;
+  font-size: 21px; font-weight: 800; color: var(--blue-deep);
+  background: linear-gradient(90deg, #eaf2fb 0%, #f6faff 70%, rgba(246,250,255,0) 100%);
+  border-left: 5px solid var(--gold);
+  border-radius: 4px 14px 14px 4px;
+  padding: 13px 15px;
+  margin-bottom: 6px;
+  letter-spacing: .5px;
 }
-.recipe-title .r-emoji { font-size: 22px; }
-.recipe-meta { font-size: 11px; color: var(--ink-soft); margin-bottom: 14px; }
+.recipe-title .r-emoji { font-size: 30px; }
+.recipe-meta { font-size: 11px; color: var(--ink-soft); margin-bottom: 14px; padding-left: 4px; }
 
 .sec-label {
   display: flex; align-items: center; gap: 7px;
@@ -276,6 +282,36 @@ body {
 .send-btn:disabled { opacity: .55; cursor: wait; }
 .composer-hint { margin: 8px 0 0; text-align: center; font-size: 10.5px; color: #9aabc0; }
 
+/* 语音输入 / 语音播报按钮 */
+.icon-btn {
+  flex: none; width: 38px; height: 38px;
+  border: none; border-radius: 10px;
+  background: transparent; font-size: 17px;
+  cursor: pointer; transition: .18s; line-height: 1;
+}
+.icon-btn:hover { background: rgba(22,70,126,.08); }
+.mic-btn.listening {
+  background: #e8f1fa;
+  animation: mic-pulse 1.2s ease-in-out infinite;
+}
+.speak-btn.on { background: #e3f2e8; }
+@keyframes mic-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(196,74,58,.35); transform: scale(1); }
+  50%      { box-shadow: 0 0 0 7px rgba(196,74,58,0);  transform: scale(1.08); }
+}
+
+/* AI 消息底部：时间 + 读出按钮 */
+.msg-foot {
+  display: flex; align-items: center; gap: 6px;
+  margin-top: 4px;
+}
+.speak-one {
+  border: none; background: transparent;
+  font-size: 12px; cursor: pointer;
+  opacity: .45; transition: .15s; padding: 2px 4px; border-radius: 6px;
+}
+.speak-one:hover { opacity: 1; background: rgba(22,70,126,.08); }
+
 .footer {
   position: relative; z-index: 1;
   text-align: center; padding: 0 20px 18px;
@@ -302,8 +338,16 @@ body {
 .catalog-btn:hover { background: var(--blue); color: #fff; border-color: var(--blue); }
 
 /* 配方来源徽标（诚实区分标准配方与派生菜式） */
-.badge-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.mode-badge { margin-top: 0; }
+/* 徽标行：与上方贴士留出空位，唔好黐埋一齐 */
+.badge-row {
+  display: flex; flex-wrap: wrap; align-items: center;
+  gap: 10px 12px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--blue-line);
+}
+.badge-row .src-badge,
+.badge-row .mode-badge { margin-top: 0; line-height: 1.6; }
 .src-badge {
   display: inline-block; margin-top: 12px; padding: 3px 11px;
   border-radius: 999px; font-size: 10.5px; font-weight: 600;
@@ -524,18 +568,41 @@ body {
   .catalog-grid { grid-template-columns: repeat(3, 1fr); }
 }
 @media (max-width: 620px) {
-  html, body { height: 100vh; height: 100dvh; overflow: hidden; }
-  .topbar-inner { padding: 10px 14px; flex-wrap: wrap; gap: 10px; }
+  .topbar-inner { padding: 12px 14px; flex-wrap: wrap; }
   .header-right { width: 100%; justify-content: space-between; gap: 6px; }
   .status { font-size: 10px; padding: 6px 10px; }
-  .chat-shell { margin: 10px auto; padding: 0 10px; min-height: 0; }
-  .chat-card { min-height: 0; max-height: none; }
-  .chat-head { padding: 13px 16px; }
-  .online-tag { flex: none; white-space: nowrap; }
+  .chat-shell { margin: 14px auto; padding: 0 10px; }
+  .chat-card { max-height: calc(100vh - 150px); }
   .msg-content { max-width: 82%; }
   .messages { padding: 16px 12px; }
-  .footer { display: none; }
   .catalog-grid { grid-template-columns: repeat(2, 1fr); padding: 14px; }
   .catalog-head, .catalog-search, .catalog-controls, .catalog-pager { padding-left: 14px; padding-right: 14px; }
   .mini-catalog-list { grid-template-columns: 1fr; }
+}
+
+/* ---------------------------------------------------------------- 打字机逐字输出 */
+.stream-text { margin: 0 0 6px; line-height: 1.7; }
+.type-cursor {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: -0.15em;
+  background: #3b6ea5;
+  animation: cursor-blink 0.8s steps(1) infinite;
+}
+@keyframes cursor-blink { 50% { opacity: 0; } }
+
+.recipe-card .rp {
+  transition: opacity 0.4s ease, transform 0.4s ease;
+}
+.recipe-card .rp-hidden {
+  opacity: 0;
+  transform: translateY(10px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recipe-card .rp { transition: none; }
+  .recipe-card .rp-hidden { opacity: 1; transform: none; }
+  .type-cursor { animation: none; }
 }

@@ -30,6 +30,125 @@ function autoResize() {
   inputEl.style.height = Math.min(inputEl.scrollHeight, 120) + 'px';
 }
 
+// ---------------------------------------------------------------- 语音播报（TTS · 边听边煮）
+const MIC_PLACEHOLDER = '比如：我要做6个葡式蛋挞，少油一点…';
+const SPEAK_KEY = 'macau-voice-on';
+const ttsSupported = 'speechSynthesis' in window;
+const speakBtn = $('speakBtn');
+let voiceOn = false;
+try { voiceOn = ttsSupported && localStorage.getItem(SPEAK_KEY) === '1'; } catch (_) {}
+
+let zhVoice = null;
+function pickVoice() {
+  const vs = speechSynthesis.getVoices();
+  // 粤语（zh-HK / yue）优先，其次任何中文声音
+  return vs.find(v => /zh[-_](hk|mo)|yue|粵|粤|cantonese/i.test(v.lang + ' ' + v.name))
+      || vs.find(v => /^zh/i.test(v.lang)) || null;
+}
+function loadVoices() { zhVoice = pickVoice(); }
+if (ttsSupported) {
+  loadVoices();
+  speechSynthesis.onvoiceschanged = loadVoices;
+}
+
+function speakText(text) {
+  if (!ttsSupported || !text) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = zhVoice ? zhVoice.lang : 'zh-HK';
+  if (zhVoice) u.voice = zhVoice;
+  u.rate = 1; u.pitch = 1;
+  speechSynthesis.speak(u);
+}
+function stopSpeak() { if (ttsSupported) speechSynthesis.cancel(); }
+
+function updateSpeakBtn() {
+  if (!speakBtn) return;
+  speakBtn.classList.toggle('on', voiceOn);
+  speakBtn.textContent = voiceOn ? '🔊' : '🔇';
+  speakBtn.title = voiceOn ? '语音播报：开（点击关闭）' : '语音播报：关（点击开启）';
+}
+if (!ttsSupported && speakBtn) speakBtn.hidden = true; else updateSpeakBtn();
+
+speakBtn.addEventListener('click', () => {
+  voiceOn = !voiceOn;
+  try { localStorage.setItem(SPEAK_KEY, voiceOn ? '1' : '0'); } catch (_) {}
+  if (!voiceOn) stopSpeak();
+  updateSpeakBtn();
+});
+
+// 把 AI 回复转成适合朗读的文本：guides 读全文；食谱读开场白 + 制作步骤
+function buildSpokenText(data) {
+  if (!data || data.type === 'guide') return (data && data.reply) || '';
+  const steps = Array.isArray(data.steps) ? data.steps : [];
+  const stepPart = steps.map((s, i) => `第${i + 1}步，${s}`).join('。');
+  return `${data.reply || '食谱来啦。'}${stepPart ? ' 制作步骤：' + stepPart + '。' : ''}温馨提示请睇画面上的安全提醒。`;
+}
+
+// ---------------------------------------------------------------- 语音输入（Web Speech API · 手动开关）
+// 按一下 🎤 开始持续聆听，讲完再按一下 🎤 停止并发送（唔会中途自己断）
+const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+const micBtn = $('micBtn');
+let recog = null, listening = false, recogErrored = false;
+
+if (SpeechRec && micBtn) {
+  recog = new SpeechRec();
+  recog.lang = 'zh-HK';            // 粤语优先，普通话也识
+  recog.interimResults = true;
+  recog.continuous = true;         // 持续模式：停顿唔会断
+
+  const resetMic = () => {
+    listening = false;
+    micBtn.classList.remove('listening');
+    inputEl.placeholder = MIC_PLACEHOLDER;
+  };
+  recog.onstart = () => {
+    listening = true;
+    recogErrored = false;
+    micBtn.classList.add('listening');
+    inputEl.placeholder = '正在听你讲话…讲完再按一次 🎤 发送';
+    stopSpeak(); // 播报暂停，避免麦克风听到自己把AI说的话
+  };
+  recog.onerror = (e) => {
+    recogErrored = true;
+    resetMic();
+    if (e.error === 'not-allowed') {
+      addAiMessage('<p>🎤 麦克风权限被拒绝啦～ 请在浏览器地址栏右侧的锁头图标里允许「麦克风」，再按一次 🎤。</p>');
+    } else if (e.error === 'no-speech') {
+      addAiMessage('<p>🎤 冇听到你讲话呀，再按一次 🎤 慢慢讲。</p>');
+    } else if (e.error !== 'aborted') {
+      addAiMessage('<p>🎤 语音识别开小差了，可以用打字继续～</p>');
+    }
+  };
+  recog.onend = () => {
+    // 手动停止或识别自动结束时：把听到嘅内容发送出去
+    const text = (inputEl.value || '').trim();
+    resetMic();
+    if (recogErrored) { inputEl.value = ''; autoResize(); return; }
+    if (text) {
+      sendMessage(text);
+    } else {
+      addAiMessage('<p>🎤 冇听到内容喎，再按一次 🎤 慢慢讲啦～</p>');
+    }
+  };
+  recog.onresult = (e) => {
+    // continuous 模式：每次都从全部结果重建，已讲完的 + 正在讲的
+    let finalText = '', interim = '';
+    for (let i = 0; i < e.results.length; i++) {
+      const t = e.results[i][0].transcript;
+      if (e.results[i].isFinal) finalText += t; else interim += t;
+    }
+    inputEl.value = (finalText + interim).trim();
+    autoResize();
+  };
+  micBtn.addEventListener('click', () => {
+    if (listening) { recog.stop(); return; } // 停止后 onend 里发送
+    try { recog.start(); } catch (_) {}
+  });
+} else if (micBtn) {
+  micBtn.hidden = true; // 浏览器不支持就隐藏按钮
+}
+
 function addUserMessage(text) {
   const el = document.createElement('div');
   el.className = 'msg msg-user';
@@ -69,9 +188,10 @@ function buildRecipeHTML(data) {
   const tips = data.tips.map(t => `<li>${escapeHtml(t)}</li>`).join('');
 
   let badgeText, badgeClass;
+  const engineLabel = window.AI_ENGINE || '华为云 MaaS';
   if (isAi) {
     if (data.mode === 'maas_search') {
-      badgeText = '✦ 华为云 MaaS · AI 检索生成'; badgeClass = 'maas';
+      badgeText = `✦ ${engineLabel} · AI 检索生成`; badgeClass = 'maas';
     } else if (data.mode === 'maas_search_fallback') {
       badgeText = '⚠ MaaS 兜底 · 本地推导'; badgeClass = 'demo';
     } else {
@@ -79,7 +199,7 @@ function buildRecipeHTML(data) {
     }
   } else {
     badgeText = data.mode === 'maas'
-      ? '✦ 华为云 MaaS · AI 生成'
+      ? `✦ ${engineLabel} · AI 生成`
       : (data.mode === 'maas_fallback' ? '⚠ MaaS 兜底 · 标准配方' : '演示模式 · 标准配方');
     badgeClass = data.mode === 'maas' ? 'maas' : 'demo';
   }
@@ -90,8 +210,6 @@ function buildRecipeHTML(data) {
   let srcBadge;
   if (isAi) {
     srcBadge = '<span class="src-badge ai">目录外菜式 · 华为云 MaaS 检索配方（估算）</span>';
-  } else if (r.creative) {
-    srcBadge = '<span class="src-badge generated">新派创作 · 人工核对克数（非传统菜）</span>';
   } else {
     srcBadge = '<span class="src-badge standard">澳门传统菜 · 人工核对克数与传统做法</span>';
   }
@@ -106,12 +224,11 @@ function buildRecipeHTML(data) {
 
   // 传统做法优先；库外菜没有考据时显示「烹饪技巧」
   const traditionText = (r.tradition || '').trim();
-  const traditionLabel = isAi
+  const traditionLabel = isAi || !traditionText
     ? '烹饪技巧（非传统做法）'
-    : (r.creative ? '新派创作说明（非传统菜）'
-      : (traditionText ? '传统做法' : '烹饪技巧（非传统做法）'));
+    : '传统做法';
   const traditionBox = traditionText ? `
-    <div class="tradition-box ${(isAi || r.creative) ? 'technique' : ''}">
+    <div class="tradition-box ${isAi ? 'technique' : ''}">
       <div class="tb-label">${traditionLabel}</div>
       <p>${escapeHtml(traditionText)}</p>
     </div>` : '';
@@ -146,26 +263,28 @@ function buildRecipeHTML(data) {
       <p class="ai-caveat ${meta.ai_active ? 'active' : ''}">${meta.ai_active ? 'ℹ️' : '⚠️'} ${escapeHtml(meta.caveat)}</p>
     </div>` : '';
 
+  // 每个部分包一层 .rp，前端会逐个浮现（豆包式分段展示）
   return `
-    <p>${escapeHtml(data.reply || '好嘞，食谱来啦！')}</p>
-    <div class="recipe-card">
+    <div class="rp">
       <div class="recipe-title"><span class="r-emoji">${r.emoji || '🍽️'}</span>${escapeHtml(r.name)}</div>
       <div class="recipe-meta">${codeTag}${escapeHtml(r.category || '')} · 已按 ${r.servings} ${escapeHtml(r.serving_unit)} ${isAi ? '估算' : '精确换算'} · 基准 ${r.base_servings} ${escapeHtml(r.serving_unit)}${strokeTag}${timeTag}</div>
-
-      ${aiBox}
-      ${safetyBox}
-
+    </div>
+    ${aiBox ? `<div class="rp">${aiBox}</div>` : ''}
+    <div class="rp">${safetyBox}</div>
+    <div class="rp">
       <div class="sec-label">食材清单${isAi ? '（估算克数，请按实际核对）' : ''}</div>
       <table class="ing-table"><tbody>${ingredients}</tbody></table>
-
+    </div>
+    <div class="rp">
       <div class="sec-label">制作步骤</div>
       <ol class="step-list">${steps}</ol>
-
-      ${traditionBox}
-
+    </div>
+    ${traditionBox ? `<div class="rp">${traditionBox}</div>` : ''}
+    <div class="rp">
       <div class="sec-label">温馨提示（含安全提醒）</div>
       <div class="tips-box"><ul>${tips}</ul></div>
-
+    </div>
+    <div class="rp">
       <div class="badge-row">
         ${srcBadge}
         <span class="mode-badge ${badgeClass}">${badgeText}</span>
@@ -185,6 +304,139 @@ function addAiMessage(html) {
     </div>`;
   messagesEl.appendChild(el);
   scrollBottom();
+}
+
+// ---------------------------------------------------------------- 打字机逐字输出（豆包式）
+const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// 把 text 逐字写入 el；返回「立即完成」函数（点击跳过用），纯展示时返回 null
+function typeText(el, text, onDone) {
+  if (REDUCED_MOTION || !text) {
+    el.textContent = text || '';
+    if (onDone) onDone();
+    return null;
+  }
+  // 速度自适应：短句慢一点有仪式感，长句加速避免久等（总时长约 1.2~2.4 秒）
+  const delay = Math.max(10, Math.min(32, Math.round(2200 / Math.max(text.length, 1))));
+  const cursor = document.createElement('span');
+  cursor.className = 'type-cursor';
+  let i = 0, timer = null, done = false;
+  const finish = () => {
+    if (done) return;
+    done = true;
+    clearTimeout(timer);
+    el.textContent = text;
+    if (onDone) onDone();
+  };
+  const step = () => {
+    if (done) return;
+    i++;
+    el.textContent = text.slice(0, i);
+    el.appendChild(cursor);
+    scrollBottom();
+    if (i < text.length) timer = setTimeout(step, delay);
+    else { cursor.remove(); done = true; if (onDone) onDone(); }
+  };
+  timer = setTimeout(step, delay);
+  return finish;
+}
+
+// AI 消息：先逐字打出回复文字，结束后食谱卡片逐个部分浮现；点击气泡可跳过
+function addAiMessageStream(replyText, cardHTML, spokenText) {
+  const el = document.createElement('div');
+  el.className = 'msg msg-ai';
+  el.innerHTML = `
+    <div class="msg-avatar">🧑‍🍳</div>
+    <div class="msg-content">
+      <div class="bubble">
+        <p class="stream-text"></p>
+        ${cardHTML ? '<div class="recipe-card revealed" hidden></div>' : ''}
+      </div>
+      <div class="msg-foot">
+        <span class="msg-time">${nowTime()}</span>
+        ${ttsSupported ? '<button type="button" class="speak-one" title="读出这条回复">🔊</button>' : ''}
+      </div>
+    </div>`;
+  messagesEl.appendChild(el);
+  scrollBottom();
+
+  const toSpeak = spokenText != null ? spokenText : (replyText || '');
+  const speakOne = el.querySelector('.speak-one');
+  if (speakOne && toSpeak) {
+    speakOne.addEventListener('click', (ev) => {
+      ev.stopPropagation(); // 不要触发「点击跳过动画」
+      speakText(toSpeak);
+    });
+  } else if (speakOne) {
+    speakOne.hidden = true;
+  }
+
+  const textEl = el.querySelector('.stream-text');
+  const cardEl = el.querySelector('.recipe-card');
+  let cardDone = false;
+  let skip = false;
+  let partTimer = null;
+
+  // 滚动锚定到卡片顶部（而不是跳到最底）
+  const anchorCardTop = () => {
+    const top = cardEl.getBoundingClientRect().top - messagesEl.getBoundingClientRect().top;
+    messagesEl.style.scrollBehavior = 'auto';
+    messagesEl.scrollTop = Math.max(0, messagesEl.scrollTop + top - 14);
+    messagesEl.style.scrollBehavior = '';
+  };
+
+  const showAllParts = () => {
+    cardEl.querySelectorAll('.rp-hidden').forEach(p => p.classList.remove('rp-hidden'));
+  };
+
+  const revealCard = (instant) => {
+    if (cardDone || !cardEl) return;
+    cardDone = true;
+    cardEl.hidden = false;
+    cardEl.innerHTML = cardHTML;
+    const parts = cardEl.querySelectorAll(':scope > .rp');
+    anchorCardTop();
+
+    if (REDUCED_MOTION || instant || skip || !parts.length) {
+      parts.forEach(p => p.classList.remove('rp-hidden'));
+      const last = cardEl.lastElementChild;
+      if (last) last.scrollIntoView({ block: 'nearest', behavior: 'auto' });
+      return;
+    }
+    // 逐个部分浮现：标题 → 安全 → 食材 → 步骤 → 传统 → 贴士 → 徽标
+    parts.forEach(p => p.classList.add('rp-hidden'));
+    let idx = 0;
+    const revealNext = () => {
+      if (idx >= parts.length) return;
+      const p = parts[idx++];
+      p.classList.remove('rp-hidden');
+      // 只滚动刚好露出这个部分所需的量，顶部保持锚定
+      p.scrollIntoView({ block: 'nearest', behavior: 'auto' });
+      if (idx < parts.length) partTimer = setTimeout(revealNext, 170);
+    };
+    partTimer = setTimeout(revealNext, 60);
+  };
+
+  const finish = typeText(textEl, replyText || '', () => revealCard(false));
+  if (finish) {
+    el.addEventListener('click', function onClick() {
+      // 点击跳过：文字立刻显示 + 所有部分立刻浮现
+      skip = true;
+      if (partTimer) { clearTimeout(partTimer); partTimer = null; }
+      finish();
+      if (!cardDone) revealCard(true);
+      showAllParts();
+      el.removeEventListener('click', onClick);
+    });
+  } else {
+    cardDone = true;
+    if (cardEl) {
+      cardEl.hidden = false;
+      cardEl.innerHTML = cardHTML;
+      showAllParts();
+    }
+  }
+  return el;
 }
 
 async function sendMessage(text) {
@@ -210,18 +462,12 @@ async function sendMessage(text) {
       return;
     }
     if (data.type === 'guide') {
-      addAiMessage(`<p>${escapeHtml(data.reply)}</p>`);
-    } else if (data.type === 'catalog_stroke') {
-      addAiMessage(`<p>${escapeHtml(data.reply)}</p>`);
-      if (data.total > 0) {
-        catalogState.q = `${data.stroke}画`;
-        catalogState.page = 1;
-        $('catalogSearch').value = catalogState.q;
-        openCatalog();
-      }
+      addAiMessageStream(data.reply || '', null);
     } else {
-      addAiMessage(buildRecipeHTML(data));
+      addAiMessageStream(data.reply || '好嘞，食谱来啦！', buildRecipeHTML(data), buildSpokenText(data));
     }
+    // 语音播报开着时，收到回复自动读出来
+    if (voiceOn) speakText(buildSpokenText(data));
   } catch (e) {
     typing.remove();
     addAiMessage('<p>网络开小差了，请检查服务是否启动，然后重试～</p>');
@@ -263,10 +509,6 @@ async function loadCatalog() {
     const data = await res.json();
     catalogState.total = data.total;
     renderStrokeChips(data.available_strokes);
-    // 让笔画 chip 与当前查询同步（对话输入「12画」时也能高亮）
-    $('strokeChips').querySelectorAll('.stroke-chip').forEach(b => {
-      b.classList.toggle('active', (b.dataset.stroke || '') === (catalogState.q || ''));
-    });
     const pages = Math.max(1, Math.ceil(data.total / data.size));
     if (catalogState.page > pages) { catalogState.page = pages; return loadCatalog(); }
 
@@ -278,9 +520,6 @@ async function loadCatalog() {
     } else {
       grid.innerHTML = data.items.map(item => {
         const isStd = item.source === 'standard';
-        const tag = item.creative
-          ? '<span class="ci-tag gen">新派创作</span>'
-          : `<span class="ci-tag std">${isStd ? '传统菜 · 人工核对' : '馆藏'}</span>`;
         return `
           <button class="catalog-item"
                   data-code="${escapeHtml(item.code)}"
@@ -288,12 +527,12 @@ async function loadCatalog() {
                   data-unit="${escapeHtml(item.serving_unit)}">
             <span class="ci-top">
               <span class="ci-code">${escapeHtml(item.code)}</span>
-              <span class="ci-stroke">${item.first_stroke ? '首字 ' + item.first_stroke + ' 画' : '非中文名'}</span>
+              <span class="ci-stroke">首字 ${item.first_stroke} 画</span>
             </span>
             <span class="ci-emoji">${escapeHtml(item.emoji || '🍽️')}</span>
             <span class="ci-name">${escapeHtml(item.name)}</span>
             <span class="ci-meta">${escapeHtml(item.category || '')}${item.time ? ' · ' + escapeHtml(item.time) : ''}</span>
-            ${tag}
+            <span class="ci-tag std">${isStd ? '传统菜 · 人工核对' : '馆藏'}</span>
           </button>`;
       }).join('');
       grid.querySelectorAll('.catalog-item').forEach(btn => {
@@ -303,7 +542,7 @@ async function loadCatalog() {
         });
       });
     }
-    const strokes = data.items.map(i => i.first_stroke).filter(n => Number.isFinite(n) && n > 0);
+    const strokes = data.items.map(i => i.first_stroke).filter(n => Number.isFinite(n));
     const range = strokes.length ? ` · 本页 ${Math.min(...strokes)}–${Math.max(...strokes)} 画` : '';
     $('catalogPageInfo').textContent = `第 ${data.page} / ${pages} 页 · 共 ${data.total} 道${range}`;
     $('catalogPrev').disabled = data.page <= 1;
@@ -399,16 +638,16 @@ $('keyBtn').addEventListener('click', async () => {
   const current = await fetch('/api/status').then(r => r.json()).catch(() => ({}));
   const hint = current.maas_configured
     ? '当前已配置 Key，输入新 Key 会覆盖旧配置。'
-    : '粘贴在华为云 MaaS 控制台创建的 API Key（sk- 开头，只显示一次）。';
+    : '粘贴 API Key（sk- 开头，DeepSeek 官方平台或华为云 MaaS 均可，只在创建时显示一次）。';
   const key = prompt(hint + '\n\nAPI Key：', '');
   if (!key) return;
   const model = prompt(
     '模型名（照抄控制台「调用说明」里的 model；回车用默认值）：',
-    current.model || 'glm-5.3'
+    current.model || 'deepseek-v4.1-flash'
   );
   const endpoint = prompt(
-    '接口地址（回车=国际站；国内站请填 https://api.modelarts-maas.com/openai/v1/chat/completions）：',
-    current.endpoint || 'https://api-ap-southeast-1.modelarts-maas.com/openai/v1/chat/completions'
+    '接口地址（回车=DeepSeek 官方 API；用华为云 MaaS 时填 https://api-ap-southeast-1.modelarts-maas.com/openai/v1/chat/completions）：',
+    current.endpoint || 'https://api.deepseek.com/chat/completions'
   );
   try {
     const res = await fetch('/api/config_key', {
@@ -438,20 +677,23 @@ $('keyBtn').addEventListener('click', async () => {
     const res = await fetch('/api/status');
     const data = await res.json();
     if (data.maas_configured) {
+      const engine = (data.endpoint || '').includes('deepseek') ? 'DeepSeek 官方 API' : '华为云 MaaS';
+      window.AI_ENGINE = engine;
       $('status').classList.add('maas');
-      $('statusText').textContent = `华为云 MaaS 已连接 · ${data.model}`;
+      $('statusText').textContent = `AI 已连接 · ${engine} · ${data.model}`;
+      $('engineTagline').textContent = `AZULEJO KITCHEN · ${engine} 驱动`;
     } else {
       $('statusText').textContent = '演示模式 · 待接入华为云 MaaS';
     }
     const total = data.total_recipes || 0;
     $('catalogCount').innerHTML = `菜谱库 <strong>${total}</strong> 道`;
-    $('welcomeCount').textContent = total;
+    $('welcomeCount').textContent = total + ' 道';
     $('catalogSubtitle').textContent =
-      `共 ${total} 道菜谱 · 传统菜 ${data.traditional_recipes} 道、新派创作 ${data.creative_recipes} 道 · 逐字笔画排序 · 编号 ${data.code_first} ～ ${data.code_last}`;
+      `共 ${total} 道真实澳门传统菜 · 逐字笔画排序 · 编号 ${data.code_first} ～ ${data.code_last}`;
     $('footerCount').textContent =
-      `${total} 道菜谱 · 传统做法 + 安全提醒 · 核心 AI：华为云 MaaS`;
+      `${total} 道传统菜 · 传统做法 + 安全提醒 · 核心 AI：${window.AI_ENGINE || 'AI 大模型'}`;
     $('miniCatalogHint').textContent =
-      `编号 ${data.code_first} ～ ${data.code_last}，输入编号即可查询；目录外菜交华为云 AI 检索。`;
+      `编号 ${data.code_first} ～ ${data.code_last}，输入编号即可查询；目录外菜交 ${window.AI_ENGINE || 'AI 大模型'} 检索。`;
   } catch {
     $('statusText').textContent = '未连接服务';
     $('catalogCount').textContent = '菜谱库读取失败';

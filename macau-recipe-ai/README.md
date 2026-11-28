@@ -132,18 +132,18 @@ Flask 服务端
 
 ## 运行方法
 
-### 方式一：双击启动
+### 方式一：双击启动（Windows）
 
-- **Windows**：确保已安装 Python 3（安装时勾选 **Add Python to PATH**），双击 `start.bat`，首次运行会自动安装依赖。
-- **macOS**：双击 `start.command`，首次运行会在项目内建立 `.venv` 并安装依赖（不改动系统 Python），启动后自动打开浏览器。
-- 也可手动打开 <http://127.0.0.1:5000>。
+1. 确保已安装 Python 3（安装时勾选 **Add Python to PATH**）。
+2. 双击 `start.bat`，首次运行会自动安装依赖。
+3. 浏览器打开 <http://127.0.0.1:5000>。
 
 ### 方式二：命令行启动
 
 ```bash
 cd macau-recipe-ai
-python3 -m pip install -r requirements.txt   # Windows 可用 python
-python3 app.py
+python -m pip install -r requirements.txt
+python app.py
 ```
 
 ## 接入华为云 MaaS（真实 AI 模式）
@@ -185,7 +185,6 @@ macau-recipe-ai/
 │   └── app.js              # 对话交互 + 菜谱库 + 安全/传统卡片渲染
 ├── requirements.txt        # Python 依赖
 ├── start.bat               # Windows 一键启动
-├── start.command           # macOS 一键启动
 ├── README.md               # 本说明
 ├── 华为云MaaS接入指南.md    # 手把手接入步骤
 ├── 比赛提交说明.md          # 作品介绍 / 创新点 / 演示脚本

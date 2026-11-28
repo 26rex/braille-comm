@@ -7,7 +7,7 @@
 
 RECIPES = [
     {
-        "id": "pork-chop-bun",
+        "id": "pig-nut-paste",
         "name": "猪扒包",
         "en_name": "Macau Pork Chop Bun",
         "category": "经典小吃",
@@ -183,7 +183,7 @@ RECIPES = [
         ],
     },
     {
-        "id": "portuguese-chicken",
+        "id": "pork-chop-rice",
         "name": "葡国鸡",
         "en_name": "Portuguese Chicken",
         "category": "葡国菜",
