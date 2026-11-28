@@ -468,7 +468,7 @@ def local_search_recipe(name, servings, analysis, refs, facts=None):
         "macau_steps": macau_steps,
         "macau_note": macau_note,
         "normal_note": "",
-        "steps_flat": ["【标准做法】"] + steps + ["【澳门风味变化·可选】"] + macau_steps,
+        "steps_flat": list(steps) + list(macau_steps),
         "tips": tips,
         "time": "",
         "difficulty": "",
@@ -515,8 +515,7 @@ def run_ai_search(user_text, servings, maas_url, maas_model, maas_key):
             "no_key": False,
             "ings_note": "（AI 估算克数，请按实际核对）",
         })
-        content["steps_flat"] = ["【标准做法】"] + content["steps"] + \
-                                ["【澳门风味变化·可选】"] + content["macau_steps"]
+        content["steps_flat"] = list(content["steps"]) + list(content["macau_steps"])
         mode = "maas_search"
         engine = f"AI 大模型 · {maas_model}（按菜名即时生成）"
     else:
