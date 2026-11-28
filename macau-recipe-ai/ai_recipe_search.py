@@ -56,6 +56,9 @@ _CJK_RE = re.compile(r"[\u4e00-\u9fffA-Za-z]")
 def clean_dish_name(user_text):
     """从一句大白话里抽出菜名；明显不是「点菜」的句子返回 None。"""
     text = (user_text or "").strip()
+    # 「我有猪扒同埋面包」是食材清单，不是菜名，交给食材配对分支处理
+    if re.search(r"我有|我仲有|仲有|还有|手上有|手头有|我而家有|我现在有", text):
+        return None
     # 只取第一个分句，丢掉「给老人吃」「少油」等偏好描述
     text = re.split(r"[，,。；;！!？?\n]", text)[0].strip()
     text = _QTY_RE.sub("", text)

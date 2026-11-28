@@ -20,6 +20,10 @@ from recipes import (
 )
 from catalog_index import extract_code, parse_stroke_query
 from ai_recipe_search import run_ai_search
+from ingredient_match import (
+    detect_inventory, detect_missing_ingredients, match_recipes,
+    build_inventory_reply, build_inventory_guide,
+)
 
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
@@ -200,19 +204,22 @@ AUTO_ALIASES = build_auto_aliases()
 
 # 份量单位：用于从用户话语里抽取数字
 SERVING_UNITS = r"(?:人份|个人份|人|份|个|块|杯|只|条)"
+# 食材清单场景：「两块猪扒」的「两块」是食材数量，不能当成 2 人份
+SERVING_UNITS_STRICT = r"(?:人份|个人份|人)"
 
 
-def extract_servings(text):
+def extract_servings(text, strict=False):
     """从用户话语里抽出份量：阿拉伯数字 + 单位，或中文数字 + 单位。"""
+    units = SERVING_UNITS_STRICT if strict else SERVING_UNITS
     servings = None
-    m = re.search(r"(\d+)\s*" + SERVING_UNITS, text)
+    m = re.search(r"(\d+)\s*" + units, text)
     if m:
         servings = int(m.group(1))
     else:
         cn_nums = {"一": 1, "二": 2, "两": 2, "三": 3, "四": 4, "五": 5,
                    "六": 6, "七": 7, "八": 8, "九": 9, "十": 10}
         for cn, val in cn_nums.items():
-            if re.search(cn + r"\s*" + SERVING_UNITS, text):
+            if re.search(cn + r"\s*" + units, text):
                 servings = val
                 break
     if servings is not None and not (1 <= servings <= 200):
@@ -514,6 +521,33 @@ def chat():
     if code_recipe:
         recipe_id = code_recipe["id"]
 
+    # 「我有猪扒同埋面包」这类说法：识别为手上食材，直接配对菜谱库，
+    # 不再把整句话当成菜名交给库外菜生成分支。
+    inventory_items, inventory_matches = [], []
+    if not recipe_id and not code_recipe:
+        inventory_items = detect_inventory(user_text)
+        if inventory_items:
+            inventory_matches = match_recipes(inventory_items, top_n=3)
+            servings = extract_servings(user_text, strict=True)
+            if not inventory_matches:
+                return jsonify({
+                    "type": "guide",
+                    "total": len(RECIPES),
+                    "reply": build_inventory_guide(inventory_items),
+                })
+            recipe_id = inventory_matches[0][0]["id"]
+        else:
+            missing = detect_missing_ingredients(user_text)
+            if missing and not recipe_id:
+                return jsonify({
+                    "type": "guide",
+                    "total": len(RECIPES),
+                    "reply": (
+                        f"你话冇{'、'.join(missing)}呀～ 咁我唔建议你用呢啲食材去做菜。"
+                        "可以讲下手头有乜，或者想整嘅菜名，我再帮你配克数同步骤 😊"
+                    ),
+                })
+
     # 话题守门：无关问题温柔拒绝 + 推荐菜式；食物提问交 AI 简短回答
     if not recipe_id:
         intent = classify_intent(user_text)
@@ -580,45 +614,54 @@ def chat():
     if not MaaS_KEY:
         payload.update(local_demo_content(recipe, servings, user_text))
         payload["tips"] = payload["tips"] + [safety_tip(recipe)]
-        return jsonify(payload)
-
-    # 华为云 MaaS 真实调用
-    try:
-        resp = requests.post(
-            MaaS_URL,
-            headers={
-                "Authorization": f"Bearer {MaaS_KEY}",
-                "Content-Type": "application/json",
-            },
-            json={
-                "model": MaaS_MODEL,
-                "messages": [
-                    {"role": "system", "content": build_system_prompt() + build_maas_context(recipe, servings, ingredients)},
-                    {"role": "user", "content": build_preference_prompt(preference)},
-                ],
-                "temperature": 0.7,
-                "max_tokens": 1500,
-            },
-            timeout=60,
-        )
-        resp.raise_for_status()
-        content = resp.json()["choices"][0]["message"]["content"]
-        parsed = parse_ai_response(content)
-        if parsed:
-            payload.update(parsed)
-            payload["mode"] = "maas"
-            # 无论模型输出如何，都补上人工核对的安全提醒，避免遗漏
-            payload["tips"] = payload["tips"] + [safety_tip(recipe)]
-        else:
+    else:
+        # 华为云 MaaS 真实调用
+        try:
+            resp = requests.post(
+                MaaS_URL,
+                headers={
+                    "Authorization": f"Bearer {MaaS_KEY}",
+                    "Content-Type": "application/json",
+                },
+                json={
+                    "model": MaaS_MODEL,
+                    "messages": [
+                        {"role": "system", "content": build_system_prompt() + build_maas_context(recipe, servings, ingredients)},
+                        {"role": "user", "content": build_preference_prompt(preference)},
+                    ],
+                    "temperature": 0.7,
+                    "max_tokens": 1500,
+                },
+                timeout=60,
+            )
+            resp.raise_for_status()
+            content = resp.json()["choices"][0]["message"]["content"]
+            parsed = parse_ai_response(content)
+            if parsed:
+                payload.update(parsed)
+                payload["mode"] = "maas"
+                # 无论模型输出如何，都补上人工核对的安全提醒，避免遗漏
+                payload["tips"] = payload["tips"] + [safety_tip(recipe)]
+            else:
+                payload.update(local_demo_content(recipe, servings, user_text))
+                payload["tips"] = payload["tips"] + [safety_tip(recipe)]
+                payload["mode"] = "maas_fallback"
+                payload["fallback_reason"] = "模型返回格式异常，已用标准配方兜底。"
+        except Exception as exc:  # noqa: BLE001 - 演示作品需要稳定降级
             payload.update(local_demo_content(recipe, servings, user_text))
             payload["tips"] = payload["tips"] + [safety_tip(recipe)]
             payload["mode"] = "maas_fallback"
-            payload["fallback_reason"] = "模型返回格式异常，已用标准配方兜底。"
-    except Exception as exc:  # noqa: BLE001 - 演示作品需要稳定降级
-        payload.update(local_demo_content(recipe, servings, user_text))
-        payload["tips"] = payload["tips"] + [safety_tip(recipe)]
-        payload["mode"] = "maas_fallback"
-        payload["fallback_reason"] = f"MaaS 调用失败：{type(exc).__name__}"
+            payload["fallback_reason"] = f"MaaS 调用失败：{type(exc).__name__}"
+
+    # 食材清单场景：用「你手上有⋯⋯」的回复替换通用开场，并附上候选菜式
+    if inventory_items:
+        payload["reply"] = build_inventory_reply(
+            inventory_items, inventory_matches, servings, recipe["serving_unit"]
+        )
+        payload["inventory"] = {
+            "available": inventory_items,
+            "matched": [r["name"] for r, _ in inventory_matches],
+        }
 
     return jsonify(payload)
 
