@@ -9,6 +9,8 @@
 | 核心 AI | DeepSeek 官方 API（deepseek-chat）· 華為雲 MaaS 接入指南備用 |
 | 菜譜庫 | 219 道，六大類，人工核對 |
 | 開發工具 | 華為雲 CodeArts IDE（碼道） |
+| 開源許可證 | MIT（見 `LICENSE`） |
+| 方案書 | `docs/方案書/澳門風味食譜AI-方案書.pdf` |
 
 > 除了直接講菜名，亦支援**食材清單**說法：例如「我有豬扒同埋麵包」「我手上有雞蛋同麵粉」，助手會識別食材、自動配對菜譜庫，再給出精確克數同步驟。
 
@@ -17,7 +19,9 @@
 ```
 huawei-ict/
 ├── README.md                  ← 你在看的這份：庫總覽
+├── LICENSE                    ← MIT 開源許可證
 ├── 進度.md                    ← 團隊進度表（每次開會後更新）
+├── docs/方案書/                ← 作品方案書 PDF、HTML 源檔與配圖
 └── macau-recipe-ai/           ← 作品本體
     ├── app.py                 後端入口（Flask）
     ├── ai_recipe_search.py    AI 檢索與生成邏輯
@@ -25,6 +29,8 @@ huawei-ict/
     ├── recipe_enrich.py       配方補充資料
     ├── recipes_*.py           219 道菜譜資料（按六大類分檔）
     ├── static/                網頁介面（Azulejo 藍白瓷磚風格）
+    ├── tests/                 可複現驗收測試（19/19 PASS）
+    ├── LICENSE                MIT 開源許可證
     ├── requirements.txt       Python 依賴
     ├── 【先看我】使用說明.txt   執行步驟（先讀這份）
     ├── 比賽提交說明.md          答辯要點
@@ -76,4 +82,7 @@ git push
 ## 目前狀態
 
 - 2026-11-28：庫建立，`macau-recipe-ai` 全部程式碼與文件已上傳（commit `c52344e`）
+- 2026-11-29：補齊 MIT `LICENSE`、按現況重寫 `README.md`、新增 `tests/smoke_test.py`（19/19 PASS）、加入作品方案書 PDF 與配圖（`docs/方案書/`）、雲端啟動統一改用 `gunicorn_conf.py`
 - 待辦與分工見 [`進度.md`](進度.md)
+
+> ⚠️ **提交前提醒**：本倉庫目前為 **private**（只邀三位成員）。若方案書要填寫倉庫地址給評委，請先到 Settings → General 改為 Public，或向主辦方提供存取權限。
