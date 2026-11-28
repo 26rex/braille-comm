@@ -344,7 +344,7 @@ def parse_user_request(text):
             recipe_id = rid
             break
 
-    # 目录只收录真实澳门传统菜；其他菜名一律交给「华为云 MaaS 检索生成」分支处理
+    # 目录只收录真实澳门传统菜；其他菜名一律交给「AI 按菜名即时生成」分支处理
 
     servings = extract_servings(text)
 
@@ -494,7 +494,7 @@ def api_status():
             "code_first": CATALOG[0]["code"] if CATALOG else "",
             "code_last": CATALOG[-1]["code"] if CATALOG else "",
             "ai_search_engine": (
-                ("DeepSeek 官方 API" if "deepseek" in MaaS_URL else "AI 大模型") + " · 检索增强生成"
+                ("DeepSeek 官方 API" if "deepseek" in MaaS_URL else "AI 大模型") + " · 按菜名即时生成"
                 if MaaS_KEY
                 else "本地数据表推导（未接入大模型）"
             ),
@@ -656,7 +656,7 @@ def chat():
                 return jsonify({"type": "guide", "total": len(RECIPES), "reply": answer})
             # 无 Key 或调用失败：落到下面的通用引导
 
-    # 目录外菜式：即时 AI 检索生成配方（核心 AI 走华为云 MaaS）
+    # 目录外菜式：由 AI 大模型按菜名即时生成【正确标准做法】+ 可选澳门风味变化
     if not recipe_id:
         ai_payload = run_ai_search(
             user_text, servings or 4, MaaS_URL, MaaS_MODEL, MaaS_KEY
@@ -711,7 +711,7 @@ def chat():
         payload["tips"] = payload["tips"] + [safety_tip(recipe)]
         return jsonify(payload)
 
-    # 华为云 MaaS 真实调用
+    # AI 大模型真实调用（DeepSeek 官方 API，OpenAI 兼容接口）
     try:
         resp = requests.post(
             MaaS_URL,

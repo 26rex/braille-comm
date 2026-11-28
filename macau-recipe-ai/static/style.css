@@ -371,11 +371,16 @@ body {
   padding: 2px 8px; border-radius: 999px; font-size: 10.5px;
   background: #fff; border: 1px solid var(--blue-line); color: var(--blue);
 }
+.ai-ref.src {
+  border-radius: 7px; background: #eef7f1; border-color: #bfe0cb;
+  color: #256b45; font-size: 10px; line-height: 1.5; white-space: normal;
+}
 .ai-caveat {
-  margin: 0; padding: 7px 9px; border-radius: 8px;
+  margin: 0 0 6px; padding: 7px 9px; border-radius: 8px;
   background: #fff5e8; border: 1px solid #f0d8b2;
   color: #8a5a12; font-size: 11px; line-height: 1.55;
 }
+.ai-caveat:last-child { margin-bottom: 0; }
 .ai-caveat.active { background: #eef7f1; border-color: #c9e5d3; color: #256b45; }
 
 /* ---------------------------------------------------------------- 安全提醒 */

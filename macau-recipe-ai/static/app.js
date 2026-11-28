@@ -218,8 +218,8 @@ function buildRecipeHTML(data) {
   let srcBadge;
   if (isAi) {
     srcBadge = sections
-      ? '<span class="src-badge ai">目錄外菜式 · 澳門本地做法優先 · 附普通做法</span>'
-      : `<span class="src-badge ai">目錄外菜式 · ${escapeHtml(engineLabel)} 檢索配方（估算）</span>`;
+      ? '<span class="src-badge ai">目錄外菜式 · 依菜名正確生成標準做法 · 附澳門風味變化（可選）</span>'
+      : `<span class="src-badge ai">目錄外菜式 · ${escapeHtml(engineLabel)} 即時生成配方（估算）</span>`;
   } else {
     srcBadge = '<span class="src-badge standard">澳門傳統菜 · 人工核對克數與傳統做法</span>';
   }
@@ -228,8 +228,10 @@ function buildRecipeHTML(data) {
     ? '<span class="recipe-code ai-tag">AI 檢索 · 無目錄編號</span>'
     : (r.code ? `<span class="recipe-code">${escapeHtml(r.code)}</span>` : '');
   const strokeTag = r.first_stroke ? ` · 首字 ${r.first_stroke} 畫` : '';
-  const timeTag = (meta && meta.time)
-    ? ` · 約 ${escapeHtml(meta.time)}${meta.difficulty ? ' · ' + escapeHtml(meta.difficulty) : ''}`
+  // meta.time 模型已会带「约」，唔好再喺前面加多次「約 」，避免「約約 60 分鐘」
+  const rawTime = (meta && meta.time) ? String(meta.time).replace(/^[约約]\s*/, '') : '';
+  const timeTag = rawTime
+    ? ` · 約 ${escapeHtml(rawTime)}${meta.difficulty ? ' · ' + escapeHtml(meta.difficulty) : ''}`
     : '';
 
   // 傳統做法優先；庫外菜沒有考據時顯示「烹飪技巧」
@@ -261,16 +263,22 @@ function buildRecipeHTML(data) {
       ${safetyRows}
     </div>`;
 
+  const refChips = (meta && meta.references || []).map(ref =>
+    `<span class="ai-ref">${escapeHtml(ref.name)}${ref.code ? ' · ' + escapeHtml(ref.code) : ''}</span>`
+  ).join('');
+  const sourceChips = (meta && meta.sources || []).map(s =>
+    `<span class="ai-ref src">📖 ${escapeHtml(s)}</span>`
+  ).join('');
   const aiBox = (isAi && meta) ? `
     <div class="ai-search-box">
-      <p class="ai-line">🔎 <strong>AI 檢索</strong>「${escapeHtml(meta.query)}」· 引擎：${escapeHtml(meta.engine)}</p>
-      <p class="ai-line">從菜譜庫檢索到的參考菜式：</p>
-      <div class="ai-refs">${
-        (meta.references || []).map(ref =>
-          `<span class="ai-ref">${escapeHtml(ref.name)}${ref.code ? ' · ' + escapeHtml(ref.code) : ''}</span>`
-        ).join('') || '<span class="ai-ref">無相似菜式</span>'
-      }</div>
+      <p class="ai-line">🔎 <strong>依菜名即時生成</strong>「${escapeHtml(meta.query)}」· 引擎：${escapeHtml(meta.engine)}</p>
+      ${meta.verified ? '<p class="ai-line">✅ 已對照公開食譜資料核實主體做法（出處如下），避免借其它菜式亂改主料：</p>' : ''}
+      ${sourceChips ? `<div class="ai-refs">${sourceChips}</div>` : ''}
+      ${refChips
+        ? `<p class="ai-line">目錄內相關傳統菜（只作風味參考，唔係呢道菜嘅做法）：</p><div class="ai-refs">${refChips}</div>`
+        : '<p class="ai-line">目錄內無高度相似菜式 · 已完全按菜名本身嘅標準做法生成</p>'}
       <p class="ai-caveat ${meta.ai_active ? 'active' : ''}">${meta.ai_active ? 'ℹ️' : '⚠️'} ${escapeHtml(meta.caveat)}</p>
+      ${meta.no_key ? '<p class="ai-caveat">🔑 管理員可喺伺服器設定一次 DeepSeek Key，所有裝置（手機／平板／電腦）即刻共用，唔使逐部機設定。</p>' : ''}
     </div>` : '';
 
   // 庫外菜：兩份做法各佔一個 .rp，逐段浮現；目錄內菜沿用單一段落
@@ -296,8 +304,10 @@ function buildRecipeHTML(data) {
     ${aiBox ? `<div class="rp">${aiBox}</div>` : ''}
     <div class="rp">${safetyBox}</div>
     <div class="rp">
-      <div class="sec-label">食材清單${isAi ? (macauRef && meta && !meta.estimated ? '（取自目錄內傳統菜 · 人工核對克數）' : '（估算克數，請按實際核對）') : ''}</div>
-      <table class="ing-table"><tbody>${ingredients}</tbody></table>
+      <div class="sec-label">食材清單${isAi ? (meta && meta.estimated ? '（AI 估算克數，請按實際核對）' : '') : ''}${isAi && data.ings_note ? `<span class="ing-note">${escapeHtml(data.ings_note)}</span>` : ''}</div>
+      ${ingredients
+        ? `<table class="ing-table"><tbody>${ingredients}</tbody></table>`
+        : '<div class="tips-box"><ul><li>未接 AI Key，唔提供估算克數，避免亂編一份錯嘅配方。設定 Key 後會即時生成完整食材表同精確份量。</li></ul></div>'}
     </div>
     ${stepSection}
     ${traditionBox ? `<div class="rp">${traditionBox}</div>` : ''}

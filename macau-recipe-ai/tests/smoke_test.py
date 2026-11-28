@@ -134,13 +134,13 @@ run("T05", A_G, "豬扒包",
     endpoint="/api/catalog")
 
 run("T06", A_G, "我要甜甜圈",
-    "目錄外菜式唔拒答，先給【澳門本地做法】再給【普通做法】兩段",
+    "目錄外菜式唔拒答，先給【標準做法·依菜名正確生成】再給【澳門風味變化（可選）】兩段",
     lambda d, s: s == 200 and len(d.get("sections") or []) == 2
-    and "澳門本地做法" in str(d.get("sections"))
-    and "普通做法" in str(d.get("sections")), c)
+    and "標準做法" in str(d.get("sections"))
+    and "澳門風味變化" in str(d.get("sections")), c)
 
 run("T07", A_G, "我想做冬甩",
-    "同一食物的港澳別名同樣給兩段做法，且走甜點流程",
+    "同一食物的港澳別名同樣給兩段做法",
     lambda d, s: s == 200 and len(d.get("sections") or []) == 2, c)
 
 run("T08", A_G, "做個麻婆豆腐，2人份",
