@@ -210,9 +210,13 @@ body {
 /* 食谱卡片（AI 气泡内） */
 .recipe-card { margin-top: 14px; border-top: 1px dashed var(--blue-line); padding-top: 14px; }
 /* 大标题横幅：一眼看到「今日做什么」 */
+.dish-title-label {
+  font-size: 11px; font-weight: 800; letter-spacing: 2px;
+  color: var(--gold); padding-left: 4px; margin-bottom: 4px;
+}
 .recipe-title {
   display: flex; align-items: center; gap: 12px;
-  font-size: 21px; font-weight: 800; color: var(--blue-deep);
+  font-size: 24px; font-weight: 800; color: var(--blue-deep);
   background: linear-gradient(90deg, #eaf2fb 0%, #f6faff 70%, rgba(246,250,255,0) 100%);
   border-left: 5px solid var(--gold);
   border-radius: 4px 14px 14px 4px;

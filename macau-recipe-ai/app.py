@@ -24,6 +24,9 @@ from ingredient_match import (
     detect_inventory, detect_missing_ingredients, match_recipes,
     build_inventory_reply, build_inventory_guide,
 )
+from dish_recommend import (
+    detect_recommendation, pick_recommendation, build_recommend_reply,
+)
 
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
@@ -180,7 +183,8 @@ _GENERIC_TAGS = {
     "经典", "家常", "早餐", "甜品", "葡式", "粤菜", "手信", "海鲜", "汤品",
     "面食", "粥品", "糕点", "油炸", "烧烤", "炖煮", "快炒", "下饭", "下酒",
     "焗烤", "小吃", "主食", "甜点", "凉拌", "蒸菜", "炒饭", "汤面", "火锅",
-    "滋补", "节庆", "宴客", "招牌", "怀旧", "特色", "爽口", "酸香", "微辣",
+    "滋补", "节庆", "宴客", "招牌", "怀旧", "特色", "澳门特色", "传统美食",
+    "爽口", "酸香", "微辣",
     "香辣", "烟熏", "脆皮", "滑蛋", "自选", "快餐", "平民", "怀旧手信",
 }
 
@@ -521,6 +525,18 @@ def chat():
     if code_recipe:
         recipe_id = code_recipe["id"]
 
+    # 「推荐一道澳门传统菜」：从标准菜谱库挑真菜，不要把整句话当菜名。
+    recommend_reply = None
+    if not recipe_id and not code_recipe:
+        rec_prefs = detect_recommendation(user_text)
+        if rec_prefs:
+            picked = pick_recommendation(user_text, rec_prefs)
+            recipe_id = picked["id"]
+            servings = extract_servings(user_text, strict=True)
+            recommend_reply = build_recommend_reply(
+                picked, servings or picked["base_servings"], rec_prefs
+            )
+
     # 「我有猪扒同埋面包」这类说法：识别为手上食材，直接配对菜谱库，
     # 不再把整句话当成菜名交给库外菜生成分支。
     inventory_items, inventory_matches = [], []
@@ -652,6 +668,15 @@ def chat():
             payload["tips"] = payload["tips"] + [safety_tip(recipe)]
             payload["mode"] = "maas_fallback"
             payload["fallback_reason"] = f"MaaS 调用失败：{type(exc).__name__}"
+
+    # 推荐场景：明确讲出「我帮你拣咗边道菜」，不再让用户原话变成菜名
+    if recommend_reply:
+        payload["reply"] = recommend_reply
+        payload["recommended"] = {
+            "reason": "传统菜式推荐",
+            "name": recipe["name"],
+            "code": recipe.get("code", ""),
+        }
 
     # 食材清单场景：用「你手上有⋯⋯」的回复替换通用开场，并附上候选菜式
     if inventory_items:

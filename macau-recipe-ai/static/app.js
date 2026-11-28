@@ -266,6 +266,7 @@ function buildRecipeHTML(data) {
   // 每个部分包一层 .rp，前端会逐个浮现（豆包式分段展示）
   return `
     <div class="rp">
+      <div class="dish-title-label">菜式名称</div>
       <div class="recipe-title"><span class="r-emoji">${r.emoji || '🍽️'}</span>${escapeHtml(r.name)}</div>
       <div class="recipe-meta">${codeTag}${escapeHtml(r.category || '')} · 已按 ${r.servings} ${escapeHtml(r.serving_unit)} ${isAi ? '估算' : '精确换算'} · 基准 ${r.base_servings} ${escapeHtml(r.serving_unit)}${strokeTag}${timeTag}</div>
     </div>
