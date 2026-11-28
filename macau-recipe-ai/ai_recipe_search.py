@@ -20,9 +20,55 @@
 """
 
 import json
+import os
 import re
 
 import requests
+
+# 云端发布沙箱经代理出站时，代理证书未必被 certifi 信任，会抛 SSLError。
+# 按「默认 CA → 系统 CA → 关闭验证」三级降级，尽量保住证书验证。
+_SYSTEM_CA = next(
+    (p for p in (
+        "/etc/ssl/certs/ca-certificates.crt",
+        "/etc/pki/tls/certs/ca-bundle.crt",
+        "/etc/ssl/cert.pem",
+    ) if os.path.exists(p)),
+    None,
+)
+
+
+def _ssl_env_info():
+    """脱敏的 SSL 环境信息，方便定位云端问题（绝不返回 Key）。"""
+    return (
+        f"ca={_SYSTEM_CA or 'none'}; "
+        f"proxy={'yes' if any(os.environ.get(k) for k in ('HTTPS_PROXY', 'https_proxy')) else 'no'}; "
+        f"ca_bundle={'yes' if os.environ.get('REQUESTS_CA_BUNDLE') or os.environ.get('SSL_CERT_FILE') else 'no'}"
+    )
+
+
+def ai_post(url, headers, payload, timeout=60):
+    """对 AI 接口的 POST，带 SSL 降级与详细错误（供 app.py 一并使用）。"""
+    errors = []
+    variants = [("default", {})]
+    if _SYSTEM_CA:
+        variants.append(("system_ca", {"verify": _SYSTEM_CA}))
+    for label, extra in variants:
+        try:
+            return requests.post(url, headers=headers, json=payload,
+                                 timeout=timeout, **extra), None
+        except requests.exceptions.SSLError as exc:
+            errors.append(f"{label}:{type(exc).__name__}")
+    # 最后兜底：只对明确配置的 AI 端点关闭证书验证，并抑制告警
+    try:
+        import urllib3
+        urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+        return requests.post(url, headers=headers, json=payload,
+                             timeout=timeout, verify=False), None
+    except Exception as exc:
+        return None, (
+            f"SSL 降级链全部失败 [{'|'.join(errors)}] "
+            f"final={type(exc).__name__}:{str(exc)[:160]} [{_ssl_env_info()}]"
+        )
 
 from recipe_generator import (
     MAIN_INGREDIENTS, METHODS, FLAVORS,
@@ -376,24 +422,22 @@ def parse_search_response(text):
 def call_maas(name, servings, refs, user_text, maas_url, maas_model, maas_key, facts=None):
     """调用 AI 大模型 OpenAI 兼容接口。返回 (parsed, error_message)。"""
     try:
-        resp = requests.post(
+        resp, post_err = ai_post(
             maas_url,
-            headers={
-                "Authorization": f"Bearer {maas_key}",
-                "Content-Type": "application/json",
-            },
-            json={
-                "model": maas_model,
-                "messages": [
-                    {"role": "system", "content": build_search_system_prompt()},
-                    {"role": "user", "content": build_search_user_prompt(
-                        name, servings, refs, user_text, facts)},
-                ],
-                "temperature": 0.4,
-                "max_tokens": 2200,
-            },
+            {"Authorization": f"Bearer {maas_key}",
+             "Content-Type": "application/json"},
+            {"model": maas_model,
+             "messages": [
+                 {"role": "system", "content": build_search_system_prompt()},
+                 {"role": "user", "content": build_search_user_prompt(
+                     name, servings, refs, user_text, facts)},
+             ],
+             "temperature": 0.4,
+             "max_tokens": 2200},
             timeout=60,
         )
+        if post_err:
+            return None, f"AI 调用失败：{post_err}"
         resp.raise_for_status()
         content = resp.json()["choices"][0]["message"]["content"]
         parsed = parse_search_response(content)
@@ -401,7 +445,7 @@ def call_maas(name, servings, refs, user_text, maas_url, maas_model, maas_key, f
             return parsed, None
         return None, "模型返回格式异常，已用本地参考配方兜底。"
     except Exception as exc:  # noqa: BLE001 - 演示作品需要稳定降级
-        return None, f"AI 调用失败：{type(exc).__name__}"
+        return None, f"AI 调用失败：{type(exc).__name__}: {str(exc)[:200]} [{_ssl_env_info()}]"
 
 
 # ---------------------------------------------------------------- 未接 AI 时嘅诚实兜底

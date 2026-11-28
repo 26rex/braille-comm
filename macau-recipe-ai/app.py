@@ -19,7 +19,7 @@ from recipes import (
     RECIPES, CATALOG, get_recipe_by_id, get_recipe_by_code, scale_ingredients,
 )
 from catalog_index import extract_code, parse_stroke_query
-from ai_recipe_search import run_ai_search, clean_dish_name
+from ai_recipe_search import run_ai_search, ai_post, clean_dish_name
 from ingredient_recommend import build_ingredient_recommend_payload
 from i18n import to_simplified, convert_obj
 
@@ -182,13 +182,15 @@ def build_recommend_payload(text, n=4, lead=None):
 def _maas_chat(messages, max_tokens=300, timeout=25):
     """调用当前配置的 OpenAI 兼容接口（DeepSeek / 华为云 MaaS 均可），失败返回 None。"""
     try:
-        resp = requests.post(
+        resp, post_err = ai_post(
             MaaS_URL,
-            headers={"Authorization": f"Bearer {MaaS_KEY}", "Content-Type": "application/json"},
-            json={"model": MaaS_MODEL, "messages": messages, "max_tokens": max_tokens,
-                  "temperature": 0.4},
+            {"Authorization": f"Bearer {MaaS_KEY}", "Content-Type": "application/json"},
+            {"model": MaaS_MODEL, "messages": messages, "max_tokens": max_tokens,
+             "temperature": 0.4},
             timeout=timeout,
         )
+        if post_err:
+            return None
         resp.raise_for_status()
         return resp.json()["choices"][0]["message"]["content"].strip()
     except Exception:
@@ -480,8 +482,7 @@ def index():
 def api_status():
     load_key_from_file()
     standard_count = sum(1 for r in RECIPES if r.get("source") == "standard")
-    return jsonify(
-        {
+    payload = {
             "maas_configured": bool(MaaS_KEY),
             "model": MaaS_MODEL,
             "endpoint": MaaS_URL,
@@ -499,7 +500,7 @@ def api_status():
                 else "本地数据表推导（未接入大模型）"
             ),
         }
-    )
+    return jsonify(payload)
 
 
 @app.route("/api/config_key", methods=["POST"])
@@ -713,13 +714,11 @@ def chat():
 
     # AI 大模型真实调用（DeepSeek 官方 API，OpenAI 兼容接口）
     try:
-        resp = requests.post(
+        resp, post_err = ai_post(
             MaaS_URL,
-            headers={
-                "Authorization": f"Bearer {MaaS_KEY}",
-                "Content-Type": "application/json",
-            },
-            json={
+            {"Authorization": f"Bearer {MaaS_KEY}",
+             "Content-Type": "application/json"},
+            {
                 "model": MaaS_MODEL,
                 "messages": [
                     {"role": "system", "content": build_system_prompt() + build_maas_context(recipe, servings, ingredients)},
@@ -730,6 +729,8 @@ def chat():
             },
             timeout=60,
         )
+        if post_err:
+            raise RuntimeError(post_err)
         resp.raise_for_status()
         content = resp.json()["choices"][0]["message"]["content"]
         parsed = parse_ai_response(content)
