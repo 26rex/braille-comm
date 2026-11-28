@@ -6,6 +6,7 @@
 未配置 API Key 时自动进入演示模式，保证随时可演示。
 """
 
+import hashlib
 import json
 import os
 import random
@@ -19,7 +20,12 @@ from recipes import (
     RECIPES, CATALOG, get_recipe_by_id, get_recipe_by_code, scale_ingredients,
 )
 from catalog_index import extract_code, parse_stroke_query
-from ai_recipe_search import run_ai_search
+from ai_recipe_search import run_ai_search, clean_dish_name
+from ingredient_match import (
+    detect_inventory, detect_missing_ingredients, match_recipes,
+    build_inventory_reply, build_inventory_guide, build_missing_reply,
+)
+from dish_recommend import detect_recommendation
 
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
@@ -79,7 +85,7 @@ def _pick_dish_suggestions(n=3):
 
 
 # ---------------------------------------------------------------- 结构化推荐（点一下就出完整食谱）
-# 用户问「有咩推荐／介绍下／今天吃什么」时，唔好再甩一段文字甚至一张无头无尾嘅食谱，
+# 用户问「有什么推荐／介绍下／今天吃什么」时，不要再甩一段文字甚至一张没头没尾的食谱，
 # 改为从真实目录抽几道菜，逐张卡片列清楚名、编号、分类同一句卖点。
 RECOMMEND_WORDS = (
     "推荐", "推介", "推建", "介绍", "有咩", "有啥", "吃什么", "吃啥", "食咩", "食乜",
@@ -90,7 +96,7 @@ RECOMMEND_WORDS = (
 
 
 def is_recommend_request(text):
-    """是否喺问推荐（只喺未识别出具体菜名时调用，避免影响点菜）。"""
+    """是否在问推荐（只在未识别出具体菜名时调用，避免影响点菜）。"""
     t = (text or "").strip()
     if not t:
         return False
@@ -100,10 +106,35 @@ def is_recommend_request(text):
     return any(w in t for w in RECOMMEND_WORDS)
 
 
-def pick_recommend_items(n=4):
-    """从真实传统菜里挑 n 道，尽量分散喺唔同类别，道道都有编号同考据。"""
+def pick_recommend_items(n=4, prefs=None, seed_text=""):
+    """从真实菜谱里挑 n 道，尽量分散在不同类别，道道都有编号与考据。
+
+    prefs 来自 dish_recommend.detect_recommendation：
+    categories = 口味／类别线索（甜品、面、粥、海鲜…）；beginner = 是否要简单易做。
+    """
     pool = [r for r in RECIPES if r.get("source") == "standard" and r.get("code")]
-    random.shuffle(pool)
+
+    if prefs:
+        hints = prefs.get("categories") or []
+        if hints:
+            narrowed = [r for r in pool if any(
+                h in (r.get("name", "") + r.get("category", "") + " ".join(r.get("tags", [])))
+                for h in hints
+            )]
+            if narrowed:
+                pool = narrowed
+        if prefs.get("beginner"):
+            easy = [r for r in pool if r.get("difficulty") == "简单"]
+            if easy:
+                pool = easy
+            else:
+                medium = [r for r in pool if r.get("difficulty") == "适中"]
+                if medium:
+                    pool = medium
+
+    rng = random.Random(hashlib.md5((seed_text or "").encode("utf-8")).hexdigest())
+    rng.shuffle(pool)
+
     picks, seen_cat = [], set()
     for r in pool:
         cat = r.get("category") or "其他"
@@ -119,6 +150,7 @@ def pick_recommend_items(n=4):
                 picks.append(r)
                 if len(picks) >= n:
                     break
+
     items = []
     for r in picks:
         intro = " ".join((r.get("intro") or "").split())
@@ -135,14 +167,26 @@ def pick_recommend_items(n=4):
     return items
 
 
-def build_recommend_payload(text, n=4, lead=None):
+def build_recommend_payload(text, n=4, lead=None, prefs=None):
     """推荐应答：清晰开场 + 可点击的真实菜卡片。"""
-    items = pick_recommend_items(n)
+    items = pick_recommend_items(n, prefs=prefs, seed_text=text)
     if lead is None:
-        lead = (
-            f"我从 {len(RECIPES)} 道澳门传统菜里，帮你拣咗 {len(items)} 道唔同风味嘅 👇\n"
-            "每道都喺目录入面、有编号同人工核对嘅克数；点一下想做嗰道，完整食谱即刻端上嚟～"
-        )
+        if prefs and prefs.get("categories"):
+            hint = prefs.get("label") or "这类菜"
+            lead = (
+                f"想吃{hint}的话，我从 {len(RECIPES)} 道菜谱里挑了 {len(items)} 道合适的 👇\n"
+                "每道都在目录里、有编号与人工核对的克数；点一下想做的那道，完整食谱马上来。"
+            )
+        elif prefs and prefs.get("beginner"):
+            lead = (
+                f"想找简单易上手的澳门菜？我从菜谱库里挑了 {len(items)} 道新手友好的 👇\n"
+                "每道都在目录里、有编号与人工核对的克数；点一下想做的那道，完整食谱马上来。"
+            )
+        else:
+            lead = (
+                f"我从 {len(RECIPES)} 道澳门风味菜谱里挑了 {len(items)} 道不同风味的 👇\n"
+                "每道都在目录里、有编号与人工核对的克数；点一下想做的那道，完整食谱马上来。"
+            )
     return {"type": "recommend", "total": len(RECIPES), "reply": lead, "items": items}
 
 
@@ -172,7 +216,7 @@ def classify_intent(text):
             [
                 {"role": "system", "content": (
                     "你是意图分类器。把用户输入分为三类，只输出 JSON，不要解释：\n"
-                    '{"type":"dish"} 用户想做或拥有某道具体食物（如「我有猪扒包」「做6个蛋挞」「买咗鸡翼想煮」），'
+                    '{"type":"dish"} 用户想做或拥有某道具体食物（如「我有猪扒包」「做6个蛋挞」「买了鸡翅想煮」），'
                     "只要点名了具体食物，无论说法多随意，都算 dish；\n"
                     '{"type":"food_qa"} 与食材、烹饪、食谱、澳门传统美食相关但不点名做菜的问题；\n'
                     '{"type":"off_topic"} 与食物完全无关（天气、时间、数学、编程、闲聊问候等）。'
@@ -186,16 +230,19 @@ def classify_intent(text):
             if m:
                 return m.group(1)
     # 兜底：关键词判断（无 Key 或分类失败）
+    # 先看能不能抽出一个像样的菜名（例如「麻婆豆腐」不在关键词表里，但确实是道菜）
+    if clean_dish_name(text):
+        return "dish"
     return "dish" if _looks_food_related(text) else "off_topic"
 
 
 def build_off_topic_reply(text):
     """无关问题：温柔说明帮不到，并建议可以做什么吃的。"""
     return (
-        "这个问题我可能帮不到你呀～ 我是专讲澳门美食的小助手，"
-        "食材、做法、澳门传统美食相关的问题尽管问我 😊\n"
-        f"唔知你想吃什么的话，不如试试整呢几道：{_pick_dish_suggestions(3)}；\n"
-        "直接讲菜名或者编号（例如「我想做6个葡式蛋挞」），我就把精准克数和步骤端上来～"
+        "这个问题我可能帮不到你。我是专讲澳门美食的助手，"
+        "食材、做法、澳门传统美食相关的问题尽管问我。\n"
+        f"如果还没想好做什么，不如试试这几道：{_pick_dish_suggestions(3)}；\n"
+        "直接说菜名或者编号（例如「我想做6个葡式蛋挞」），我就把精准克数和步骤端上来。"
     )
 
 
@@ -268,19 +315,22 @@ AUTO_ALIASES = build_auto_aliases()
 
 # 份量单位：用于从用户话语里抽取数字
 SERVING_UNITS = r"(?:人份|个人份|人|份|个|块|杯|只|条)"
+# 食材清单场景：「两块猪扒」的「两块」是食材数量，不能当成 2 人份
+SERVING_UNITS_STRICT = r"(?:人份|个人份|人)"
 
 
-def extract_servings(text):
+def extract_servings(text, strict=False):
     """从用户话语里抽出份量：阿拉伯数字 + 单位，或中文数字 + 单位。"""
+    units = SERVING_UNITS_STRICT if strict else SERVING_UNITS
     servings = None
-    m = re.search(r"(\d+)\s*" + SERVING_UNITS, text)
+    m = re.search(r"(\d+)\s*" + units, text)
     if m:
         servings = int(m.group(1))
     else:
         cn_nums = {"一": 1, "二": 2, "两": 2, "三": 3, "四": 4, "五": 5,
                    "六": 6, "七": 7, "八": 8, "九": 9, "十": 10}
         for cn, val in cn_nums.items():
-            if re.search(cn + r"\s*" + SERVING_UNITS, text):
+            if re.search(cn + r"\s*" + units, text):
                 servings = val
                 break
     if servings is not None and not (1 <= servings <= 200):
@@ -571,9 +621,9 @@ def chat():
                 "type": "guide",
                 "total": len(RECIPES),
                 "reply": (
-                    f"目录里找不到编号 {code} 呀～ 目前收录 {len(RECIPES)} 道真实澳门传统菜，"
+                    f"目录里找不到编号 {code}。目前收录 {len(RECIPES)} 道澳门风味菜谱，"
                     f"编号从 {CATALOG[0]['code']} 到 {CATALOG[-1]['code']}。"
-                    "你可以点顶部「菜谱目录」按笔画慢慢拣，或者直接讲菜名 😊"
+                    "你可以点顶部「菜谱目录」按笔画浏览，或者直接说菜名。"
                 ),
             }
         )
@@ -582,9 +632,62 @@ def chat():
     if code_recipe:
         recipe_id = code_recipe["id"]
 
-    # 推荐意图优先：清楚列出「推荐咗乜」+ 可点击卡片，唔好再甩一段文字或一张无头无尾嘅食谱
-    if not recipe_id and is_recommend_request(user_text):
-        return jsonify(build_recommend_payload(user_text))
+    # 首字笔画查询（12画 / 笔画 12 / 首字 8 画）：列出该笔画的菜，前端同时打开目录
+    stroke_n = parse_stroke_query(user_text)
+    if stroke_n is not None and not recipe_id:
+        pool = [r for r in CATALOG if r["first_stroke"] == stroke_n]
+        if pool:
+            shown = "、".join(f"{r['name']}（{r['code']}）" for r in pool[:8])
+            more = "……" if len(pool) > 8 else ""
+            reply = (
+                f"首字 {stroke_n} 画的菜共有 {len(pool)} 道：{shown}{more}。"
+                "已为你打开菜谱目录，也可以直接说菜名或编号。"
+            )
+        else:
+            reply = (
+                f"目录里暂时没有首字 {stroke_n} 画的菜。"
+                "可以点顶部「菜谱目录」按笔画浏览，或直接说菜名。"
+            )
+        return jsonify({
+            "type": "catalog_stroke",
+            "stroke": stroke_n,
+            "total": len(pool),
+            "items": [{"code": r["code"], "name": r["name"]} for r in pool],
+            "reply": reply,
+        })
+
+    # 食材清单：「我有猪扒同面包」「手上有鸡蛋、面粉、牛奶」→ 直接配对菜谱，
+    # 不把整句话当成菜名交给库外生成分支。
+    inventory_items, inventory_matches = [], []
+    if not recipe_id and not code_recipe:
+        inventory_items = detect_inventory(user_text)
+        if inventory_items:
+            inventory_matches = match_recipes(inventory_items, top_n=3)
+            servings = extract_servings(user_text, strict=True)
+            if not inventory_matches:
+                return jsonify({
+                    "type": "guide",
+                    "total": len(RECIPES),
+                    "reply": build_inventory_guide(inventory_items),
+                })
+            recipe_id = inventory_matches[0][0]["id"]
+        else:
+            missing = detect_missing_ingredients(user_text)
+            if missing:
+                return jsonify({
+                    "type": "guide",
+                    "total": len(RECIPES),
+                    "reply": build_missing_reply(missing),
+                })
+
+    # 推荐意图：先看 dish_recommend 识别到的偏好（甜品／粥／面／新手…），
+    # 再看泛化的「推荐／有什么好吃」说法，避免整句话被当成菜名。
+    if not recipe_id:
+        rec_prefs = detect_recommendation(user_text)
+        if rec_prefs:
+            return jsonify(build_recommend_payload(user_text, prefs=rec_prefs))
+        if is_recommend_request(user_text):
+            return jsonify(build_recommend_payload(user_text))
 
     # 话题守门：无关问题温柔拒绝 + 推荐菜式；食物提问交 AI 简短回答
     if not recipe_id:
@@ -593,9 +696,9 @@ def chat():
             return jsonify(build_recommend_payload(
                 user_text, n=3,
                 lead=(
-                    "呢个问题我可能帮唔到你呀～ 我系专讲澳门美食嘅小助手，"
-                    "食材、做法、澳门传统美食相关嘅问题尽管问我 😊\n"
-                    "唔知想吃乜的话，不如由呢几道开始，点一下就出完整食谱 👇"
+                    "这个问题我可能帮不到你。我是专讲澳门美食的助手，"
+                    "食材、做法、澳门传统美食相关的问题尽管问我。\n"
+                    "如果还没想好做什么，不如从这几道开始，点一下就出完整食谱 👇"
                 ),
             ))
         if intent == "food_qa":
@@ -619,17 +722,22 @@ def chat():
                 "type": "guide",
                 "total": len(RECIPES),
                 "reply": (
-                    f"我还没听出是哪道菜～ 我收录咗 {len(RECIPES)} 道真实澳门传统菜，"
-                    "每道都有编号（MC-0001 起），附传统做法同安全提醒；"
-                    "想做的菜如果唔喺传统美食名单入面，我都可以参考澳门流传嘅当地做法教你做，"
-                    "并标明克数系估算、附上安全提醒。"
-                    "你可以说「我想做6个葡式蛋挞」，也可以试「做个麻婆豆腐，2人份」；"
-                    "或者点顶部「菜谱目录」按笔画顺序慢慢拣 😊"
+                    f"我还没听出你想做哪道菜。菜谱库收录了 {len(RECIPES)} 道澳门风味菜谱（含新派创作），"
+                    "每道都有编号（MC-0001 起）、做法说明与安全提醒；目录以外的菜，"
+                    "我也可以参考澳门流传的当地做法教你做，并标明克数是估算、附上安全提醒。"
+                    "你可以说「我想做 6 个葡式蛋挞」，也可以试「做个麻婆豆腐，2 人份」；"
+                    "或者点顶部「菜谱目录」按笔画顺序挑选。"
                 ),
             }
         )
 
     recipe = get_recipe_by_id(recipe_id)
+    if not recipe:
+        return jsonify({
+            "type": "guide",
+            "total": len(RECIPES),
+            "reply": "找不到这道菜，请再说一次菜名或编号。",
+        })
     if servings is None:
         servings = recipe["base_servings"]
 
@@ -657,48 +765,60 @@ def chat():
     if not MaaS_KEY:
         payload.update(local_demo_content(recipe, servings, user_text))
         payload["tips"] = payload["tips"] + [safety_tip(recipe)]
-        return jsonify(payload)
-
-    # 华为云 MaaS 真实调用
-    try:
-        resp = requests.post(
-            MaaS_URL,
-            headers={
-                "Authorization": f"Bearer {MaaS_KEY}",
-                "Content-Type": "application/json",
-            },
-            json={
-                "model": MaaS_MODEL,
-                "messages": [
-                    {"role": "system", "content": build_system_prompt() + build_maas_context(recipe, servings, ingredients)},
-                    {"role": "user", "content": build_preference_prompt(preference)},
-                ],
-                "temperature": 0.7,
-                "max_tokens": 1500,
-            },
-            timeout=60,
-        )
-        resp.raise_for_status()
-        content = resp.json()["choices"][0]["message"]["content"]
-        parsed = parse_ai_response(content)
-        if parsed:
-            payload.update(parsed)
-            payload["mode"] = "maas"
-            # 无论模型输出如何，都补上人工核对的安全提醒，避免遗漏
-            payload["tips"] = payload["tips"] + [safety_tip(recipe)]
-        else:
+    else:
+        # 华为云 MaaS／DeepSeek 真实调用
+        try:
+            resp = requests.post(
+                MaaS_URL,
+                headers={
+                    "Authorization": f"Bearer {MaaS_KEY}",
+                    "Content-Type": "application/json",
+                },
+                json={
+                    "model": MaaS_MODEL,
+                    "messages": [
+                        {"role": "system", "content": build_system_prompt() + build_maas_context(recipe, servings, ingredients)},
+                        {"role": "user", "content": build_preference_prompt(preference)},
+                    ],
+                    "temperature": 0.7,
+                    "max_tokens": 1500,
+                },
+                timeout=60,
+            )
+            resp.raise_for_status()
+            content = resp.json()["choices"][0]["message"]["content"]
+            parsed = parse_ai_response(content)
+            if parsed:
+                payload.update(parsed)
+                payload["mode"] = "maas"
+                # 无论模型输出如何，都补上人工核对的安全提醒，避免遗漏
+                payload["tips"] = payload["tips"] + [safety_tip(recipe)]
+            else:
+                payload.update(local_demo_content(recipe, servings, user_text))
+                payload["tips"] = payload["tips"] + [safety_tip(recipe)]
+                payload["mode"] = "maas_fallback"
+                payload["fallback_reason"] = "模型返回格式异常，已用标准配方兜底。"
+        except Exception as exc:  # noqa: BLE001 - 演示作品需要稳定降级
             payload.update(local_demo_content(recipe, servings, user_text))
             payload["tips"] = payload["tips"] + [safety_tip(recipe)]
             payload["mode"] = "maas_fallback"
-            payload["fallback_reason"] = "模型返回格式异常，已用标准配方兜底。"
-    except Exception as exc:  # noqa: BLE001 - 演示作品需要稳定降级
-        payload.update(local_demo_content(recipe, servings, user_text))
-        payload["tips"] = payload["tips"] + [safety_tip(recipe)]
-        payload["mode"] = "maas_fallback"
-        payload["fallback_reason"] = f"MaaS 调用失败：{type(exc).__name__}"
+            payload["fallback_reason"] = f"MaaS 调用失败：{type(exc).__name__}"
+
+    # 食材清单场景：用「你手上有…」的回复替换通用开场，并附上候选菜式
+    if inventory_items:
+        payload["reply"] = build_inventory_reply(
+            inventory_items, inventory_matches, servings, recipe["serving_unit"]
+        )
+        payload["inventory"] = {
+            "available": inventory_items,
+            "matched": [r["name"] for r, _ in inventory_matches],
+        }
 
     return jsonify(payload)
 
 
 if __name__ == "__main__":
-    app.run(host="127.0.0.1", port=5000, debug=True)
+    # 端口可用 PORT 覆盖（macOS 的 AirPlay 接收器会占用 5000）
+    _port = int(os.environ.get("PORT", "5000"))
+    # 演示／比赛默认关闭 debug；需要自动重载时设 FLASK_DEBUG=1
+    app.run(host="127.0.0.1", port=_port, debug=os.environ.get("FLASK_DEBUG") == "1")

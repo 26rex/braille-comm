@@ -85,13 +85,14 @@ function buildSpokenText(data) {
     return `${data.reply || '为你推荐几道菜。'} ${names}。点一下想做的菜就有完整食谱。`;
   }
   if (data.type === 'guide') return data.reply || '';
+  if (data.type === 'catalog_stroke') return data.reply || '';
   const steps = Array.isArray(data.steps) ? data.steps : [];
   const stepPart = steps.map((s, i) => `第${i + 1}步，${s}`).join('。');
-  return `${data.reply || '食谱来啦。'}${stepPart ? ' 制作步骤：' + stepPart + '。' : ''}温馨提示请睇画面上的安全提醒。`;
+  return `${data.reply || '食谱来啦。'}${stepPart ? ' 制作步骤：' + stepPart + '。' : ''}温馨提示请看画面上的安全提醒。`;
 }
 
 // ---------------------------------------------------------------- 语音输入（Web Speech API · 手动开关）
-// 按一下 🎤 开始持续聆听，讲完再按一下 🎤 停止并发送（唔会中途自己断）
+// 按一下 🎤 开始持续聆听，讲完再按一下 🎤 停止并发送（不会中途自己断）
 const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
 const micBtn = $('micBtn');
 let recog = null, listening = false, recogErrored = false;
@@ -100,7 +101,7 @@ if (SpeechRec && micBtn) {
   recog = new SpeechRec();
   recog.lang = 'zh-HK';            // 粤语优先，普通话也识
   recog.interimResults = true;
-  recog.continuous = true;         // 持续模式：停顿唔会断
+  recog.continuous = true;         // 持续模式：停顿不会断
 
   const resetMic = () => {
     listening = false;
@@ -120,20 +121,20 @@ if (SpeechRec && micBtn) {
     if (e.error === 'not-allowed') {
       addAiMessage('<p>🎤 麦克风权限被拒绝啦～ 请在浏览器地址栏右侧的锁头图标里允许「麦克风」，再按一次 🎤。</p>');
     } else if (e.error === 'no-speech') {
-      addAiMessage('<p>🎤 冇听到你讲话呀，再按一次 🎤 慢慢讲。</p>');
+      addAiMessage('<p>🎤 没有听到你说话，请再按一次 🎤 慢慢说。</p>');
     } else if (e.error !== 'aborted') {
       addAiMessage('<p>🎤 语音识别开小差了，可以用打字继续～</p>');
     }
   };
   recog.onend = () => {
-    // 手动停止或识别自动结束时：把听到嘅内容发送出去
+    // 手动停止或识别自动结束时：把听到的内容发送出去
     const text = (inputEl.value || '').trim();
     resetMic();
     if (recogErrored) { inputEl.value = ''; autoResize(); return; }
     if (text) {
       sendMessage(text);
     } else {
-      addAiMessage('<p>🎤 冇听到内容喎，再按一次 🎤 慢慢讲啦～</p>');
+      addAiMessage('<p>🎤 没有听到内容，请再按一次 🎤 慢慢说。</p>');
     }
   };
   recog.onresult = (e) => {
@@ -298,7 +299,7 @@ function buildRecipeHTML(data) {
     </div>`;
 }
 
-// 结构化推荐：每道菜一张卡，标题讲清楚「推荐咗乜」，点一下直接出完整食谱
+// 结构化推荐：每道菜一张卡，标题讲清楚「推荐了什么」，点一下直接出完整食谱
 function buildRecommendHTML(data) {
   const items = Array.isArray(data.items) ? data.items : [];
   if (!items.length) return '';
@@ -319,14 +320,14 @@ function buildRecommendHTML(data) {
       <span class="rec-head-icon">🍽️</span>
       <div>
         <div class="rec-head-title">今日为你推荐 ${items.length} 道</div>
-        <div class="rec-head-sub">全部来自澳门传统菜目录 · 点一下即刻出完整食谱</div>
+        <div class="rec-head-sub">全部来自澳门传统菜目录 · 点一下马上出完整食谱</div>
       </div>
     </div>
     ${cards}
-    <div class="rp rec-foot">💡 亦可以直接讲菜名或编号（例如「我想做6个葡式蛋挞」「MC-0131」）～</div>`;
+    <div class="rp rec-foot">💡 也可以直接说菜名或编号（例如「我想做6个葡式蛋挞」「MC-0131」）</div>`;
 }
 
-// 事件委托：推荐卡动态注入，统一喺消息区监听点击 → 用编号直接出食谱
+// 事件委托：推荐卡动态注入，统一在消息区监听点击 → 用编号直接出食谱
 messagesEl.addEventListener('click', (e) => {
   const btn = e.target.closest && e.target.closest('.rec-item');
   if (!btn || busy) return;
@@ -507,6 +508,14 @@ async function sendMessage(text) {
       addAiMessageStream(data.reply || '', null, buildSpokenText(data));
     } else if (data.type === 'recommend') {
       addAiMessageStream(data.reply || '', buildRecommendHTML(data), buildSpokenText(data));
+    } else if (data.type === 'catalog_stroke') {
+      addAiMessageStream(data.reply || '', null, buildSpokenText(data));
+      if (data.total > 0) {
+        catalogState.q = `${data.stroke}画`;
+        catalogState.page = 1;
+        $('catalogSearch').value = catalogState.q;
+        openCatalog();
+      }
     } else {
       addAiMessageStream(data.reply || '好嘞，食谱来啦！', buildRecipeHTML(data), buildSpokenText(data));
     }
