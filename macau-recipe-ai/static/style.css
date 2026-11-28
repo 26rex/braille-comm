@@ -1,6 +1,6 @@
-/* 澳门风味 · 葡萄牙 Azulejo 蓝白瓷砖主题 */
+/* 澳門風味 · 葡萄牙 Azulejo 藍白瓷磚主題 */
 :root {
-  --blue:        #16467e;   /* 钴蓝主色 */
+  --blue:        #16467e;   /* 鈷藍主色 */
   --blue-deep:   #0d3260;
   --blue-soft:   #e7eff8;
   --blue-line:   #b9cde3;
@@ -8,7 +8,7 @@
   --paper:       #ffffff;
   --ink:         #1b2b41;
   --ink-soft:    #5c6f87;
-  --gold:        #c99a4a;   /* 少量暖金点缀 */
+  --gold:        #c99a4a;   /* 少量暖金點綴 */
   --shadow:      0 10px 34px rgba(13,50,96,.13);
 }
 
@@ -24,7 +24,7 @@ body {
   flex-direction: column;
 }
 
-/* Azulejo 瓷砖花纹：SVG data-uri 平铺 */
+/* Azulejo 瓷磚花紋：SVG data-uri 平鋪 */
 .tile-overlay {
   position: fixed;
   inset: 0;
@@ -35,7 +35,7 @@ body {
   background-size: 96px 96px;
 }
 
-/* 顶栏 */
+/* 頂欄 */
 .topbar {
   position: relative;
   z-index: 2;
@@ -99,7 +99,7 @@ body {
   overflow: hidden;
 }
 
-/* 聊天头 */
+/* 聊天頭 */
 .chat-head {
   display: flex;
   align-items: center;
@@ -127,7 +127,7 @@ body {
   font-size: 11px;
 }
 
-/* 消息区 */
+/* 消息區 */
 .messages {
   flex: 1;
   overflow-y: auto;
@@ -140,7 +140,7 @@ body {
 
 .msg { display: flex; gap: 10px; margin-bottom: 22px; align-items: flex-start; }
 .msg-ai { justify-content: flex-start; }
-/* row-reverse 会反转主轴：flex-start 才是视觉右侧，用户消息靠右 */
+/* row-reverse 會反轉主軸：flex-start 才是視覺右側，用户消息靠右 */
 .msg-user { justify-content: flex-start; flex-direction: row-reverse; }
 .msg-avatar {
   width: 34px; height: 34px; flex: none;
@@ -185,7 +185,7 @@ body {
 .msg-time { margin-top: 5px; font-size: 10px; color: #9aabc0; }
 .msg-user .msg-time { text-align: right; }
 
-/* 示例快捷提问 */
+/* 示例快捷提問 */
 .sample-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .sample-chip {
   padding: 7px 13px;
@@ -200,16 +200,16 @@ body {
 }
 .sample-chip:hover { background: var(--blue); color: #fff; border-color: var(--blue); }
 
-/* 打字动画 */
+/* 打字動畫 */
 .typing { display: inline-flex; gap: 5px; align-items: center; padding: 4px 0; }
 .typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--blue-line); animation: blink 1.2s infinite ease-in-out; }
 .typing i:nth-child(2) { animation-delay: .18s; }
 .typing i:nth-child(3) { animation-delay: .36s; }
 @keyframes blink { 0%,60%,100% { opacity: .35; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-4px); } }
 
-/* 食谱卡片（AI 气泡内） */
+/* 食譜卡片（AI 氣泡內） */
 .recipe-card { margin-top: 14px; border-top: 1px dashed var(--blue-line); padding-top: 14px; }
-/* 大标题横幅：一眼看到「今日做什么」 */
+/* 大標題橫幅：一眼看到「今日做什麼」 */
 .recipe-title {
   display: flex; align-items: center; gap: 12px;
   font-size: 21px; font-weight: 800; color: var(--blue-deep);
@@ -252,7 +252,7 @@ body {
 .mode-badge.maas { background: #e5f4ea; color: #257a4c; }
 .mode-badge.demo { background: #fdf3e2; color: #9a6a1e; }
 
-/* 输入区 */
+/* 輸入區 */
 .composer { padding: 14px 20px 12px; background: #fff; border-top: 1px solid var(--blue-line); }
 .composer-box {
   display: flex; align-items: flex-end; gap: 10px;
@@ -282,7 +282,7 @@ body {
 .send-btn:disabled { opacity: .55; cursor: wait; }
 .composer-hint { margin: 8px 0 0; text-align: center; font-size: 10.5px; color: #9aabc0; }
 
-/* 语音输入 / 语音播报按钮 */
+/* 語音輸入 / 語音播報按鈕 */
 .icon-btn {
   flex: none; width: 38px; height: 38px;
   border: none; border-radius: 10px;
@@ -300,7 +300,7 @@ body {
   50%      { box-shadow: 0 0 0 7px rgba(196,74,58,0);  transform: scale(1.08); }
 }
 
-/* AI 消息底部：时间 + 读出按钮 */
+/* AI 消息底部：時間 + 讀出按鈕 */
 .msg-foot {
   display: flex; align-items: center; gap: 6px;
   margin-top: 4px;
@@ -319,7 +319,7 @@ body {
 }
 .footer-dot { margin: 0 8px; color: var(--gold); }
 
-/* ---------------------------------------------------------------- 顶栏菜谱库入口 */
+/* ---------------------------------------------------------------- 頂欄菜譜庫入口 */
 .header-right { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
 .catalog-count { font-size: 11.5px; color: var(--ink-soft); white-space: nowrap; }
 .catalog-count strong { color: var(--blue); font-size: 15px; font-weight: 700; }
@@ -337,8 +337,8 @@ body {
 }
 .catalog-btn:hover { background: var(--blue); color: #fff; border-color: var(--blue); }
 
-/* 配方来源徽标（诚实区分标准配方与派生菜式） */
-/* 徽标行：与上方贴士留出空位，唔好黐埋一齐 */
+/* 配方來源徽標（誠實區分標準配方與派生菜式） */
+/* 徽標行：與上方貼士留出空位，唔好黐埋一齊 */
 .badge-row {
   display: flex; flex-wrap: wrap; align-items: center;
   gap: 10px 12px;
@@ -358,7 +358,7 @@ body {
 .mode-badge.ai { background: #e8f0ff; color: #1a5fa8; }
 .recipe-code.ai-tag { background: #eaf1fb; color: #1a5fa8; border-color: #b9d2ef; }
 
-/* 目录外菜式 · AI 检索配方信息块 */
+/* 目錄外菜式 · AI 檢索配方信息塊 */
 .ai-search-box {
   margin: 10px 0 12px; padding: 10px 12px;
   border: 1px dashed #b9d2ef; border-radius: 12px;
@@ -399,7 +399,7 @@ body {
 .safety-row strong { flex: none; color: #8a5a12; font-size: 11px; }
 .safety-row span { color: #6b4c22; }
 
-/* ---------------------------------------------------------------- 传统做法 / 技巧 */
+/* ---------------------------------------------------------------- 傳統做法 / 技巧 */
 .tradition-box {
   margin: 12px 0; padding: 11px 13px;
   border: 1px solid var(--blue-line); border-left: 4px solid var(--blue);
@@ -412,7 +412,7 @@ body {
 .tradition-box.technique .tb-label { color: #8a6b32; }
 .tradition-box p { margin: 0; font-size: 12px; line-height: 1.75; color: #405872; }
 
-/* ---------------------------------------------------------------- 菜谱库弹层 */
+/* ---------------------------------------------------------------- 菜譜庫彈層 */
 .catalog-overlay {
   position: fixed; inset: 0; z-index: 30;
   background: rgba(9, 32, 62, .58);
@@ -501,7 +501,7 @@ body {
 .catalog-pager button:hover:not(:disabled) { background: var(--blue); color: #fff; }
 .catalog-pager button:disabled { opacity: .4; cursor: default; }
 
-/* ---------------------------------------------------------------- 常驻目录速览 */
+/* ---------------------------------------------------------------- 常駐目錄速覽 */
 .mini-catalog {
   margin-top: 14px; padding: 12px 13px;
   background: #f0f6fd; border: 1px solid var(--blue-line); border-radius: 12px;
@@ -530,14 +530,14 @@ body {
 .mini-stroke { font-size: 9.5px; color: var(--ink-soft); flex: none; }
 .mini-catalog-hint { margin-top: 9px; font-size: 10.5px; color: var(--ink-soft); line-height: 1.6; }
 
-/* 食谱卡片上的编号 */
+/* 食譜卡片上的編號 */
 .recipe-code {
   display: inline-block; margin: 0 6px 0 0; padding: 2px 9px;
   border-radius: 6px; background: var(--blue-soft); color: var(--blue);
   font-family: var(--font-mono), monospace; font-size: 11px; font-weight: 700;
 }
 
-/* ---------------------------------------------------------------- 目录筛选控件 */
+/* ---------------------------------------------------------------- 目錄篩選控件 */
 .catalog-controls {
   display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
   padding: 10px 22px; border-bottom: 1px solid var(--blue-line);
@@ -559,12 +559,12 @@ body {
 .stroke-chip:hover { background: var(--blue); color: #fff; border-color: var(--blue); }
 .stroke-chip.active { background: var(--blue); color: #fff; border-color: var(--blue); }
 
-/* 目录卡片上的编号与笔画 */
+/* 目錄卡片上的編號與筆畫 */
 .ci-top { display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 6px; }
 .ci-code { font-family: var(--font-mono), monospace; font-size: 11px; font-weight: 700; color: var(--blue); }
 .ci-stroke { font-size: 10px; color: var(--ink-soft); white-space: nowrap; }
 
-/* ---------------------------------------------------------------- 结构化推荐卡片 */
+/* ---------------------------------------------------------------- 結構化推薦卡片 */
 .rec-head {
   display: flex; align-items: center; gap: 11px;
   padding: 11px 13px; margin-bottom: 10px;
@@ -596,10 +596,10 @@ body {
 .rec-go b { font-size: 14px; }
 .rec-foot { margin-top: 4px; font-size: 10.5px; color: var(--ink-soft); line-height: 1.6; }
 
-/* ---------------------------------------------------------------- 响应式：桌面 / 平板 / 手机 / 细屏 */
-/* ≥1025px 为桌面默认布局；以下按设备宽度逐级收窄 */
+/* ---------------------------------------------------------------- 響應式：桌面 / 平板 / 手機 / 細屏 */
+/* ≥1025px 為桌面默認佈局；以下按設備寬度逐級收窄 */
 @media (max-width: 1024px) {
-  /* 平板：整体略收，目录三栏 */
+  /* 平板：整體略收，目錄三欄 */
   .topbar-inner { padding: 12px 18px; }
   .chat-shell { margin: 18px auto; padding: 0 16px; }
   .catalog-grid { grid-template-columns: repeat(3, 1fr); }
@@ -608,9 +608,9 @@ body {
 }
 
 @media (max-width: 720px) {
-  /* 手机：用 flex 自动分配高度，唔写死 100vh，避免地址栏收起时画面跳动 */
+  /* 手機：用 flex 自動分配高度，唔寫死 100vh，避免地址欄收起時畫面跳動 */
   body { height: 100vh; height: 100dvh; -webkit-text-size-adjust: 100%; }
-  /* 顶栏：品牌一行、控件一行（必须 wrap，否则右侧控件会撑爆窄屏） */
+  /* 頂欄：品牌一行、控件一行（必須 wrap，否則右側控件會撐爆窄屏） */
   .topbar-inner { padding: 10px 12px calc(10px + env(safe-area-inset-top, 0px)); gap: 8px; flex-wrap: wrap; }
   .brand-tile { width: 38px; height: 38px; font-size: 21px; }
   .brand-text h1 { font-size: 16px; }
@@ -621,7 +621,7 @@ body {
   .catalog-btn, .key-btn { padding: 7px 10px; font-size: 11px; }
   .status { font-size: 10px; padding: 5px 9px; min-width: 0; flex: 1 1 100%; justify-content: center; }
   .status span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  /* 聊天卡占满剩余空间，四边贴齐 */
+  /* 聊天卡佔滿剩餘空間，四邊貼齊 */
   .chat-shell { flex: 1 1 auto; min-height: 0; margin: 8px auto 6px; padding: 0; }
   .chat-card { height: 100%; min-height: 0; max-height: none; border-radius: 0; border-left: none; border-right: none; }
   .chat-head { padding: 12px 14px; }
@@ -636,7 +636,7 @@ body {
   .bubble { padding: 11px 13px; font-size: 13.5px; line-height: 1.7; }
   .sample-chip { padding: 8px 11px; font-size: 11.5px; }
   .sample-chips { gap: 7px; }
-  /* 食谱卡：字号收敛，表格仍然可读 */
+  /* 食譜卡：字號收斂，表格仍然可讀 */
   .recipe-title { font-size: 18px; padding: 10px 12px; gap: 9px; }
   .recipe-title .r-emoji { font-size: 25px; }
   .recipe-meta { font-size: 10px; }
@@ -645,16 +645,16 @@ body {
   .step-list, .tips-box li { font-size: 12.5px; }
   .sec-label { font-size: 12.5px; margin: 12px 0 7px; }
   .mini-catalog-list { grid-template-columns: 1fr; }
-  /* 输入区：≥16px 防 iOS 聚焦缩放，点击目标 ≥40px */
+  /* 輸入區：≥16px 防 iOS 聚焦縮放，點擊目標 ≥40px */
   .composer { padding: 9px 10px calc(9px + env(safe-area-inset-bottom, 0px)); }
   .composer-box { padding: 6px 6px 6px 10px; gap: 5px; }
   .composer-box textarea { font-size: 16px; max-height: 96px; }
   .icon-btn { width: 40px; height: 40px; font-size: 18px; }
   .send-btn { padding: 10px 12px; }
-  .send-btn span { display: none; }   /* 手机净留箭头，悭位 */
+  .send-btn span { display: none; }   /* 手機淨留箭頭，慳位 */
   .composer-hint { font-size: 9.5px; line-height: 1.6; margin-top: 6px; }
   .footer { font-size: 10px; padding: 0 12px calc(12px + env(safe-area-inset-bottom, 0px)); }
-  /* 目录弹层：手机全屏（overlay 已 fixed inset:0） */
+  /* 目錄彈層：手機全屏（overlay 已 fixed inset:0） */
   .catalog-overlay { padding: 0; }
   .catalog-panel { width: 100%; height: 100%; max-height: 100%; border: none; border-radius: 0; }
   .catalog-head { padding: calc(14px + env(safe-area-inset-top, 0px)) 14px 12px; }
@@ -666,7 +666,7 @@ body {
   .ci-name { font-size: 12px; }
   .catalog-search input, .catalog-search button, .catalog-controls select { font-size: 16px; }
   .catalog-pager { padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
-  /* 推荐卡 */
+  /* 推薦卡 */
   .rec-item { padding: 10px; gap: 9px; min-height: 44px; }
   .rec-emoji { font-size: 23px; }
   .rec-name { font-size: 13px; }
@@ -674,7 +674,7 @@ body {
 }
 
 @media (max-width: 400px) {
-  /* 细屏：收起状态胶囊同长提示，避免挤压 */
+  /* 細屏：收起狀態膠囊同長提示，避免擠壓 */
   .header-right { gap: 5px; }
   .catalog-btn, .key-btn { padding: 6px 8px; font-size: 10px; }
   .status { display: none; }
@@ -684,7 +684,7 @@ body {
   .composer-hint { display: none; }
 }
 
-/* 手机打横（矮屏）：再收紧头尾，留返空间畀对话 */
+/* 手機打橫（矮屏）：再收緊頭尾，留返空間畀對話 */
 @media (max-height: 520px) and (orientation: landscape) {
   .chat-shell { margin: 4px auto; }
   .chat-head { padding: 7px 14px; }
@@ -693,7 +693,7 @@ body {
   .mini-catalog { margin-top: 8px; }
 }
 
-/* ---------------------------------------------------------------- 打字机逐字输出 */
+/* ---------------------------------------------------------------- 打字機逐字輸出 */
 .stream-text { margin: 0 0 6px; line-height: 1.7; }
 .type-cursor {
   display: inline-block;

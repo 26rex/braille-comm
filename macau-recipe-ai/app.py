@@ -20,11 +20,29 @@ from recipes import (
 )
 from catalog_index import extract_code, parse_stroke_query
 from ai_recipe_search import run_ai_search
+from i18n import to_simplified, convert_obj
 
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
 
 app = Flask(__name__, static_folder=str(STATIC_DIR), static_url_path="/static")
+
+
+@app.after_request
+def force_traditional(response):
+    """全站輸出轉繁體：只處理 JSON 回應；static / HTML 唔郁（index.html 已係繁體）。
+
+    菜譜資料、別名、MC 編號、筆畫排序一律保持簡體唔郁，
+    只喺返回畀瀏覽器嗰一刻轉繁，所以匹配同排序完全唔受影響。
+    """
+    if response.mimetype == "application/json":
+        try:
+            data = response.get_json(silent=True)
+            if data is not None:
+                response.set_data(json.dumps(convert_obj(data), ensure_ascii=False))
+        except Exception:
+            pass  # 轉唔到就原樣返回，絕不影響服務
+    return response
 
 # OpenAI 兼容接口默认值：项目已切换 DeepSeek 官方 API。
 # 华为云 MaaS 仅作备用，需喺 maas_key.txt 第三行或 MaaS_API_URL 环境变量显式指定地址。
@@ -337,6 +355,7 @@ def build_system_prompt():
     """核心 AI 通过 OpenAI 兼容接口调用；此处约束语气、安全与传统做法。"""
     return (
         "你是「澳门风味」AI 食谱助手，像豆包一样用亲切、口语化的中文和用户聊天。\n"
+        "請一律使用繁體中文（港澳書面語）回覆，絕對唔好用簡體字。\n"
         "【铁律 1 · 克数准确】标准配方数据中的食材克数是唯一准确来源，禁止改动、禁止重新计算、禁止编造。\n"
         "【铁律 2 · 安全意识】你必须具备食品安全意识：\n"
         "  - 绝不给出有害建议（如用变质食材、生食生肉、混用生熟砧板）；\n"
@@ -510,7 +529,8 @@ def api_config_key():
 @app.route("/api/catalog")
 def api_catalog():
     """菜谱目录：默认按逐字笔画排序，支持菜名 / 编号 / 笔画数查询与分页。"""
-    q = (request.args.get("q") or "").strip()
+    # 目錄搜尋同樣歸一：繁體菜名同「12畫」都要對應返簡體庫內資料
+    q = to_simplified((request.args.get("q") or "").strip())
     q_lower = q.lower()
     sort = request.args.get("sort", "stroke")
     try:
@@ -569,7 +589,8 @@ def api_catalog():
 def chat():
     """豆包式对话入口：用户一句话 → 识别菜名和份量 → 返回食谱卡片。"""
     data = request.get_json(silent=True) or {}
-    user_text = (data.get("message") or "").strip()[:500]
+    # 輸入歸一：繁體／簡體／🎤 粵語語音辨識結果一律轉成簡體先做匹配
+    user_text = to_simplified((data.get("message") or "").strip()[:500])
     if not user_text:
         return jsonify({"error": "请先告诉我你想做什么菜～"}), 400
 
@@ -607,7 +628,7 @@ def chat():
             return jsonify(build_recommend_payload(
                 user_text, n=3,
                 lead=(
-                    "呢个问题我可能帮唔到你呀～ 我系专讲澳门美食嘅小助手，"
+                    "呢个问题我可能帮唔到你呀～ 我係专讲澳门美食嘅小助手，"
                     "食材、做法、澳门传统美食相关嘅问题尽管问我 😊\n"
                     "唔知想吃乜的话，不如由呢几道开始，点一下就出完整食谱 👇"
                 ),
