@@ -19,7 +19,8 @@ from recipes import (
     RECIPES, CATALOG, get_recipe_by_id, get_recipe_by_code, scale_ingredients,
 )
 from catalog_index import extract_code, parse_stroke_query
-from ai_recipe_search import run_ai_search
+from ai_recipe_search import run_ai_search, clean_dish_name
+from ingredient_recommend import build_ingredient_recommend_payload
 from i18n import to_simplified, convert_obj
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -617,13 +618,29 @@ def chat():
     if code_recipe:
         recipe_id = code_recipe["id"]
 
-    # 推荐意图优先：清楚列出「推荐咗乜」+ 可点击卡片，唔好再甩一段文字或一张无头无尾嘅食谱
+    # 食材驅動推薦（最優先）：用戶講「我有雞肉／肌肉，有咩推薦食譜」，
+    # 只可以由真係用到嗰樣食材嘅菜度揀，唔好再隨機抽 4 道無關菜式。
+    if not recipe_id and not code_recipe:
+        ing_payload = build_ingredient_recommend_payload(user_text)
+        if ing_payload:
+            return jsonify(ing_payload)
+
+    # 推薦意圖：清楚列出「推薦咗乜」+ 可點擊卡片
     if not recipe_id and is_recommend_request(user_text):
         return jsonify(build_recommend_payload(user_text))
 
+    # 點名咗具體食物（就算唔喺 219 道目錄入面，例如甜甜圈）一律當「想做菜」：
+    # 唔好判做 off_topic 拒答，亦唔好用 food_qa 短短答一句就算，要即刻畀兩份做法。
+    dish_guess = clean_dish_name(user_text) if not recipe_id else None
+    if dish_guess and any(w in dish_guess for w in (
+        "等于", "几多", "幾多", "多少", "为什么", "點解", "点解",
+        "几点", "幾點", "邊度", "哪里", "邊個", "边个", "你是谁",
+    )):
+        dish_guess = None
+
     # 话题守门：无关问题温柔拒绝 + 推荐菜式；食物提问交 AI 简短回答
     if not recipe_id:
-        intent = classify_intent(user_text)
+        intent = "dish" if dish_guess else classify_intent(user_text)
         if intent == "off_topic":
             return jsonify(build_recommend_payload(
                 user_text, n=3,

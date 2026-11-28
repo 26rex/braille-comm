@@ -596,6 +596,36 @@ body {
 .rec-go b { font-size: 14px; }
 .rec-foot { margin-top: 4px; font-size: 10.5px; color: var(--ink-soft); line-height: 1.6; }
 
+/* 食材推薦：硬證據標籤 + 零命中時嘅「即興配」掣 */
+.rec-match {
+  display: inline-block; align-self: flex-start; margin-top: 3px;
+  padding: 2px 7px; border-radius: 6px;
+  background: #e7f3ea; color: #1c6b3c;
+  font-size: 10.5px; font-weight: 700; line-height: 1.5;
+}
+.rec-improv {
+  display: block; width: 100%; margin: 0 0 8px; padding: 12px;
+  border: 1px dashed var(--blue); border-radius: 12px;
+  background: var(--blue-pale); color: var(--blue-deep);
+  font-family: inherit; font-size: 12.5px; font-weight: 700;
+  text-align: left; cursor: pointer; transition: .16s;
+}
+.rec-improv:hover, .rec-improv:focus-visible { background: #d9eafb; border-style: solid; outline: none; }
+
+/* 庫外菜兩份做法：小節説明 + 「查看完整傳統食譜」掣 */
+.sec-note {
+  font-size: 11.5px; color: var(--ink-soft); line-height: 1.65;
+  margin: 0 0 8px; padding-left: 4px;
+}
+.twist-ref {
+  display: inline-block; margin-top: 9px; padding: 7px 11px;
+  border: 1px solid var(--blue-line); border-radius: 9px;
+  background: var(--blue-pale); color: var(--blue);
+  font-family: inherit; font-size: 11.5px; font-weight: 700;
+  cursor: pointer; transition: .16s;
+}
+.twist-ref:hover, .twist-ref:focus-visible { border-color: var(--blue); background: #d9eafb; outline: none; }
+
 /* ---------------------------------------------------------------- 響應式：桌面 / 平板 / 手機 / 細屏 */
 /* ≥1025px 為桌面默認佈局；以下按設備寬度逐級收窄 */
 @media (max-width: 1024px) {

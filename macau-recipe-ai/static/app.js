@@ -82,7 +82,8 @@ function buildSpokenText(data) {
   if (!data) return '';
   if (data.type === 'recommend') {
     const names = (data.items || []).map((x, i) => `第${i + 1}道，${x.name}`).join('；');
-    return `${data.reply || '為你推薦幾道菜。'} ${names}。點一下想做的菜就有完整食譜。`;
+    const ingPart = data.ingredient ? `你提到嘅係${data.ingredient}。` : '';
+    return `${ingPart}${data.reply || '為你推薦幾道菜。'} ${names}。點一下想做的菜就有完整食譜。`;
   }
   if (data.type === 'guide') return data.reply || '';
   const steps = Array.isArray(data.steps) ? data.steps : [];
@@ -184,13 +185,15 @@ function buildRecipeHTML(data) {
   const r = data.recipe;
   const isAi = r.source === 'ai_search';
   const meta = data.search_meta || null;
+  const sections = Array.isArray(data.sections) && data.sections.length ? data.sections : null;
+  const macauRef = data.macau_ref || null;
   const ingredients = r.ingredients.map(ing => `
     <tr>
       <td><span>${escapeHtml(ing.name)}</span><span class="ing-note">${escapeHtml(ing.note || '')}</span></td>
       <td class="ing-amount">${ing.amount} ${escapeHtml(ing.unit || 'g')}</td>
     </tr>`).join('');
-  const steps = data.steps.map(s => `<li>${escapeHtml(s)}</li>`).join('');
-  const tips = data.tips.map(t => `<li>${escapeHtml(t)}</li>`).join('');
+  const steps = (data.steps || []).map(s => `<li>${escapeHtml(s)}</li>`).join('');
+  const tips = (data.tips || []).map(t => `<li>${escapeHtml(t)}</li>`).join('');
 
   let badgeText, badgeClass;
   const engineLabel = window.AI_ENGINE || 'AI 引擎';
@@ -214,7 +217,9 @@ function buildRecipeHTML(data) {
 
   let srcBadge;
   if (isAi) {
-    srcBadge = `<span class="src-badge ai">目錄外菜式 · ${escapeHtml(engineLabel)} 檢索配方（估算）</span>`;
+    srcBadge = sections
+      ? '<span class="src-badge ai">目錄外菜式 · 澳門本地做法優先 · 附普通做法</span>'
+      : `<span class="src-badge ai">目錄外菜式 · ${escapeHtml(engineLabel)} 檢索配方（估算）</span>`;
   } else {
     srcBadge = '<span class="src-badge standard">澳門傳統菜 · 人工核對克數與傳統做法</span>';
   }
@@ -268,6 +273,20 @@ function buildRecipeHTML(data) {
       <p class="ai-caveat ${meta.ai_active ? 'active' : ''}">${meta.ai_active ? 'ℹ️' : '⚠️'} ${escapeHtml(meta.caveat)}</p>
     </div>` : '';
 
+  // 庫外菜：兩份做法各佔一個 .rp，逐段浮現；目錄內菜沿用單一段落
+  const stepSection = sections
+    ? sections.map((s, i) => `
+      <div class="rp">
+        <div class="sec-label">${i === 0 ? '①' : '②'} ${escapeHtml(s.label)}</div>
+        ${s.note ? `<p class="sec-note">${escapeHtml(s.note)}</p>` : ''}
+        <ol class="step-list">${(s.steps || []).map(x => `<li>${escapeHtml(x)}</li>`).join('')}</ol>
+        ${(i === 0 && macauRef) ? `<button type="button" class="twist-ref" data-code="${escapeHtml(macauRef.code)}">📖 查看 ${escapeHtml(macauRef.name)} 嘅完整傳統食譜（${escapeHtml(macauRef.code)}）→</button>` : ''}
+      </div>`).join('')
+    : `<div class="rp">
+      <div class="sec-label">製作步驟</div>
+      <ol class="step-list">${steps}</ol>
+    </div>`;
+
   // 每個部分包一層 .rp，前端會逐個浮現（豆包式分段展示）
   return `
     <div class="rp">
@@ -277,13 +296,10 @@ function buildRecipeHTML(data) {
     ${aiBox ? `<div class="rp">${aiBox}</div>` : ''}
     <div class="rp">${safetyBox}</div>
     <div class="rp">
-      <div class="sec-label">食材清單${isAi ? '（估算克數，請按實際核對）' : ''}</div>
+      <div class="sec-label">食材清單${isAi ? (macauRef && meta && !meta.estimated ? '（取自目錄內傳統菜 · 人工核對克數）' : '（估算克數，請按實際核對）') : ''}</div>
       <table class="ing-table"><tbody>${ingredients}</tbody></table>
     </div>
-    <div class="rp">
-      <div class="sec-label">製作步驟</div>
-      <ol class="step-list">${steps}</ol>
-    </div>
+    ${stepSection}
     ${traditionBox ? `<div class="rp">${traditionBox}</div>` : ''}
     <div class="rp">
       <div class="sec-label">温馨提示（含安全提醒）</div>
@@ -299,9 +315,10 @@ function buildRecipeHTML(data) {
 }
 
 // 結構化推薦：每道菜一張卡，標題講清楚「推薦咗乜」，點一下直接出完整食譜
+// 食材模式會明確標出「用到：雞腿肉」等硬證據，杜絕「講雞肉卻推薦朱古力西多脆」
 function buildRecommendHTML(data) {
   const items = Array.isArray(data.items) ? data.items : [];
-  if (!items.length) return '';
+  const ing = data.ingredient || '';
   const cards = items.map(it => `
     <button type="button" class="rp rec-item"
             data-code="${escapeHtml(it.code)}" data-name="${escapeHtml(it.name)}"
@@ -311,24 +328,43 @@ function buildRecommendHTML(data) {
         <span class="rec-name">${escapeHtml(it.name)}</span>
         <span class="rec-meta"><span class="rec-code">${escapeHtml(it.code)}</span>${escapeHtml(it.category || '')}${it.time ? ' · ' + escapeHtml(it.time) : ''}</span>
         <span class="rec-reason">${escapeHtml(it.reason || '')}</span>
+        ${it.match ? `<span class="rec-match">✅ 用到：${escapeHtml(it.match)}</span>` : ''}
       </span>
       <span class="rec-go">看食譜 <b>→</b></span>
     </button>`).join('');
+  const improv = (!items.length && data.fallback_prompt)
+    ? `<button type="button" class="rp rec-improv" data-text="${escapeHtml(data.fallback_prompt)}">${escapeHtml(data.fallback_label || '✨ 即興配一道澳門風味菜')}</button>`
+    : '';
+  const headTitle = ing
+    ? `用【${escapeHtml(ing)}】為你推薦 ${items.length} 道`
+    : `今日為你推薦 ${items.length} 道`;
+  const headSub = ing
+    ? (items.length
+        ? `全部真係用到${escapeHtml(ing)} · 點一下即刻出完整食譜`
+        : `目錄入面暫時冇以${escapeHtml(ing)}做主料嘅傳統菜 · 唔會亂推薦`)
+    : '全部來自澳門傳統菜目錄 · 點一下即刻出完整食譜';
   return `
     <div class="rp rec-head">
       <span class="rec-head-icon">🍽️</span>
       <div>
-        <div class="rec-head-title">今日為你推薦 ${items.length} 道</div>
-        <div class="rec-head-sub">全部來自澳門傳統菜目錄 · 點一下即刻出完整食譜</div>
+        <div class="rec-head-title">${headTitle}</div>
+        <div class="rec-head-sub">${headSub}</div>
       </div>
     </div>
     ${cards}
+    ${improv}
     <div class="rp rec-foot">💡 亦可以直接講菜名或編號（例如「我想做6個葡式蛋撻」「MC-0131」）～</div>`;
 }
 
-// 事件委託：推薦卡動態注入，統一喺消息區監聽點擊 → 用編號直接出食譜
+// 事件委託：推薦卡 / 「查看完整傳統食譜」/ 「即興配」動態注入，統一喺消息區監聽
 messagesEl.addEventListener('click', (e) => {
-  const btn = e.target.closest && e.target.closest('.rec-item');
+  const improv = e.target.closest && e.target.closest('.rec-improv');
+  if (improv && !busy) {
+    e.stopPropagation();
+    sendMessage(improv.dataset.text || '');
+    return;
+  }
+  const btn = e.target.closest && e.target.closest('.rec-item, .twist-ref');
   if (!btn || busy) return;
   e.stopPropagation();
   const code = btn.dataset.code;
