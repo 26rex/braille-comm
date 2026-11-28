@@ -1,0 +1,7 @@
+maas_key.txt
+__pycache__/
+*.pyc
+.venv/
+.edgetmp/
+.backup/
+_preview*.png

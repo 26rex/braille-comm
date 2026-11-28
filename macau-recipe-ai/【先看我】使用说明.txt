@@ -1,0 +1,31 @@
+澳门风味 · 传统美食食谱 AI — 使用说明
+========================================
+
+【一、运行方法（开箱即用）】
+1. 把整个 macau-recipe-ai 文件夹解压到任意位置。
+2. 电脑需安装 Python 3（Windows 安装时勾选 Add Python to PATH）。
+3. 启动：
+   - Windows：双击 start.bat —— 首次运行会自动安装 Flask 等依赖并启动服务。
+   - macOS：双击 start.command —— 首次运行会在项目内建立 .venv 并安装依赖。
+4. 浏览器打开 http://127.0.0.1:5000 即可使用。
+   停止服务：在命令／终端窗口按 Ctrl+C。
+
+【二、当前状态】
+未配置华为云 API Key 时为「演示模式」：179 道内置菜谱照常可用，
+克数、步骤、安全提醒完整显示；库外菜给出本地估算配方并明确标注。
+无需 Key 即可演示。
+
+【三、启用华为云 MaaS（比赛核心 AI）】
+按《华为云MaaS接入指南.md》申请免费 API Key，然后二选一：
+- 方法 A（推荐）：打开网页点页头「🔑 设置 Key」按钮，粘贴 Key 并填模型名，无需重启。
+- 方法 B：双击 设置APIKey.bat 按提示生成 maas_key.txt，再重启服务。
+
+【四、档案内容】
+- app.py / ai_recipe_search.py / catalog_index.py / recipe_enrich.py：后端与 AI 逻辑
+- recipes*.py：179 道菜谱数据（按六大类分文件）
+- static/：网页界面（葡萄牙 Azulejo 蓝白瓷砖风格）
+- README.md：完整项目说明
+- 比赛提交说明.md：比赛答辩要点
+- 华为云MaaS接入指南.md：Key 申请与配置步骤
+
+注意：maas_key.txt 含个人密钥，切勿外发。本档案不含任何密钥、日志或临时文件。

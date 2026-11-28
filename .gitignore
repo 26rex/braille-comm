@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+env/
+
+# 本機 AI 工具索引（含本機絕對路徑，不共用）
+.codeartsdoer/
+
+# 金鑰／環境檔
+maas_key.txt
+.env
+.env.*
+*.key
+*.pem
+
+# 系統檔
+.DS_Store
+Thumbs.db
