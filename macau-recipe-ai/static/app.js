@@ -77,9 +77,14 @@ speakBtn.addEventListener('click', () => {
   updateSpeakBtn();
 });
 
-// 把 AI 回复转成适合朗读的文本：guides 读全文；食谱读开场白 + 制作步骤
+// 把 AI 回复转成适合朗读的文本：guide 读全文；推荐读开场 + 逐道菜名；食谱读开场白 + 制作步骤
 function buildSpokenText(data) {
-  if (!data || data.type === 'guide') return (data && data.reply) || '';
+  if (!data) return '';
+  if (data.type === 'recommend') {
+    const names = (data.items || []).map((x, i) => `第${i + 1}道，${x.name}`).join('；');
+    return `${data.reply || '为你推荐几道菜。'} ${names}。点一下想做的菜就有完整食谱。`;
+  }
+  if (data.type === 'guide') return data.reply || '';
   const steps = Array.isArray(data.steps) ? data.steps : [];
   const stepPart = steps.map((s, i) => `第${i + 1}步，${s}`).join('。');
   return `${data.reply || '食谱来啦。'}${stepPart ? ' 制作步骤：' + stepPart + '。' : ''}温馨提示请睇画面上的安全提醒。`;
@@ -266,7 +271,6 @@ function buildRecipeHTML(data) {
   // 每个部分包一层 .rp，前端会逐个浮现（豆包式分段展示）
   return `
     <div class="rp">
-      <div class="dish-title-label">菜式名称</div>
       <div class="recipe-title"><span class="r-emoji">${r.emoji || '🍽️'}</span>${escapeHtml(r.name)}</div>
       <div class="recipe-meta">${codeTag}${escapeHtml(r.category || '')} · 已按 ${r.servings} ${escapeHtml(r.serving_unit)} ${isAi ? '估算' : '精确换算'} · 基准 ${r.base_servings} ${escapeHtml(r.serving_unit)}${strokeTag}${timeTag}</div>
     </div>
@@ -293,6 +297,43 @@ function buildRecipeHTML(data) {
       ${fallback}
     </div>`;
 }
+
+// 结构化推荐：每道菜一张卡，标题讲清楚「推荐咗乜」，点一下直接出完整食谱
+function buildRecommendHTML(data) {
+  const items = Array.isArray(data.items) ? data.items : [];
+  if (!items.length) return '';
+  const cards = items.map(it => `
+    <button type="button" class="rp rec-item"
+            data-code="${escapeHtml(it.code)}" data-name="${escapeHtml(it.name)}"
+            aria-label="查看 ${escapeHtml(it.name)} 的完整食谱">
+      <span class="rec-emoji">${escapeHtml(it.emoji || '🍽️')}</span>
+      <span class="rec-body">
+        <span class="rec-name">${escapeHtml(it.name)}</span>
+        <span class="rec-meta"><span class="rec-code">${escapeHtml(it.code)}</span>${escapeHtml(it.category || '')}${it.time ? ' · ' + escapeHtml(it.time) : ''}</span>
+        <span class="rec-reason">${escapeHtml(it.reason || '')}</span>
+      </span>
+      <span class="rec-go">看食谱 <b>→</b></span>
+    </button>`).join('');
+  return `
+    <div class="rp rec-head">
+      <span class="rec-head-icon">🍽️</span>
+      <div>
+        <div class="rec-head-title">今日为你推荐 ${items.length} 道</div>
+        <div class="rec-head-sub">全部来自澳门传统菜目录 · 点一下即刻出完整食谱</div>
+      </div>
+    </div>
+    ${cards}
+    <div class="rp rec-foot">💡 亦可以直接讲菜名或编号（例如「我想做6个葡式蛋挞」「MC-0131」）～</div>`;
+}
+
+// 事件委托：推荐卡动态注入，统一喺消息区监听点击 → 用编号直接出食谱
+messagesEl.addEventListener('click', (e) => {
+  const btn = e.target.closest && e.target.closest('.rec-item');
+  if (!btn || busy) return;
+  e.stopPropagation();
+  const code = btn.dataset.code;
+  sendMessage(code || `我想做${btn.dataset.name || ''}`);
+});
 
 function addAiMessage(html) {
   const el = document.createElement('div');
@@ -463,7 +504,9 @@ async function sendMessage(text) {
       return;
     }
     if (data.type === 'guide') {
-      addAiMessageStream(data.reply || '', null);
+      addAiMessageStream(data.reply || '', null, buildSpokenText(data));
+    } else if (data.type === 'recommend') {
+      addAiMessageStream(data.reply || '', buildRecommendHTML(data), buildSpokenText(data));
     } else {
       addAiMessageStream(data.reply || '好嘞，食谱来啦！', buildRecipeHTML(data), buildSpokenText(data));
     }
