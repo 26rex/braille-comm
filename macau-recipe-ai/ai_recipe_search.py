@@ -1,15 +1,15 @@
 # -*- coding: utf-8 -*-
 """库外菜式 · AI 检索生成（检索增强 / RAG）。
 
-当用户想做的菜不在 15 道传统菜目录里时：
+当用户想做的菜不在 219 道传统菜目录里时：
 
     ① 清洗用户输入 → 得到菜名，拆出主料 / 技法 / 风味
     ② 从内置配方库检索最相似的 3 道参考配方（确定性检索，可复现）
-    ③ 把参考配方作为上下文交给华为云 MaaS 大模型，生成目标菜完整配方
+    ③ 把参考配方作为上下文交给 AI 大模型（DeepSeek 官方 API，OpenAI 兼容接口），生成目标菜完整配方
     ④ 未配置 API Key 时，用本地数据表确定性推导「参考配方」并明确标注估算
 
 设计原则：
-- 核心 AI 只落在华为云 MaaS 上，满足比赛硬要求；不接第三方搜索/大模型。
+- 核心 AI 走 OpenAI 兼容接口（目前为 DeepSeek 官方 API；华为云 MaaS 接入指南保留备用）。
 - 克数来源分级标注：标准配方（人工核对）/ 规则派生（确定性）/ AI 检索（估算）。
   绝不把估算克数冒充人工核对的标准配方。
 """
@@ -56,9 +56,6 @@ _CJK_RE = re.compile(r"[\u4e00-\u9fffA-Za-z]")
 def clean_dish_name(user_text):
     """从一句大白话里抽出菜名；明显不是「点菜」的句子返回 None。"""
     text = (user_text or "").strip()
-    # 「我有猪扒同埋面包」是食材清单，不是菜名，交给食材配对分支处理
-    if re.search(r"我有|我仲有|仲有|还有|手上有|手头有|我而家有|我现在有", text):
-        return None
     # 只取第一个分句，丢掉「给老人吃」「少油」等偏好描述
     text = re.split(r"[，,。；;！!？?\n]", text)[0].strip()
     text = _QTY_RE.sub("", text)
@@ -173,7 +170,7 @@ def _reference_context(refs):
     return "\n".join(lines)
 
 
-# ---------------------------------------------------------------- 华为云 MaaS 生成
+# ---------------------------------------------------------------- AI 大模型生成（OpenAI 兼容接口）
 def build_search_system_prompt():
     return (
         "你是「澳门风味」AI 食谱助手。用户想做的菜不在标准菜谱目录里，"
@@ -270,7 +267,7 @@ def parse_search_response(text):
 
 
 def call_maas(name, servings, refs, user_text, maas_url, maas_model, maas_key):
-    """调用华为云 MaaS OpenAI 兼容接口。返回 (parsed, error_message)。"""
+    """调用 AI 大模型 OpenAI 兼容接口。返回 (parsed, error_message)。"""
     try:
         resp = requests.post(
             maas_url,
@@ -324,14 +321,14 @@ def local_search_recipe(name, servings, analysis, refs):
     tips = skeleton["tips"] + [
         "以上为结构参考，实际调味请按这道菜的传统做法调整。",
         "做法融合了澳门本地家常风味，属于实用烹饪技巧；严格来说它不是有考据的传统做法，欢迎按自己口味微调。",
-        "接上华为云 MaaS 后，这一步会改由大模型即时生成完整配方。",
+        "接上 AI 大模型后，这一步会改由大模型即时生成完整配方。",
     ]
 
     caveat = (
-        "当前未配置华为云 MaaS API Key，以下配方由本地「主料 × 技法 × 风味」数据表推导，"
-        "属结构参考与克数估算，并非真实 AI 检索结果"
+        "当前未配置 AI Key，以下配方由本地「主料 × 技法 × 风味」数据表推导，"
+        "属结构参考与克数估算，并非真实 AI 生成结果"
         + ("；而且未能从菜名识别主料，食材表仅作格式示例。" if generic else "。")
-        + " 配置 Key 后会即时改由华为云大模型生成。"
+        + " 配置 Key 后会即时改由 AI 大模型生成。"
     )
     return {
         "reply": f"「{name}」虽然不是澳门传统美食，不过没关系，我可以参考澳门流传下来的当地做法与风味，教你做一份家常版本；克数按份量估算，下厨前记得看看安全提醒。",
@@ -349,7 +346,7 @@ def local_search_recipe(name, servings, analysis, refs):
 
 # ---------------------------------------------------------------- 对外主入口
 MAAS_CAVEAT = (
-    "本配方由华为云 MaaS 依据内置菜谱库检索到的相似菜式即时生成，"
+    "本配方由 AI 大模型依据内置菜谱库检索到的相似菜式即时生成，"
     "克数为 AI 估算值，与人工核对的经典标准配方不同，正式使用前建议再核对一次。"
 )
 
@@ -379,11 +376,11 @@ def run_ai_search(user_text, servings, maas_url, maas_model, maas_key):
             "generic": False,
         })
         mode = "maas_search"
-        engine = f"华为云 MaaS · {maas_model}（检索增强生成）"
+        engine = f"AI 大模型 · {maas_model}（检索增强生成）"
     else:
         content = local_search_recipe(name, servings, analysis, refs)
         mode = "maas_search_fallback" if err else "local_search"
-        engine = "本地数据表推导（未接入华为云 MaaS）"
+        engine = "本地数据表推导（未配置 AI Key）"
 
     payload = {
         "type": "recipe",

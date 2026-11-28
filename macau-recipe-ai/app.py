@@ -2,7 +2,7 @@
 """澳门风味 · 传统美食食谱 AI（豆包式对话版）
 
 用户用自然语言说出想做的菜和份量 → 服务端解析 → 标准配方库换算克数 →
-华为云 MaaS 大模型润色步骤与温馨提示 → 以聊天气泡返回。
+AI 大模型（OpenAI 兼容接口，目前为 DeepSeek 官方 API）润色步骤与温馨提示 → 以聊天气泡返回。
 未配置 API Key 时自动进入演示模式，保证随时可演示。
 """
 
@@ -26,10 +26,12 @@ STATIC_DIR = BASE_DIR / "static"
 
 app = Flask(__name__, static_folder=str(STATIC_DIR), static_url_path="/static")
 
-# OpenAI 兼容接口默认值（实际引擎按 Key 形态自动判断）
-_DEFAULT_URL = "https://api.modelarts-maas.com/openai/v1/chat/completions"
+# OpenAI 兼容接口默认值：项目已切换 DeepSeek 官方 API。
+# 华为云 MaaS 仅作备用，需喺 maas_key.txt 第三行或 MaaS_API_URL 环境变量显式指定地址。
+_DEFAULT_URL = "https://api.deepseek.com/chat/completions"
+_DEFAULT_MODEL = "deepseek-chat"
 MaaS_URL = os.environ.get("MaaS_API_URL", _DEFAULT_URL)
-MaaS_MODEL = os.environ.get("MaaS_MODEL", "openpangu-2.1-pro")
+MaaS_MODEL = os.environ.get("MaaS_MODEL", _DEFAULT_MODEL)
 MaaS_KEY = os.environ.get("MaaS_API_KEY", "")
 
 
@@ -54,14 +56,12 @@ def load_key_from_file():
     model = env_model or (lines[1] if len(lines) > 1 else "")
     url = env_url or (lines[2] if len(lines) > 2 and lines[2].startswith("http") else "")
 
-    # 未显式指定接口时按 Key 形态判断引擎，避免「DeepSeek 的 Key 打去华为云地址」
+    # 未显式指定接口时一律用默认 DeepSeek；华为云 MaaS 备用须显式提供地址，
+    # 避免「明明用紧 DeepSeek，界面却显示华为云 MaaS」。
     if not url:
-        if key.startswith("sk-"):
-            url = "https://api.deepseek.com/chat/completions"
-            model = model or "deepseek-chat"
-        else:
-            url = _DEFAULT_URL
-            model = model or "openpangu-2.1-pro"
+        url = _DEFAULT_URL
+    if not model:
+        model = _DEFAULT_MODEL
 
     MaaS_KEY, MaaS_MODEL, MaaS_URL = key, model, url
 
@@ -334,9 +334,9 @@ def parse_user_request(text):
 
 
 def build_system_prompt():
-    """核心 AI 由华为云 MaaS 驱动；此处约束语气、安全与传统做法。"""
+    """核心 AI 通过 OpenAI 兼容接口调用；此处约束语气、安全与传统做法。"""
     return (
-        "你是「澳门风味」AI 食谱助手，由华为云 MaaS 大模型驱动，像豆包一样用亲切、口语化的中文和用户聊天。\n"
+        "你是「澳门风味」AI 食谱助手，像豆包一样用亲切、口语化的中文和用户聊天。\n"
         "【铁律 1 · 克数准确】标准配方数据中的食材克数是唯一准确来源，禁止改动、禁止重新计算、禁止编造。\n"
         "【铁律 2 · 安全意识】你必须具备食品安全意识：\n"
         "  - 绝不给出有害建议（如用变质食材、生食生肉、混用生熟砧板）；\n"
@@ -470,11 +470,11 @@ def api_status():
             "standard_recipes": standard_count,
             "generated_recipes": 0,
             "catalog_sort": "stroke",
-            "core_ai": "DeepSeek 官方 API" if "deepseek" in MaaS_URL else "华为云 MaaS",
+            "core_ai": "DeepSeek 官方 API" if "deepseek" in MaaS_URL else "AI 大模型（自定义接口）",
             "code_first": CATALOG[0]["code"] if CATALOG else "",
             "code_last": CATALOG[-1]["code"] if CATALOG else "",
             "ai_search_engine": (
-                ("DeepSeek 官方 API" if "deepseek" in MaaS_URL else "华为云 MaaS") + " · 检索增强生成"
+                ("DeepSeek 官方 API" if "deepseek" in MaaS_URL else "AI 大模型") + " · 检索增强生成"
                 if MaaS_KEY
                 else "本地数据表推导（未接入大模型）"
             ),
@@ -484,7 +484,7 @@ def api_status():
 
 @app.route("/api/config_key", methods=["POST"])
 def api_config_key():
-    """网页上直接配置华为云 MaaS Key：写入 maas_key.txt 并即时生效。"""
+    """网页上直接配置 AI Key：写入 maas_key.txt 并即时生效（Key 只存后端）。"""
     data = request.get_json(silent=True) or {}
     key = (data.get("key") or "").strip()
     model = (data.get("model") or "").strip()

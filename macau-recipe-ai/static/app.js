@@ -193,19 +193,19 @@ function buildRecipeHTML(data) {
   const tips = data.tips.map(t => `<li>${escapeHtml(t)}</li>`).join('');
 
   let badgeText, badgeClass;
-  const engineLabel = window.AI_ENGINE || '华为云 MaaS';
+  const engineLabel = window.AI_ENGINE || 'AI 引擎';
   if (isAi) {
     if (data.mode === 'maas_search') {
       badgeText = `✦ ${engineLabel} · AI 检索生成`; badgeClass = 'maas';
     } else if (data.mode === 'maas_search_fallback') {
-      badgeText = '⚠ MaaS 兜底 · 本地推导'; badgeClass = 'demo';
+      badgeText = '⚠ AI 兜底 · 本地推导'; badgeClass = 'demo';
     } else {
       badgeText = '演示模式 · 本地推导估算'; badgeClass = 'demo';
     }
   } else {
     badgeText = data.mode === 'maas'
       ? `✦ ${engineLabel} · AI 生成`
-      : (data.mode === 'maas_fallback' ? '⚠ MaaS 兜底 · 标准配方' : '演示模式 · 标准配方');
+      : (data.mode === 'maas_fallback' ? '⚠ AI 兜底 · 标准配方' : '演示模式 · 标准配方');
     badgeClass = data.mode === 'maas' ? 'maas' : 'demo';
   }
   const fallback = data.fallback_reason
@@ -214,7 +214,7 @@ function buildRecipeHTML(data) {
 
   let srcBadge;
   if (isAi) {
-    srcBadge = '<span class="src-badge ai">目录外菜式 · 华为云 MaaS 检索配方（估算）</span>';
+    srcBadge = `<span class="src-badge ai">目录外菜式 · ${escapeHtml(engineLabel)} 检索配方（估算）</span>`;
   } else {
     srcBadge = '<span class="src-badge standard">澳门传统菜 · 人工核对克数与传统做法</span>';
   }
@@ -677,20 +677,20 @@ document.querySelectorAll('.sample-chip').forEach(chip => {
   chip.addEventListener('click', () => sendMessage(chip.dataset.text));
 });
 
-// 网页上直接配置华为云 MaaS API Key（写入 maas_key.txt，即时生效）
+// 网页上直接配置 AI API Key（写入后端 maas_key.txt，即时生效；Key 只存后台）
 $('keyBtn').addEventListener('click', async () => {
   const current = await fetch('/api/status').then(r => r.json()).catch(() => ({}));
   const hint = current.maas_configured
     ? '当前已配置 Key，输入新 Key 会覆盖旧配置。'
-    : '粘贴 API Key（sk- 开头，DeepSeek 官方平台或华为云 MaaS 均可，只在创建时显示一次）。';
+    : '粘贴 API Key（sk- 开头，DeepSeek 官方平台；只在创建时显示一次）。';
   const key = prompt(hint + '\n\nAPI Key：', '');
   if (!key) return;
   const model = prompt(
-    '模型名（照抄控制台「调用说明」里的 model；回车用默认值）：',
-    current.model || 'deepseek-v4.1-flash'
+    '模型名（照抄平台「调用说明」里的 model；回车用默认值）：',
+    current.model || 'deepseek-chat'
   );
   const endpoint = prompt(
-    '接口地址（回车=DeepSeek 官方 API；用华为云 MaaS 时填 https://api-ap-southeast-1.modelarts-maas.com/openai/v1/chat/completions）：',
+    '接口地址（回车＝DeepSeek 官方 API）：',
     current.endpoint || 'https://api.deepseek.com/chat/completions'
   );
   try {
@@ -705,7 +705,7 @@ $('keyBtn').addEventListener('click', async () => {
     });
     const d = await res.json();
     if (d.ok) {
-      alert('✅ 华为云 MaaS 已接入！模型：' + d.model + '\n页面即将刷新。');
+      alert('✅ AI 引擎已接入！模型：' + d.model + '\n页面即将刷新。');
       location.reload();
     } else {
       alert('❌ 配置失败：' + (d.error || '未知错误'));
@@ -721,13 +721,14 @@ $('keyBtn').addEventListener('click', async () => {
     const res = await fetch('/api/status');
     const data = await res.json();
     if (data.maas_configured) {
-      const engine = (data.endpoint || '').includes('deepseek') ? 'DeepSeek 官方 API' : '华为云 MaaS';
+      const engine = (data.endpoint || '').includes('deepseek') ? 'DeepSeek 官方 API' : 'AI 大模型';
       window.AI_ENGINE = engine;
       $('status').classList.add('maas');
       $('statusText').textContent = `AI 已连接 · ${engine} · ${data.model}`;
       $('engineTagline').textContent = `AZULEJO KITCHEN · ${engine} 驱动`;
     } else {
-      $('statusText').textContent = '演示模式 · 待接入华为云 MaaS';
+      $('statusText').textContent = '演示模式 · 标准配方可正常用';
+      $('engineTagline').textContent = 'AZULEJO KITCHEN · 本地标准配方';
     }
     const total = data.total_recipes || 0;
     $('catalogCount').innerHTML = `菜谱库 <strong>${total}</strong> 道`;
