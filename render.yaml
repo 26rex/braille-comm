@@ -1,0 +1,23 @@
+# Render Blueprint（放在仓库根目录，Render 才会读取）
+# 代码位于 macau-recipe-ai/ 子目录，故用 rootDir 指定
+# 连 GitHub 后每次 push 到 main 自动重新部署；MaaS_API_KEY 请在 Render 后台 Environment 手填
+services:
+  - type: web
+    name: macau-recipe-ai
+    runtime: python
+    plan: free
+    region: singapore
+    branch: main
+    rootDir: macau-recipe-ai
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn -w 2 -b 0.0.0.0:$PORT --timeout 120 app:app
+    healthCheckPath: /api/status
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.0"
+      - key: MaaS_API_KEY
+        sync: false
+      - key: MaaS_MODEL
+        value: deepseek-chat
+      - key: MaaS_API_URL
+        value: https://api.deepseek.com/chat/completions

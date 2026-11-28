@@ -26,30 +26,44 @@ STATIC_DIR = BASE_DIR / "static"
 
 app = Flask(__name__, static_folder=str(STATIC_DIR), static_url_path="/static")
 
-# 华为云 MaaS OpenAI 兼容接口（西南-贵阳一）
-MaaS_URL = os.environ.get(
-    "MaaS_API_URL", "https://api.modelarts-maas.com/openai/v1/chat/completions"
-)
+# OpenAI 兼容接口默认值（实际引擎按 Key 形态自动判断）
+_DEFAULT_URL = "https://api.modelarts-maas.com/openai/v1/chat/completions"
+MaaS_URL = os.environ.get("MaaS_API_URL", _DEFAULT_URL)
 MaaS_MODEL = os.environ.get("MaaS_MODEL", "openpangu-2.1-pro")
 MaaS_KEY = os.environ.get("MaaS_API_KEY", "")
 
 
 def load_key_from_file():
-    """从 maas_key.txt 读取配置：第一行 API Key，第二行模型名，第三行接口地址(可选)。
+    """读取 AI 配置，优先级：环境变量 > maas_key.txt > 内置默认；每次请求重读，改完即时生效。
 
-    国内站: https://api.modelarts-maas.com/openai/v1/chat/completions
-    国际站: https://api-ap-southeast-1.modelarts-maas.com/openai/v1/chat/completions
+    云端部署（Render / Railway / WorkBuddy 发布）用环境变量注入 Key，
+    maas_key.txt 不会也不应上传（含真实 Key，已在 .gitignore）。
+    本地开发继续用三行档案：第一行 Key、第二行模型名、第三行接口地址。
     """
     global MaaS_KEY, MaaS_MODEL, MaaS_URL
     key_file = BASE_DIR / "maas_key.txt"
+    lines = []
     if key_file.exists():
         lines = [ln.strip() for ln in key_file.read_text(encoding="utf-8").splitlines() if ln.strip()]
-        if not os.environ.get("MaaS_API_KEY") and lines:
-            MaaS_KEY = lines[0]
-        if len(lines) > 1 and not os.environ.get("MaaS_MODEL"):
-            MaaS_MODEL = lines[1]
-        if len(lines) > 2 and not os.environ.get("MaaS_API_URL") and lines[2].startswith("http"):
-            MaaS_URL = lines[2]
+
+    env_key = os.environ.get("MaaS_API_KEY", "").strip()
+    env_model = os.environ.get("MaaS_MODEL", "").strip()
+    env_url = os.environ.get("MaaS_API_URL", "").strip()
+
+    key = env_key or (lines[0] if lines else "")
+    model = env_model or (lines[1] if len(lines) > 1 else "")
+    url = env_url or (lines[2] if len(lines) > 2 and lines[2].startswith("http") else "")
+
+    # 未显式指定接口时按 Key 形态判断引擎，避免「DeepSeek 的 Key 打去华为云地址」
+    if not url:
+        if key.startswith("sk-"):
+            url = "https://api.deepseek.com/chat/completions"
+            model = model or "deepseek-chat"
+        else:
+            url = _DEFAULT_URL
+            model = model or "openpangu-2.1-pro"
+
+    MaaS_KEY, MaaS_MODEL, MaaS_URL = key, model, url
 
 
 load_key_from_file()
@@ -701,4 +715,9 @@ def chat():
 
 
 if __name__ == "__main__":
-    app.run(host="127.0.0.1", port=5000, debug=True)
+    # 云端平台（Render / Railway / WorkBuddy 发布）会注入 PORT，须绑定 0.0.0.0
+    # 本地开发不设 PORT，维持 5000 + debug 自动重载，行为不变
+    port_env = os.environ.get("PORT")
+    port = int(port_env) if port_env else 5000
+    debug = not port_env
+    app.run(host="0.0.0.0", port=port, debug=debug)

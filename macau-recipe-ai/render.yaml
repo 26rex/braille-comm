@@ -1,0 +1,24 @@
+# Render Blueprint：连 GitHub 后自动建立 Web Service，之后每次 push 到 main 自动重新部署
+# 用法：Render Dashboard → New → Blueprint → 选这个仓库 → 套用本档
+# 注意 1：MaaS_API_KEY 用 sync: false，Key 要喺 Render 后台「Environment」手动填，绝唔入 GitHub
+# 注意 2：本档放喺「项目目录本身就係仓库根」时用；若放喺团队仓库根（代码喺子目录），
+#         要加一行 rootDir: macau-recipe-ai
+services:
+  - type: web
+    name: macau-recipe-ai
+    runtime: python
+    plan: free
+    region: singapore
+    branch: main
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn -w 2 -b 0.0.0.0:$PORT --timeout 120 app:app
+    healthCheckPath: /api/status
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.0"
+      - key: MaaS_API_KEY
+        sync: false
+      - key: MaaS_MODEL
+        value: deepseek-chat
+      - key: MaaS_API_URL
+        value: https://api.deepseek.com/chat/completions
