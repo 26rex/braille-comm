@@ -44,8 +44,11 @@
   .cv-quote { font-size: 12.5pt; color: #f0d9a8; line-height: 1.8; margin-bottom: 14mm; }
   .cv-meta { border-top: 1px solid rgba(255,255,255,.35); padding-top: 7mm; font-size: 10pt; }
   .cv-meta table { width: 100%; border-collapse: collapse; }
-  .cv-meta td { padding: 2.1mm 0; vertical-align: top; color: #eaf4fd; }
+  .cv-meta tbody tr { background: transparent !important; }
+  .cv-meta td { padding: 2.1mm 0; vertical-align: top; color: #eaf4fd;
+                border: none !important; border-bottom: 1px solid rgba(255,255,255,.18) !important; }
   .cv-meta td:first-child { width: 30mm; color: #a9cbe8; }
+  .cover .kbd { background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.3); color: #fff; }
   .cv-foot { margin-top: 12mm; font-size: 9pt; color: #a9cbe8; }
 
   /* ---------- 章节 ---------- */
@@ -68,10 +71,13 @@
          padding: .3mm 1.5mm; font-family: Consolas, monospace; font-size: 9pt; }
 
   table { width: 100%; border-collapse: collapse; margin: 3mm 0 6mm; font-size: 9.2pt;
-          break-inside: avoid; }
+          break-inside: auto; }
+  thead { display: table-header-group; }
+  tr { break-inside: avoid; }
   th { background: #123a5e; color: #fff; text-align: left; padding: 2.2mm 2.6mm; font-weight: 600; }
   td { border: 1px solid #dbe6f0; padding: 2mm 2.6mm; vertical-align: top; }
   tbody tr:nth-child(even) { background: #f5f9fd; }
+  .note, .lead, .story, .arch, figure { break-inside: avoid; }
   td.c, th.c { text-align: center; }
   .pass { color: #1d7a48; font-weight: 700; }
   .warn { color: #a56a12; font-weight: 700; }
@@ -83,6 +89,7 @@
   .img-row figure { flex: 1; min-width: 0; }
   .img-crop img { max-height: 105mm; object-fit: cover; object-position: top; }
   .img-mid img { max-height: 88mm; object-fit: cover; object-position: top; }
+  .img-sm img { max-height: 70mm; object-fit: cover; object-position: top; }
 
   /* 架构图 */
   .arch { background: #f4f9fd; border: 1px solid #d7e6f3; border-radius: 3mm; padding: 5mm; margin: 4mm 0; }
@@ -301,11 +308,11 @@
   <p><strong>「用得对不对」的自评：</strong>我们按 OpenAI 兼容 Chat Completions 规格做了一层可插拔的推理后端，<strong>接口地址、模型名、Key 全部配置化</strong>（环境变量 &gt; <span class="kbd">maas_key.txt</span> &gt; 默认值），换供应商不改业务代码；Key 只存服务端、不进前端、不入 GitHub；任何调用失败都自动降级到本地推导且标注估算；前端引擎名称按接口动态显示，不硬编码厂商名。这套设计让「核心 AI 用哪家」成为部署配置问题，而不是实现缺陷。</p>
 
   <div class="img-row">
-    <figure><img src="fig_huawei_8241.jpg" alt="华为云 MaaS 控制台 8241 报错">
+    <figure class="img-sm"><img src="fig_huawei_8241.jpg" alt="华为云 MaaS 控制台 8241 报错">
       <figcaption>图 3-2　华为云国际站 MaaS 控制台实拍：模型广场 / API Key 管理 / 调用统计菜单，红色提示 <code>ModelArts.8241 国家/地区不支持此服务</code>（右上角账号信息已遮挡）<br><small>此图证明接入尝试与客观地区限制，<strong>并非成功调用记录</strong>。</small></figcaption></figure>
   </div>
   <div class="img-row">
-    <figure><img src="fig_codearts.jpg" alt="华为云 CodeArts IDE 开发环境">
+    <figure class="img-sm"><img src="fig_codearts.jpg" alt="华为云 CodeArts IDE 开发环境">
       <figcaption>图 3-3　华为云 CodeArts IDE（码道）实拍：项目文件树、启动脚本与开发界面</figcaption></figure>
   </div>
 
