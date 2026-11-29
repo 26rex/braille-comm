@@ -660,7 +660,12 @@ def api_categories():
     """目录左侧分类栏：分类名 + 道数。"""
     counts = Counter((r.get("category") or "其他") for r in RECIPES if r.get("source") == "standard")
     items = [{"name": name, "count": count} for name, count in sorted(counts.items(), key=lambda x: (-x[1], x[0]))]
-    return jsonify({"total": len(items), "items": items})
+    # total 是分类数量；recipe_total 才是菜式总数，供前端「全部」显示，避免把 20 当成 219
+    return jsonify({
+        "total": len(items),
+        "recipe_total": sum(counts.values()),
+        "items": items,
+    })
 
 
 # 类别 -> 主色渐变 / 文字色 / 点缀 emoji，让同类菜式有统一风格

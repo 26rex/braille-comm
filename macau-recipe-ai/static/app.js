@@ -614,7 +614,8 @@ async function renderCategories() {
   try {
     const res = await fetch('/api/categories');
     const data = await res.json();
-    const all = `<button class="cat-chip ${catalogState.category ? '' : 'active'}" data-cat="">全部 <span>${data.total || 219}</span></button>`;
+    const recipeTotal = data.recipe_total || (data.items || []).reduce((s, c) => s + (c.count || 0), 0);
+    const all = `<button class="cat-chip ${catalogState.category ? '' : 'active'}" data-cat="">全部 <span>${recipeTotal}</span></button>`;
     box.innerHTML = all + data.items.map(c => `
       <button class="cat-chip ${catalogState.category === c.name ? 'active' : ''}" data-cat="${escapeHtml(c.name)}">
         ${escapeHtml(c.name)} <span>${c.count}</span>
