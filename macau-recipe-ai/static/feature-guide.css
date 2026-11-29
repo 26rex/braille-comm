@@ -260,12 +260,14 @@
 
 /* ---------------------------------------------------------------- 響應式 */
 @media (max-width: 720px) {
-  /* 手機／平板：氣泡改在吉祥物上方，整體上移至輸入區之上 */
+  /* 手機／平板：氣泡改在吉祥物上方，整體上移至輸入區之上
+   * bottom 由 feature-guide.js 依 .composer 實際高度動態覆寫（inline style），
+   * 此處僅作 JS 未即時執行时的保守兜底值，故取較大的 168px。 */
   .fg-root {
     flex-direction: column;
     align-items: flex-end;
     right: calc(12px + env(safe-area-inset-right, 0px));
-    bottom: calc(130px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(168px + env(safe-area-inset-bottom, 0px));
     gap: 8px;
   }
   .fg-bubble { width: min(78vw, 292px); }

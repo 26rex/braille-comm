@@ -49,7 +49,8 @@
     els: {},
     items: [],
     index: 0,
-    timers: { start: null, type: null, hold: null, gap: null },
+    timers: { start: null, type: null, hold: null, gap: null, layout: null },
+    ro: null,
     typing: false,
     paused: false,
     hovered: false,
@@ -107,7 +108,19 @@
   }
 
   function clearAllTimers() {
-    clearTimer('start'); clearRunTimers();
+    clearTimer('start'); clearTimer('layout'); clearRunTimers();
+  }
+
+  /* 動態定位：量度 .composer 實際高度，把吉祥物固定在輸入框之上。
+   * 用寫死的 bottom 會在安全區較大／提示文字較高的機型上壓住發送鍵。 */
+  function placeMascot() {
+    if (!state.root) return;
+    var composer = document.querySelector('.composer');
+    if (!composer) return;
+    // 以輸入框實際高度定位，統一適用於桌面／手機／橫屏／各種安全區，
+    // 避免寫死 bottom 在部分機型壓住發送鍵。取得高度已含其 padding 的安全區。
+    var h = composer.getBoundingClientRect().height;
+    if (h > 0) state.root.style.bottom = (Math.ceil(h) + 12) + 'px';
   }
 
   /* ---------------------------------------------------------------- 建立 DOM */
@@ -174,6 +187,31 @@
     state.els.title.textContent = state.cfg.title || '功能導覽';
 
     bindEvents();
+    bindLayout();
+    placeMascot();
+  }
+
+  /* 輸入框高度會因機型／提示顯隱／鍵盤而變，需重新計算吉祥物位置 */
+  function bindLayout() {
+    state.handlers.resize = function () { placeMascot(); };
+    global.addEventListener('resize', state.handlers.resize, { passive: true });
+
+    // 用 ResizeObserver 追蹤輸入框自身尺寸變化（如 textarea 換行長高）
+    var composer = document.querySelector('.composer');
+    if (composer && global.ResizeObserver) {
+      state.ro = new global.ResizeObserver(function () { placeMascot(); });
+      state.ro.observe(composer);
+    }
+
+    // 鍵盤收起／旋屏後短延遲再算一次，確保拿到穩定尺寸
+    if (global.visualViewport) {
+      state.handlers.vvResize = function () {
+        placeMascot();
+        clearTimer('layout');
+        state.timers.layout = setTimeout(placeMascot, 120);
+      };
+      global.visualViewport.addEventListener('resize', state.handlers.vvResize);
+    }
   }
 
   function bindEvents() {
@@ -457,6 +495,11 @@
     if (state.handlers.viewport && global.visualViewport) {
       global.visualViewport.removeEventListener('resize', state.handlers.viewport);
     }
+    if (state.handlers.resize) global.removeEventListener('resize', state.handlers.resize);
+    if (state.handlers.vvResize && global.visualViewport) {
+      global.visualViewport.removeEventListener('resize', state.handlers.vvResize);
+    }
+    if (state.ro) { try { state.ro.disconnect(); } catch (err) {} state.ro = null; }
     state.handlers = {};
     if (state.root && state.root.parentNode) state.root.parentNode.removeChild(state.root);
     state.root = null;
