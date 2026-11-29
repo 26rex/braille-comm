@@ -23,6 +23,7 @@ from ai_recipe_search import run_ai_search, ai_post, clean_dish_name
 from ingredient_recommend import build_ingredient_recommend_payload
 from recipe_policy import apply_recipe_policy
 from i18n import to_simplified, convert_obj
+from ingredient_qa import is_ingredient_question, extract_topic, build_dish_answer
 
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
@@ -619,6 +620,29 @@ def chat():
                 ),
             }
         )
+
+    # 「免治肉碎里面的猪肉是什么」是食材提问，不是要一份配方卡。
+    if is_ingredient_question(user_text):
+        qa_id, _, _ = parse_user_request(user_text)
+        qa_recipe = get_recipe_by_id(qa_id) if qa_id else None
+        if qa_recipe:
+            topic = extract_topic(
+                user_text, qa_recipe["name"],
+                ALIASES.get(qa_id, []) + AUTO_ALIASES.get(qa_id, []),
+            )
+            return jsonify({
+                "type": "guide",
+                "total": len(RECIPES),
+                "reply": build_dish_answer(qa_recipe, topic),
+            })
+        return jsonify({
+            "type": "guide",
+            "total": len(RECIPES),
+            "reply": (
+                "我未听出你问紧边道菜嘅食材～ 可以先讲菜名再问，"
+                "例如「免治肉碎里面的猪肉是什么」，我就会照标准配方答你 😊"
+            ),
+        })
 
     recipe_id, servings, preference = parse_user_request(user_text)
     if code_recipe:
