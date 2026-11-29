@@ -82,13 +82,13 @@ function buildSpokenText(data) {
   if (!data) return '';
   if (data.type === 'recommend') {
     const names = (data.items || []).map((x, i) => `第${i + 1}道，${x.name}`).join('；');
-    const ingPart = data.ingredient ? `你提到嘅係${data.ingredient}。` : '';
-    return `${ingPart}${data.reply || '為你推薦幾道菜。'} ${names}。點一下想做的菜就有完整食譜。`;
+    const ingPart = data.ingredient ? `您提到的食材為${data.ingredient}。` : '';
+    return `${ingPart}${data.reply || '為您推薦數道菜式。'} ${names}。點選所需菜式即可取得完整食譜。`;
   }
   if (data.type === 'guide') return data.reply || '';
   const steps = Array.isArray(data.steps) ? data.steps : [];
   const stepPart = steps.map((s, i) => `第${i + 1}步，${s}`).join('。');
-  return `${data.reply || '食譜來啦。'}${stepPart ? ' 製作步驟：' + stepPart + '。' : ''}温馨提示請睇畫面上的安全提醒。`;
+  return `${data.reply || '食譜如下。'}${stepPart ? ' 製作步驟：' + stepPart + '。' : ''}注意事項請參閱畫面上的過敏原與特殊人群提示。`;
 }
 
 // ---------------------------------------------------------------- 語音輸入（Web Speech API · 手動開關）
@@ -119,11 +119,11 @@ if (SpeechRec && micBtn) {
     recogErrored = true;
     resetMic();
     if (e.error === 'not-allowed') {
-      addAiMessage('<p>🎤 麥克風權限被拒絕啦～ 請在瀏覽器地址欄右側的鎖頭圖標裏允許「麥克風」，再按一次 🎤。</p>');
+      addAiMessage('<p>🎤 麥克風權限遭拒絕，請於瀏覽器網址列右側的鎖頭圖示允許「麥克風」，再按一次 🎤。</p>');
     } else if (e.error === 'no-speech') {
       addAiMessage('<p>🎤 冇聽到你講話呀，再按一次 🎤 慢慢講。</p>');
     } else if (e.error !== 'aborted') {
-      addAiMessage('<p>🎤 語音識別開小差了，可以用打字繼續～</p>');
+      addAiMessage('<p>🎤 語音辨識發生異常，可改用文字輸入。</p>');
     }
   };
   recog.onend = () => {
@@ -134,7 +134,7 @@ if (SpeechRec && micBtn) {
     if (text) {
       sendMessage(text);
     } else {
-      addAiMessage('<p>🎤 冇聽到內容喎，再按一次 🎤 慢慢講啦～</p>');
+      addAiMessage('<p>🎤 未擷取到語音內容，請再按一次 🎤 並清晰說明。</p>');
     }
   };
   recog.onresult = (e) => {
@@ -190,10 +190,33 @@ function buildRecipeHTML(data) {
   const ingredients = r.ingredients.map(ing => `
     <tr>
       <td><span>${escapeHtml(ing.name)}</span><span class="ing-note">${escapeHtml(ing.note || '')}</span></td>
-      <td class="ing-amount">${ing.amount} ${escapeHtml(ing.unit || 'g')}</td>
+      <td class="ing-amount">${ing.amount} ${escapeHtml(ing.unit || '克')}</td>
     </tr>`).join('');
   const steps = (data.steps || []).map(s => `<li>${escapeHtml(s)}</li>`).join('');
   const tips = (data.tips || []).map(t => `<li>${escapeHtml(t)}</li>`).join('');
+
+  // 所需廚具：依烹飪步驟推斷，置於食材清單旁供事先準備
+  const tools = Array.isArray(data.tools) ? data.tools : [];
+  const toolsBox = tools.length ? `
+    <div class="tools-box">
+      <span class="tools-label">所需廚具</span>
+      ${tools.map(t => `<span class="tool-chip">${escapeHtml(t)}</span>`).join('')}
+    </div>` : '';
+
+  // 少鹽少糖調整：逐一列出減量比例、替換原因與健康替代方案
+  const diet = data.diet_adjustment || null;
+  const dietBox = diet ? `
+    <div class="diet-box">
+      <div class="diet-title">少鹽少糖調整</div>
+      <p class="diet-summary">${escapeHtml(diet.summary || '')}</p>
+      ${(diet.reductions || []).length
+        ? `<ul class="diet-list">${diet.reductions.map(x => `<li><strong>${escapeHtml(x.item)}</strong>：${escapeHtml(x.original)} → ${escapeHtml(x.adjusted)}（${escapeHtml(x.ratio)}）；${escapeHtml(x.reason)}</li>`).join('')}</ul>`
+        : ''}
+      ${(diet.substitutes || []).length
+        ? `<ul class="diet-list">${diet.substitutes.map(x => `<li>替代方案：${escapeHtml(x)}</li>`).join('')}</ul>`
+        : ''}
+      ${diet.note ? `<p class="diet-note">${escapeHtml(diet.note)}</p>` : ''}
+    </div>` : '';
 
   let badgeText, badgeClass;
   const engineLabel = window.AI_ENGINE || 'AI 引擎';
@@ -245,22 +268,15 @@ function buildRecipeHTML(data) {
       <p>${escapeHtml(traditionText)}</p>
     </div>` : '';
 
-  // 安全提醒：所有配方都顯示（人工核對 / 通用推導）
+  // 注意事項：僅列過敏原與特殊人群禁忌，不寫一般常識性安全提醒
   const safety = r.safety || {};
   const allergyList = (safety.allergens || []).map(a => `<span class="allergen-chip">${escapeHtml(a)}</span>`).join('');
-  const safetyRows = [
-    safety.food ? ['🥢 食材安全', safety.food] : null,
-    safety.heat ? ['🔥 火候器具', safety.heat] : null,
-    safety.people ? ['👥 特殊人羣', safety.people] : null,
-    safety.note ? ['ℹ️ 説明', safety.note] : null,
-  ].filter(Boolean).map(([label, text]) =>
-    `<div class="safety-row"><strong>${label}</strong><span>${escapeHtml(text)}</span></div>`
-  ).join('');
+  const peopleText = (safety.people || '').trim();
   const safetyBox = `
     <div class="safety-box">
-      <div class="sb-title">⚠️ 安全提醒 · 落廚前先看</div>
-      <div class="sb-allergens"><strong>常見過敏原</strong>${allergyList || '<span class="allergen-chip">請自行核對</span>'}</div>
-      ${safetyRows}
+      <div class="sb-title">⚠️ 過敏原與特殊人群注意事項</div>
+      <div class="sb-allergens"><strong>過敏原</strong>${allergyList || '<span class="allergen-chip">請依個人過敏史核對</span>'}</div>
+      ${peopleText ? `<div class="safety-row"><strong>特殊人群</strong><span>${escapeHtml(peopleText)}</span></div>` : ''}
     </div>`;
 
   const refChips = (meta && meta.references || []).map(ref =>
@@ -275,10 +291,10 @@ function buildRecipeHTML(data) {
       ${meta.verified ? '<p class="ai-line">✅ 已對照公開食譜資料核實主體做法（出處如下），避免借其它菜式亂改主料：</p>' : ''}
       ${sourceChips ? `<div class="ai-refs">${sourceChips}</div>` : ''}
       ${refChips
-        ? `<p class="ai-line">目錄內相關傳統菜（只作風味參考，唔係呢道菜嘅做法）：</p><div class="ai-refs">${refChips}</div>`
-        : '<p class="ai-line">目錄內無高度相似菜式 · 已完全按菜名本身嘅標準做法生成</p>'}
+        ? `<p class="ai-line">目錄內相關傳統菜（僅作風味參考，並非此菜做法）：</p><div class="ai-refs">${refChips}</div>`
+        : '<p class="ai-line">目錄內無高度相似菜式 · 已完全依菜名本身的標準做法生成</p>'}
       <p class="ai-caveat ${meta.ai_active ? 'active' : ''}">${meta.ai_active ? 'ℹ️' : '⚠️'} ${escapeHtml(meta.caveat)}</p>
-      ${meta.no_key ? '<p class="ai-caveat">🔑 管理員可喺伺服器設定一次 DeepSeek Key，所有裝置（手機／平板／電腦）即刻共用，唔使逐部機設定。</p>' : ''}
+      ${meta.no_key ? '<p class="ai-caveat">🔑 管理員可於伺服器設定一次 DeepSeek Key，所有裝置（手機／平板／電腦）即可共用，無須逐部設定。</p>' : ''}
     </div>` : '';
 
   // 庫外菜：兩份做法各佔一個 .rp，逐段浮現；目錄內菜沿用單一段落
@@ -288,7 +304,7 @@ function buildRecipeHTML(data) {
         <div class="sec-label">${i === 0 ? '①' : '②'} ${escapeHtml(s.label)}</div>
         ${s.note ? `<p class="sec-note">${escapeHtml(s.note)}</p>` : ''}
         <ol class="step-list">${(s.steps || []).map(x => `<li>${escapeHtml(x)}</li>`).join('')}</ol>
-        ${(i === 0 && macauRef) ? `<button type="button" class="twist-ref" data-code="${escapeHtml(macauRef.code)}">📖 查看 ${escapeHtml(macauRef.name)} 嘅完整傳統食譜（${escapeHtml(macauRef.code)}）→</button>` : ''}
+        ${(i === 0 && macauRef) ? `<button type="button" class="twist-ref" data-code="${escapeHtml(macauRef.code)}">📖 查看 ${escapeHtml(macauRef.name)} 的完整傳統食譜（${escapeHtml(macauRef.code)}）→</button>` : ''}
       </div>`).join('')
     : `<div class="rp">
       <div class="sec-label">製作步驟</div>
@@ -304,15 +320,17 @@ function buildRecipeHTML(data) {
     ${aiBox ? `<div class="rp">${aiBox}</div>` : ''}
     <div class="rp">${safetyBox}</div>
     <div class="rp">
-      <div class="sec-label">食材清單${isAi ? (meta && meta.estimated ? '（AI 估算克數，請按實際核對）' : '') : ''}${isAi && data.ings_note ? `<span class="ing-note">${escapeHtml(data.ings_note)}</span>` : ''}</div>
+      <div class="sec-label">食材清單${isAi ? (meta && meta.estimated ? '（AI 估算用量，請按實際核對）' : '') : ''}${isAi && data.ings_note ? `<span class="ing-note">${escapeHtml(data.ings_note)}</span>` : ''}</div>
+      ${toolsBox}
       ${ingredients
         ? `<table class="ing-table"><tbody>${ingredients}</tbody></table>`
-        : '<div class="tips-box"><ul><li>未接 AI Key，唔提供估算克數，避免亂編一份錯嘅配方。設定 Key 後會即時生成完整食材表同精確份量。</li></ul></div>'}
+        : '<div class="tips-box"><ul><li>尚未接入 AI Key，不提供估算用量，以免提供錯誤配方。設定 Key 後將即時生成完整食材表與精確份量。</li></ul></div>'}
     </div>
+    ${dietBox ? `<div class="rp">${dietBox}</div>` : ''}
     ${stepSection}
     ${traditionBox ? `<div class="rp">${traditionBox}</div>` : ''}
     <div class="rp">
-      <div class="sec-label">温馨提示（含安全提醒）</div>
+      <div class="sec-label">注意事項（過敏原與特殊人群）</div>
       <div class="tips-box"><ul>${tips}</ul></div>
     </div>
     <div class="rp">
@@ -351,8 +369,8 @@ function buildRecommendHTML(data) {
   const headSub = ing
     ? (items.length
         ? `全部真係用到${escapeHtml(ing)} · 點一下即刻出完整食譜`
-        : `目錄入面暫時冇以${escapeHtml(ing)}做主料嘅傳統菜 · 唔會亂推薦`)
-    : '全部來自澳門傳統菜目錄 · 點一下即刻出完整食譜';
+        : `目錄中暫無以${escapeHtml(ing)}為主料的傳統菜 · 不作無關推薦`)
+    : '全部來自澳門傳統菜目錄 · 點選即可取得完整食譜';
   return `
     <div class="rp rec-head">
       <span class="rec-head-icon">🍽️</span>
@@ -363,7 +381,7 @@ function buildRecommendHTML(data) {
     </div>
     ${cards}
     ${improv}
-    <div class="rp rec-foot">💡 亦可以直接講菜名或編號（例如「我想做6個葡式蛋撻」「MC-0131」）～</div>`;
+    <div class="rp rec-foot">💡 亦可直接輸入菜名或編號（例如「我想做6個葡式蛋撻」「MC-0131」）。</div>`;
 }
 
 // 事件委託：推薦卡 / 「查看完整傳統食譜」/ 「即興配」動態注入，統一喺消息區監聽
@@ -546,7 +564,7 @@ async function sendMessage(text) {
     const data = await res.json();
     typing.remove();
     if (!res.ok) {
-      addAiMessage(`<p>${escapeHtml(data.error || '出了點小問題，請重試～')}</p>`);
+      addAiMessage(`<p>${escapeHtml(data.error || '發生異常，請重試。')}</p>`);
       return;
     }
     if (data.type === 'guide') {
@@ -560,7 +578,7 @@ async function sendMessage(text) {
     if (voiceOn) speakText(buildSpokenText(data));
   } catch (e) {
     typing.remove();
-    addAiMessage('<p>網絡開小差了，請檢查服務是否啓動，然後重試～</p>');
+    addAiMessage('<p>網路連線異常，請確認服務已啟動後重試。</p>');
   } finally {
     busy = false;
     sendBtn.disabled = false;
@@ -604,8 +622,8 @@ async function loadCatalog() {
 
     if (!data.items.length) {
       const hint = data.stroke_filter
-        ? `暫時沒有「首字 ${data.stroke_filter} 畫」的菜式，點上面其他筆畫試試～`
-        : '沒找到這道菜，換個關鍵詞或編號試試～';
+        ? `暫時沒有「首字 ${data.stroke_filter} 畫」的菜式，可點選其他筆畫瀏覽。`
+        : '未找到符合的菜式，請更換關鍵詞或編號。';
       grid.innerHTML = `<div class="catalog-empty">${hint}</div>`;
     } else {
       grid.innerHTML = data.items.map(item => {
@@ -780,11 +798,11 @@ $('keyBtn').addEventListener('click', async () => {
     $('catalogCount').innerHTML = `菜譜庫 <strong>${total}</strong> 道`;
     $('welcomeCount').textContent = total + ' 道';
     $('catalogSubtitle').textContent =
-      `共 ${total} 道真實澳門傳統菜 · 逐字筆畫排序 · 編號 ${data.code_first} ～ ${data.code_last}`;
+      `共 ${total} 道真實澳門傳統菜 · 依首字筆畫排序 · 編號 ${data.code_first} 至 ${data.code_last}`;
     $('footerCount').textContent =
       `${total} 道傳統菜 · 傳統做法 + 安全提醒 · 核心 AI：${window.AI_ENGINE || 'AI 大模型'}`;
     $('miniCatalogHint').textContent =
-      `編號 ${data.code_first} ～ ${data.code_last}，輸入編號即可查詢；目錄外菜交 ${window.AI_ENGINE || 'AI 大模型'} 檢索。`;
+      `編號 ${data.code_first} 至 ${data.code_last}，輸入編號即可查詢；目錄外菜式由 ${window.AI_ENGINE || 'AI 大模型'} 依菜名生成。`;
   } catch {
     $('statusText').textContent = '未連接服務';
     $('catalogCount').textContent = '菜譜庫讀取失敗';

@@ -404,6 +404,29 @@ body {
 .safety-row strong { flex: none; color: #8a5a12; font-size: 11px; }
 .safety-row span { color: #6b4c22; }
 
+/* ---------------------------------------------------------------- 所需廚具 / 少鹽少糖調整 */
+.tools-box {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 5px;
+  margin: 0 0 9px; padding: 8px 10px;
+  background: #f4f8fd; border: 1px solid var(--blue-line); border-radius: 10px;
+}
+.tools-label { flex: none; font-size: 11px; font-weight: 700; color: #1c4f86; margin-right: 3px; }
+.tool-chip {
+  padding: 2px 8px; border-radius: 7px; font-size: 10.5px;
+  background: #fff; border: 1px solid #c8dcf0; color: #1c4f86;
+}
+.diet-box {
+  margin: 2px 0; padding: 10px 12px;
+  background: #f2f9f4; border: 1px solid #c9e3d2;
+  border-left: 4px solid #3f9b63; border-radius: 12px;
+  font-size: 12px; line-height: 1.7; color: #2c5c3f;
+}
+.diet-title { font-weight: 700; font-size: 12.5px; color: #256b45; margin-bottom: 5px; }
+.diet-summary { margin: 0 0 6px; }
+.diet-list { margin: 0 0 6px; padding-left: 18px; }
+.diet-list li { margin: 3px 0; }
+.diet-note { margin: 4px 0 0; font-size: 11px; color: #4b7a5c; }
+
 /* ---------------------------------------------------------------- 傳統做法 / 技巧 */
 .tradition-box {
   margin: 12px 0; padding: 11px 13px;

@@ -21,6 +21,7 @@ from recipes import (
 from catalog_index import extract_code, parse_stroke_query
 from ai_recipe_search import run_ai_search, ai_post, clean_dish_name
 from ingredient_recommend import build_ingredient_recommend_payload
+from recipe_policy import apply_recipe_policy
 from i18n import to_simplified, convert_obj
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -31,18 +32,26 @@ app = Flask(__name__, static_folder=str(STATIC_DIR), static_url_path="/static")
 
 @app.after_request
 def force_traditional(response):
-    """全站輸出轉繁體：只處理 JSON 回應；static / HTML 唔郁（index.html 已係繁體）。
+    """输出层：食谱响应先套用统一政策，再把全部 JSON 文字转港澳繁体。
 
-    菜譜資料、別名、MC 編號、筆畫排序一律保持簡體唔郁，
-    只喺返回畀瀏覽器嗰一刻轉繁，所以匹配同排序完全唔受影響。
+    菜谱资料、别名、MC 编号、笔画排序一律保持简体不动，
+    只在返回浏览器那一刻转繁，因此匹配与排序完全不受影响。
+    统一政策（少盐少糖、所需厨具、规范书面语、安全提醒精简）
+    集中于 recipe_policy，令四条食谱链路一致生效。
     """
     if response.mimetype == "application/json":
         try:
             data = response.get_json(silent=True)
             if data is not None:
+                if request.path == "/api/chat" and isinstance(data, dict):
+                    try:
+                        body = request.get_json(silent=True) or {}
+                        data = apply_recipe_policy(data, body.get("message") or "")
+                    except Exception:
+                        pass  # 政策失败不影响服务
                 response.set_data(json.dumps(convert_obj(data), ensure_ascii=False))
         except Exception:
-            pass  # 轉唔到就原樣返回，絕不影響服務
+            pass  # 转唔到就原样返回，绝不影响服务
     return response
 
 # OpenAI 兼容接口默认值：项目已切换 DeepSeek 官方 API。
@@ -173,8 +182,8 @@ def build_recommend_payload(text, n=4, lead=None):
     items = pick_recommend_items(n)
     if lead is None:
         lead = (
-            f"我从 {len(RECIPES)} 道澳门传统菜里，帮你拣咗 {len(items)} 道唔同风味嘅 👇\n"
-            "每道都喺目录入面、有编号同人工核对嘅克数；点一下想做嗰道，完整食谱即刻端上嚟～"
+            f"已从 {len(RECIPES)} 道澳门传统菜中，为您选出 {len(items)} 道风味各异的菜式。\n"
+            "每道均收录于目录、附有编号与人工核对的用量；点选所需菜式即可取得完整食谱。"
         )
     return {"type": "recommend", "total": len(RECIPES), "reply": lead, "items": items}
 
@@ -227,10 +236,10 @@ def classify_intent(text):
 def build_off_topic_reply(text):
     """无关问题：温柔说明帮不到，并建议可以做什么吃的。"""
     return (
-        "这个问题我可能帮不到你呀～ 我是专讲澳门美食的小助手，"
-        "食材、做法、澳门传统美食相关的问题尽管问我 😊\n"
-        f"唔知你想吃什么的话，不如试试整呢几道：{_pick_dish_suggestions(3)}；\n"
-        "直接讲菜名或者编号（例如「我想做6个葡式蛋挞」），我就把精准克数和步骤端上来～"
+        "此问题超出本助手的服务范围。本助手专注于澳门传统美食、食材与烹饪做法相关咨询，"
+        "欢迎就此提问。\n"
+        f"若尚未决定菜式，可参考以下数道：{_pick_dish_suggestions(3)}；\n"
+        "直接输入菜名或编号（例如「我想做6个葡式蛋挞」），即可取得精确用量与制作步骤。"
     )
 
 
@@ -355,24 +364,24 @@ def parse_user_request(text):
 
 
 def build_system_prompt():
-    """核心 AI 通过 OpenAI 兼容接口调用；此处约束语气、安全与传统做法。"""
+    """核心 AI 通过 OpenAI 兼容接口调用；此处约束语体、安全范围与传统做法。"""
     return (
-        "你是「澳门风味」AI 食谱助手，像豆包一样用亲切、口语化的中文和用户聊天。\n"
-        "請一律使用繁體中文（港澳書面語）回覆，絕對唔好用簡體字。\n"
+        "你是「澳门风味」AI 食谱助手，请以标准、正式、流畅的现代汉语书面语回覆，"
+        "严禁使用口语词汇、粤语或其他方言字眼、网络流行语，以及「啦」「喔」「呢」等语气词。\n"
+        "请使用繁体中文（港澳书面语）书写，不得使用简体字。\n"
         "【铁律 1 · 克数准确】标准配方数据中的食材克数是唯一准确来源，禁止改动、禁止重新计算、禁止编造。\n"
-        "【铁律 2 · 安全意识】你必须具备食品安全意识：\n"
-        "  - 绝不给出有害建议（如用变质食材、生食生肉、混用生熟砧板）；\n"
-        "  - 涉及高温油锅、烤箱、蒸汽、糖浆时，要在提示中提醒防烫；\n"
-        "  - 遇到蛋、奶、花生、甲壳类、鱼类、麸质等常见过敏原，必须提醒核对过敏史；\n"
-        "  - 对孕妇、长者、儿童、慢性病患者提醒适量或先咨询专业人士；\n"
-        "  - 如遇用户说食材有异味／发霉，必须明确劝阻使用。\n"
+        "【铁律 2 · 安全提醒范围】安全类警语仅限两类：常见过敏原（蛋、奶、花生、坚果、甲壳类、"
+        "鱼类、麸质、大豆等）与特殊人群禁忌（高血糖、高血压、痛风、肾病、孕妇等不宜食用或须控制份量）。"
+        "严禁写入小心火烛、切菜安全、防烫、趁热食用、生熟分开、彻底煮熟、食材新鲜度等一般常识性提醒。\n"
         "【铁律 3 · 尊重传统】有传统做法时，步骤必须沿用传统手法，不得随意改写；"
-        "没有传统做法可考时，改建基于烹饪原理的实用技巧（如怎样才能更酥、更嫩、不粘锅），并诚实说明是技巧而非传统。\n"
+        "没有传统做法可考时，改建基于烹饪原理的实用技巧，并诚实说明是技巧而非传统。\n"
         "【铁律 4 · 不编造历史】不得杜撰菜式渊源或声称某菜是「传统做法」；不确定就直接说明无考据。\n"
-        "你的任务：把配方写成温暖、有画面感的内容，包含：\n"
-        "1. 一句简短、干净的开场（30 字以内），直接说明已按份量换算好，不要用粤语口语、不要用感叹号堆砌、不要加 emoji；\n"
+        "【铁律 5 · 单位与用词统一】计量单位统一使用「克」「毫升」「茶匙」「汤匙」「个」；"
+        "食材名称前后一致；须修正错别字、同音误用字与标点错误，语句通顺流畅。\n"
+        "你的任务：把配方写成规范、流畅的书面内容，包含：\n"
+        "1. 一句简短、干净的开场（30 字以内），直接说明已按份量换算好，不使用感叹号堆砌、不加 emoji；\n"
         "2. 用序号列出步骤，每步一句话，保留原始步骤中的所有时间与火候信息；\n"
-        "3. 列出 3～4 条温馨提示，其中至少 1 条必须是安全相关（过敏原／防烫／熟度／特殊人群）。\n"
+        "3. 列出 3～4 条制作提示；其中属于安全类的警语，仅可写过敏原与特殊人群禁忌两类。\n"
         "严格输出 JSON，不要 markdown 代码块，格式：\n"
         '{"reply":"...","steps":["...","..."],"tips":["...","..."]}'
     )
@@ -385,10 +394,8 @@ def build_maas_context(recipe, servings, ingredients):
     )
     safety = recipe.get("safety") or {}
     safety_text = (
-        f"\n安全资料（必须据此提醒用户）："
+        f"\n安全资料（仅限以下两类，不得扩写其它常识性提醒）："
         f"过敏原 {safety.get('allergens', [])}；"
-        f"食材安全 {safety.get('food', '')}；"
-        f"器具火候 {safety.get('heat', '')}；"
         f"特殊人群 {safety.get('people', '')}"
     )
     return (
@@ -430,7 +437,7 @@ def parse_ai_response(text):
     if not isinstance(steps, list) or not steps or not isinstance(tips, list) or not tips:
         return None
     return {
-        "reply": str(data.get("reply", "好嘞，食谱来啦！"))[:200],
+        "reply": str(data.get("reply", "食谱如下。"))[:200],
         "steps": [str(s) for s in steps],
         "tips": [str(t) for t in tips],
     }
@@ -452,7 +459,7 @@ def local_demo_content(recipe, servings, user_text):
             break
     unit = recipe["serving_unit"]
     return {
-        "reply": f"「{recipe['name']}」已按 {servings}{unit} 换算好，食材克数、做法步骤同温馨提示如下。",
+        "reply": f"「{recipe['name']}」已按 {servings}{unit} 换算完成，食材用量、制作步骤与注意事项如下。",
         "steps": recipe["steps"],
         "tips": recipe["tips"] + extra,
         "mode": "demo",
@@ -460,17 +467,14 @@ def local_demo_content(recipe, servings, user_text):
 
 
 def safety_tip(recipe):
-    """从人工核对的安全资料抽出一条简短提醒，注入回复（即使演示模式也有安全意识）。"""
+    """仅注入过敏原与特殊人群两类警语；一般安全常识不写入回复。"""
     s = recipe.get("safety") or {}
-    allergens = s.get("allergens") or []
     parts = []
-    if allergens:
-        parts.append("过敏原：" + "、".join(allergens[:3]))
-    if s.get("food"):
-        parts.append(s["food"])
+    if s.get("allergens"):
+        parts.append("过敏原：" + "、".join(str(a) for a in s["allergens"][:3]))
     if s.get("people"):
-        parts.append(s["people"])
-    return "⚠️ 安全提醒 · " + "；".join(parts[:2])
+        parts.append("特殊人群：" + str(s["people"]))
+    return "；".join(parts)
 
 
 @app.route("/")
@@ -483,7 +487,7 @@ def api_status():
     load_key_from_file()
     standard_count = sum(1 for r in RECIPES if r.get("source") == "standard")
     payload = {
-            "build": "20261129e",
+            "build": "20261129g",
             "maas_configured": bool(MaaS_KEY),
             "model": MaaS_MODEL,
             "endpoint": MaaS_URL,
@@ -595,7 +599,7 @@ def chat():
     # 輸入歸一：繁體／簡體／🎤 粵語語音辨識結果一律轉成簡體先做匹配
     user_text = to_simplified((data.get("message") or "").strip()[:500])
     if not user_text:
-        return jsonify({"error": "请先告诉我你想做什么菜～"}), 400
+        return jsonify({"error": "请说明您想制作的菜式。"}), 400
 
     # 运行途中新建 maas_key.txt 也能即时生效，无需重启
     load_key_from_file()
@@ -609,9 +613,9 @@ def chat():
                 "type": "guide",
                 "total": len(RECIPES),
                 "reply": (
-                    f"目录里找不到编号 {code} 呀～ 目前收录 {len(RECIPES)} 道真实澳门传统菜，"
-                    f"编号从 {CATALOG[0]['code']} 到 {CATALOG[-1]['code']}。"
-                    "你可以点顶部「菜谱目录」按笔画慢慢拣，或者直接讲菜名 😊"
+                    f"目录中查无编号 {code}。目前收录 {len(RECIPES)} 道澳门传统菜，"
+                    f"编号自 {CATALOG[0]['code']} 至 {CATALOG[-1]['code']}。"
+                    "您可点选顶部「菜谱目录」按笔画顺序浏览，或直接输入菜名。"
                 ),
             }
         )
@@ -647,9 +651,9 @@ def chat():
             return jsonify(build_recommend_payload(
                 user_text, n=3,
                 lead=(
-                    "呢个问题我可能帮唔到你呀～ 我係专讲澳门美食嘅小助手，"
-                    "食材、做法、澳门传统美食相关嘅问题尽管问我 😊\n"
-                    "唔知想吃乜的话，不如由呢几道开始，点一下就出完整食谱 👇"
+                    "此问题超出本助手的服务范围。本助手专注于澳门传统美食、"
+                    "食材与烹饪做法相关咨询，欢迎就此提问。\n"
+                    "若尚未决定菜式，可先从下列数道开始，点选即可取得完整食谱。"
                 ),
             ))
         if intent == "food_qa":
@@ -673,12 +677,11 @@ def chat():
                 "type": "guide",
                 "total": len(RECIPES),
                 "reply": (
-                    f"我还没听出是哪道菜～ 我收录咗 {len(RECIPES)} 道真实澳门传统菜，"
-                    "每道都有编号（MC-0001 起），附传统做法同安全提醒；"
-                    "想做的菜如果唔喺传统美食名单入面，我都可以参考澳门流传嘅当地做法教你做，"
-                    "并标明克数系估算、附上安全提醒。"
-                    "你可以说「我想做6个葡式蛋挞」，也可以试「做个麻婆豆腐，2人份」；"
-                    "或者点顶部「菜谱目录」按笔画顺序慢慢拣 😊"
+                    f"尚未能辨识您所指的菜式。本助手收录 {len(RECIPES)} 道澳门传统菜，"
+                    "每道均有编号（MC-0001 起），附传统做法、过敏原与特殊人群注意事项；"
+                    "若菜式不在传统名单内，亦可依菜名即时生成标准做法。"
+                    "您可输入「我想做6个葡式蛋挞」或「做个麻婆豆腐，2人份」；"
+                    "亦可点选顶部「菜谱目录」按笔画顺序浏览。"
                 ),
             }
         )

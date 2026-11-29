@@ -48,12 +48,27 @@ _LOCAL_FIX = {
     "晒干": "曬乾", "干身": "乾身", "干葱": "乾蔥",
 }
 
+# 輸出後處理：zhconv 的 zh-hk 詞表會把規範繁體「說／脫／溫／群」
+# 轉成異體或日文漢字（説／脱／温／羣），無論輸入原本是簡是繁皆然。
+# 若把這些單字放進 _LOCAL_FIX，反而會造成繁→簡的反向破壞，
+# 因此改為轉換後純字串替換：只影響輸出，不污染詞表與 to_simplified。
+_OUTPUT_FIX = (
+    ("説明", "說明"), ("説", "說"),
+    ("面丝", "麵絲"), ("面絲", "麵絲"),
+    ("黄姜", "黃薑"), ("黃姜", "黃薑"),
+    ("姜", "薑"),
+    ("温", "溫"), ("脱", "脫"), ("羣", "群"),
+)
+
 
 def to_traditional(text):
     """簡體／混合中文 → 繁體。非字串原樣返回。"""
     if not isinstance(text, str) or not text:
         return text
-    return _convert(text, _TARGET, _LOCAL_FIX)
+    out = _convert(text, _TARGET, _LOCAL_FIX)
+    for wrong, right in _OUTPUT_FIX:
+        out = out.replace(wrong, right)
+    return out
 
 
 def to_simplified(text):

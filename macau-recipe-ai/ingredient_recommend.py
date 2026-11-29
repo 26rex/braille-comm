@@ -207,12 +207,12 @@ def build_ingredient_recommend_payload(text, n=4):
             "ingredient": label,
             "matched_count": 0,
             "reply": (
-                f"我睇清楚啦，你講嘅係【{label}】～ 不過 {total} 道澳門傳統菜入面，"
-                f"暫時冇以{label}做主料嘅菜式。我唔會求其塞啲無關嘅菜畀你 😊\n"
-                f"想用{label}落廚，點下面個掣，我即時幫你配一份澳門風味做法，克數會標明係估算。"
+                f"已确认您提及的食材为【{label}】。在现有的 {total} 道澳门传统菜中，"
+                f"暂无以{label}为主料的菜式；本助手不会推荐无关的菜式。\n"
+                f"如需以{label}入菜，请点选下方选项，将即时为您生成一份澳门风味做法，用量会标明为估算值。"
             ),
             "items": [],
-            "fallback_label": f"✨ 用【{label}】即興配一道澳門風味菜",
+            "fallback_label": f"以【{label}】即兴配一道澳门风味菜",
             "fallback_prompt": f"用{label}做一道澳门风味菜",
         }
 
@@ -238,9 +238,9 @@ def build_ingredient_recommend_payload(text, n=4):
         "ingredient": label,
         "matched_count": len(hits),
         "reply": (
-            f"你提到有【{label}】，我喺 {total} 道澳門傳統菜入面，"
-            f"淨係揀咗真係用到{label}嘅 {len(items)} 道（夾埋 {len(hits)} 道啱）👇\n"
-            f"每張卡都標明用咗邊樣食材，唔會再推薦冇{label}嘅菜；點一下即刻出完整食譜～"
+            f"您提及的食材为【{label}】。在 {total} 道澳门传统菜中，"
+            f"已筛选出确实使用{label}的 {len(items)} 道（共 {len(hits)} 道符合）。\n"
+            f"每张卡片均标明所用食材，不会推荐不含{label}的菜式；点选即可取得完整食谱。"
         ),
         "items": items,
     }
