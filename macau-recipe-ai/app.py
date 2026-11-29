@@ -510,7 +510,7 @@ def api_status():
     load_key_from_file()
     standard_count = sum(1 for r in RECIPES if r.get("source") == "standard")
     payload = {
-            "build": "20261129m",
+            "build": "20261129n",
             "maas_configured": bool(MaaS_KEY),
             "model": MaaS_MODEL,
             "endpoint": MaaS_URL,

@@ -351,7 +351,7 @@ os.makedirs(os.path.join(ROOT, "tests"), exist_ok=True)
 out = os.path.join(ROOT, "tests", "test_results.json")
 payload = {
     "generated_at": time.strftime("%Y-%m-%d %H:%M:%S"),
-    "app_version": "20261129m",
+    "app_version": "20261129n",
     "total": len(RESULTS),
     "passed": sum(1 for r in RESULTS if r["result"] == "PASS"),
     "cases": RESULTS,
