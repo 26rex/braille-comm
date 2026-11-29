@@ -47,7 +47,25 @@ def _ssl_env_info():
 
 
 def ai_post(url, headers, payload, timeout=60):
-    """对 AI 接口的 POST，带 SSL 降级与详细错误（供 app.py 一并使用）。"""
+    """对 AI 接口的 POST，带 SSL 降级与详细错误（供 app.py 一并使用）。
+
+    云端稳定性加固：把 timeout 统一拆成 (connect, read) 元组并封顶 30 秒读取，
+    避免 DNS／连线卡住时 gunicorn worker 被长期占用、令整站请求全部超时。
+    调用方传入单一数值（12／25／60 等）会自动归一化，无需逐个修改。
+    """
+    if isinstance(timeout, (tuple, list)) and len(timeout) == 2:
+        try:
+            connect_timeout = float(timeout[0])
+            read_timeout = min(float(timeout[1]), 30.0)
+        except (TypeError, ValueError):
+            connect_timeout, read_timeout = 5.0, 30.0
+    else:
+        try:
+            read_timeout = min(float(timeout), 30.0)
+        except (TypeError, ValueError):
+            read_timeout = 30.0
+        connect_timeout = min(5.0, read_timeout / 2)
+    timeout = (connect_timeout, read_timeout)
     errors = []
     variants = [("default", {})]
     if _SYSTEM_CA:
