@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#16467e">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>澳門風味 · AI 食譜助手</title>
-  <link rel="stylesheet" href="/static/style.css?v=20261129h">
-  <link rel="stylesheet" href="/static/feature-guide.css?v=20261129h">
+  <link rel="stylesheet" href="/static/style.css?v=20261129i">
+  <link rel="stylesheet" href="/static/feature-guide.css?v=20261129i">
 </head>
 <body>
   <!-- 藍白瓷磚背景由 CSS 繪製 -->
@@ -51,23 +51,18 @@
           <div class="msg-avatar">🧑‍🍳</div>
           <div class="msg-content">
             <div class="bubble">
-              <p>Olá！本助手為澳門風味食譜 AI，收錄 <strong id="welcomeCount">15</strong> 道澳門傳統菜，每道均附傳統做法與過敏原、特殊人群注意事項。</p>
-              <p>請說明欲製作的菜式與份量，系統將提供<strong>精準用量、所需廚具、製作步驟與注意事項</strong>；如需少鹽少糖，亦可於提問時註明，系統將主動調整並說明減量比例與替代方案。</p>
+              <p>您好！想整咩菜，講菜名同份量就得，我幫您換算克數同步驟。</p>
               <div class="sample-chips">
                 <button class="sample-chip" data-text="我想做6個葡式蛋撻">我想做6個葡式蛋撻</button>
                 <button class="sample-chip" data-text="來2個豬扒包">來2個豬扒包</button>
-                <button class="sample-chip" data-text="4人份的免治肉碎，給老人吃">4人份免治肉碎</button>
-                <button class="sample-chip" data-text="MC-0001">用編號查 MC-0001</button>
-                <button class="sample-chip" data-text="我有雞肉，有咩推薦">食材：雞肉推薦</button>
-                <button class="sample-chip" data-text="我要甜甜圈">目錄外：甜甜圈</button>
+                <button class="sample-chip" data-text="我想吃一點簡單的">想吃簡單啲</button>
               </div>
               <div class="mini-catalog" id="miniCatalog">
                 <div class="mini-catalog-head">
-                  <span>📖 菜譜目錄 · 按筆畫排序</span>
+                  <span>🔥 人氣菜式 Top 10</span>
                   <button type="button" id="miniCatalogMore">查看全部 →</button>
                 </div>
-                <div class="mini-catalog-list" id="miniCatalogList">目錄加載中…</div>
-                <div class="mini-catalog-hint" id="miniCatalogHint">澳門傳統菜依首字筆畫排序；可輸入編號查詢，目錄外菜式由 AI 大模型依菜名生成</div>
+                <div class="mini-catalog-list" id="miniCatalogList">載入人氣菜式中…</div>
               </div>
             </div>
             <div class="msg-time">剛剛</div>
@@ -121,19 +116,27 @@
         <span class="control-label">首字筆畫</span>
         <div class="stroke-chips" id="strokeChips"></div>
       </div>
-      <div class="catalog-grid" id="catalogGrid"></div>
-      <div class="catalog-pager">
-        <button id="catalogPrev">← 上一頁</button>
-        <span id="catalogPageInfo">第 1 頁</span>
-        <button id="catalogNext">下一頁 →</button>
+      <div class="catalog-layout">
+        <aside class="catalog-sidebar" id="catalogSidebar">
+          <div class="sidebar-title">分類</div>
+          <div class="sidebar-list" id="catalogCategories">載入中…</div>
+        </aside>
+        <div class="catalog-main">
+          <div class="catalog-grid" id="catalogGrid"></div>
+          <div class="catalog-pager">
+            <button id="catalogPrev">← 上一頁</button>
+            <span id="catalogPageInfo">第 1 頁</span>
+            <button id="catalogNext">下一頁 →</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
 
   <!-- 功能引導懸浮元件：設定 → 元件 → 主程式。
        日後增刪改引導功能，只需編輯 feature-guide.config.js 的 items 陣列。 -->
-  <script src="/static/feature-guide.config.js?v=20261129h"></script>
-  <script src="/static/feature-guide.js?v=20261129h"></script>
-  <script src="/static/app.js?v=20261129h"></script>
+  <script src="/static/feature-guide.config.js?v=20261129i"></script>
+  <script src="/static/feature-guide.js?v=20261129i"></script>
+  <script src="/static/app.js?v=20261129i"></script>
 </body>
 </html>

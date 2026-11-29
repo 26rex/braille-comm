@@ -10,10 +10,11 @@ import json
 import os
 import random
 import re
+from collections import Counter
 from pathlib import Path
 
 import requests
-from flask import Flask, jsonify, request, send_from_directory
+from flask import Flask, Response, jsonify, request, send_from_directory
 
 from recipes import (
     RECIPES, CATALOG, get_recipe_by_id, get_recipe_by_code, scale_ingredients,
@@ -503,7 +504,7 @@ def api_status():
     load_key_from_file()
     standard_count = sum(1 for r in RECIPES if r.get("source") == "standard")
     payload = {
-            "build": "20261129h",
+            "build": "20261129i",
             "maas_configured": bool(MaaS_KEY),
             "model": MaaS_MODEL,
             "endpoint": MaaS_URL,
@@ -555,6 +556,7 @@ def api_catalog():
     # 目錄搜尋同樣歸一：繁體菜名同「12畫」都要對應返簡體庫內資料
     q = to_simplified((request.args.get("q") or "").strip())
     q_lower = q.lower()
+    category = to_simplified((request.args.get("category") or "").strip())
     sort = request.args.get("sort", "stroke")
     try:
         page = max(1, int(request.args.get("page", 1)))
@@ -580,6 +582,9 @@ def api_catalog():
     else:
         pool = list(CATALOG)  # CATALOG 已是笔画序
 
+    if category and category != "全部":
+        pool = [r for r in pool if (r.get("category") or "其他") == category]
+
     if sort == "name":
         pool = sorted(pool, key=lambda r: r["name"])
     elif sort == "code":
@@ -593,19 +598,86 @@ def api_catalog():
         "size": size,
         "sort": sort,
         "query": q,
+        "category": category,
         "stroke_filter": stroke_n,
         "available_strokes": sorted({r["first_stroke"] for r in CATALOG}),
         "items": [
             {"code": r["code"], "name": r["name"],
              "category": r.get("category", ""),
              "emoji": r.get("emoji", "🍽️"), "source": r.get("source", "standard"),
+             "image": f"/api/dish-image/{r['code']}",
              "time": r.get("time", ""),
+             "difficulty": r.get("difficulty", ""),
              "first_stroke": r["first_stroke"],
              "base_servings": r.get("base_servings", 4),
              "serving_unit": r.get("serving_unit", "人份")}
             for r in pool[start:start + size]
         ],
     })
+
+
+# 热门菜式：首页「人氣菜式 Top 10」用固定清单，避免每次刷新都变
+POPULAR_IDS = (
+    "pig-nut-paste", "egg-tart", "bacalhau", "minchi", "shrimp-wonton-noodle",
+    "curry-beef-tripe", "crab-congee", "african-chicken", "serradura", "almond-cookie",
+)
+
+
+@app.route("/api/popular")
+def api_popular():
+    """首页热门菜式（固定 10 道），附缩略图地址。"""
+    limit = min(10, max(1, int(request.args.get("limit", 10))))
+    items = []
+    for rid in POPULAR_IDS[:limit]:
+        r = get_recipe_by_id(rid)
+        if not r:
+            continue
+        items.append({
+            "code": r["code"], "name": r["name"],
+            "category": r.get("category", ""),
+            "emoji": r.get("emoji", "🍽️"),
+            "image": f"/api/dish-image/{r['code']}",
+            "base_servings": r.get("base_servings", 4),
+            "serving_unit": r.get("serving_unit", "人份"),
+        })
+    return jsonify({"total": len(items), "items": items})
+
+
+@app.route("/api/categories")
+def api_categories():
+    """目录左侧分类栏：分类名 + 道数。"""
+    counts = Counter((r.get("category") or "其他") for r in RECIPES if r.get("source") == "standard")
+    items = [{"name": name, "count": count} for name, count in sorted(counts.items(), key=lambda x: (-x[1], x[0]))]
+    return jsonify({"total": len(items), "items": items})
+
+
+@app.route("/api/dish-image/<code>")
+def api_dish_image(code):
+    """按菜式生成一张本地 SVG 缩略图（无需外链图片，离线也可用）。"""
+    recipe = get_recipe_by_code(code) or RECIPES[0]
+    emoji = (recipe.get("emoji") or "🍽️")[:4]
+    name = (recipe.get("name") or "澳門風味")[:10]
+    category = (recipe.get("category") or "澳門傳統菜")[:10]
+    palette = (
+        ("#e8f1fb", "#bcd7f2", "#2f6fae"),
+        ("#fdf1e3", "#f6d7b0", "#b06a2c"),
+        ("#eaf6ef", "#c7e6d2", "#2f7d55"),
+        ("#f6eafa", "#dfc8ec", "#7b4a9c"),
+        ("#fdeaea", "#f2c5c5", "#a84343"),
+    )
+    idx = sum(ord(ch) for ch in code) % len(palette)
+    bg1, bg2, ink = palette[idx]
+    svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="320" height="260" viewBox="0 0 320 260">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{bg1}"/><stop offset="1" stop-color="{bg2}"/></linearGradient></defs>
+<rect width="320" height="260" fill="url(#g)"/>
+<circle cx="160" cy="118" r="82" fill="#ffffff" opacity="0.72"/>
+<circle cx="160" cy="118" r="68" fill="none" stroke="{ink}" stroke-opacity="0.22" stroke-width="3"/>
+<text x="160" y="143" text-anchor="middle" font-size="76">{emoji}</text>
+<rect x="0" y="202" width="320" height="58" fill="#ffffff" opacity="0.86"/>
+<text x="14" y="228" font-family="sans-serif" font-size="19" font-weight="700" fill="{ink}">{name}</text>
+<text x="14" y="249" font-family="sans-serif" font-size="12" fill="{ink}" opacity="0.75">{category}</text>
+</svg>'''
+    return Response(svg, mimetype="image/svg+xml")
 
 
 @app.route("/api/chat", methods=["POST"])

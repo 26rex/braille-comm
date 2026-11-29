@@ -4,8 +4,9 @@ const messagesEl = $('messages');
 const inputEl = $('userInput');
 const sendBtn = $('sendBtn');
 let busy = false;
-let catalogState = { q: '', page: 1, size: 24, sort: 'stroke', total: 0 };
+let catalogState = { q: '', category: '', page: 1, size: 24, sort: 'stroke', total: 0 };
 let strokeChipsReady = false;
+let categoriesReady = false;
 
 function nowTime() {
   return new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
@@ -605,11 +606,36 @@ function renderStrokeChips(available) {
   strokeChipsReady = true;
 }
 
+async function renderCategories() {
+  if (categoriesReady) return;
+  const box = $('catalogCategories');
+  try {
+    const res = await fetch('/api/categories');
+    const data = await res.json();
+    const all = `<button class="cat-chip ${catalogState.category ? '' : 'active'}" data-cat="">全部 <span>${data.total || 219}</span></button>`;
+    box.innerHTML = all + data.items.map(c => `
+      <button class="cat-chip ${catalogState.category === c.name ? 'active' : ''}" data-cat="${escapeHtml(c.name)}">
+        ${escapeHtml(c.name)} <span>${c.count}</span>
+      </button>`).join('');
+    box.querySelectorAll('.cat-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        catalogState.category = btn.dataset.cat;
+        catalogState.page = 1;
+        box.querySelectorAll('.cat-chip').forEach(b => b.classList.toggle('active', b === btn));
+        loadCatalog();
+      });
+    });
+    categoriesReady = true;
+  } catch (e) {
+    box.innerHTML = '<div class="catalog-empty">分類載入失敗</div>';
+  }
+}
+
 async function loadCatalog() {
   const grid = $('catalogGrid');
   grid.innerHTML = '<div class="catalog-empty">正在翻開菜譜目錄…</div>';
   const params = new URLSearchParams({
-    q: catalogState.q, page: catalogState.page,
+    q: catalogState.q, category: catalogState.category, page: catalogState.page,
     size: catalogState.size, sort: catalogState.sort
   });
   try {
@@ -633,14 +659,14 @@ async function loadCatalog() {
                   data-code="${escapeHtml(item.code)}"
                   data-servings="${item.base_servings}"
                   data-unit="${escapeHtml(item.serving_unit)}">
-            <span class="ci-top">
+            <span class="ci-photo"><img src="${escapeHtml(item.image || ('/api/dish-image/' + item.code))}" alt="${escapeHtml(item.name)}" loading="lazy"></span>
+            <span class="ci-info">
+              <span class="ci-name">${escapeHtml(item.name)}</span>
               <span class="ci-code">${escapeHtml(item.code)}</span>
-              <span class="ci-stroke">首字 ${item.first_stroke} 畫</span>
+              <span class="ci-meta">${escapeHtml(item.category || '')}${item.time ? ' · ' + escapeHtml(item.time) : ''}</span>
+              <span class="ci-stroke">首字 ${item.first_stroke} 畫${item.difficulty ? ' · ' + escapeHtml(item.difficulty) : ''}</span>
+              <span class="ci-tag std">${isStd ? '傳統菜 · 人工核對' : '館藏'}</span>
             </span>
-            <span class="ci-emoji">${escapeHtml(item.emoji || '🍽️')}</span>
-            <span class="ci-name">${escapeHtml(item.name)}</span>
-            <span class="ci-meta">${escapeHtml(item.category || '')}${item.time ? ' · ' + escapeHtml(item.time) : ''}</span>
-            <span class="ci-tag std">${isStd ? '傳統菜 · 人工核對' : '館藏'}</span>
           </button>`;
       }).join('');
       grid.querySelectorAll('.catalog-item').forEach(btn => {
@@ -663,6 +689,7 @@ async function loadCatalog() {
 function openCatalog() {
   $('catalogOverlay').hidden = false;
   document.body.style.overflow = 'hidden';
+  renderCategories();
   loadCatalog();
 }
 
@@ -675,14 +702,14 @@ function closeCatalog() {
 async function loadMiniCatalog() {
   const box = $('miniCatalogList');
   try {
-    const res = await fetch('/api/catalog?size=6&sort=stroke');
+    const res = await fetch('/api/popular?limit=10');
     const data = await res.json();
-    box.innerHTML = data.items.map(item => `
+    box.innerHTML = data.items.map((item, idx) => `
       <button class="mini-item" data-code="${escapeHtml(item.code)}"
               data-servings="${item.base_servings}" data-unit="${escapeHtml(item.serving_unit)}">
-        <span class="mini-code">${escapeHtml(item.code)}</span>
+        <span class="mini-rank">${idx + 1}</span>
+        <img src="${escapeHtml(item.image || ('/api/dish-image/' + item.code))}" alt="${escapeHtml(item.name)}" loading="lazy">
         <span class="mini-name">${escapeHtml(item.name)}</span>
-        <span class="mini-stroke">${item.first_stroke}畫</span>
       </button>`).join('');
     box.querySelectorAll('.mini-item').forEach(btn => {
       btn.addEventListener('click', () =>
@@ -696,9 +723,11 @@ async function loadMiniCatalog() {
 $('catalogBtn').addEventListener('click', openCatalog);
 $('miniCatalogMore').addEventListener('click', () => {
   catalogState.q = '';
+  catalogState.category = '';
   catalogState.page = 1;
   $('catalogSearch').value = '';
   $('strokeChips').querySelectorAll('.stroke-chip').forEach(b => b.classList.remove('active'));
+  $('catalogCategories').querySelectorAll('.cat-chip').forEach(b => b.classList.toggle('active', !b.dataset.cat));
   openCatalog();
 });
 $('catalogClose').addEventListener('click', closeCatalog);
@@ -796,13 +825,15 @@ $('keyBtn').addEventListener('click', async () => {
     }
     const total = data.total_recipes || 0;
     $('catalogCount').innerHTML = `菜譜庫 <strong>${total}</strong> 道`;
-    $('welcomeCount').textContent = total + ' 道';
+    if ($('welcomeCount')) $('welcomeCount').textContent = total + ' 道';
     $('catalogSubtitle').textContent =
       `共 ${total} 道真實澳門傳統菜 · 依首字筆畫排序 · 編號 ${data.code_first} 至 ${data.code_last}`;
     $('footerCount').textContent =
       `${total} 道傳統菜 · 傳統做法 + 安全提醒 · 核心 AI：${window.AI_ENGINE || 'AI 大模型'}`;
-    $('miniCatalogHint').textContent =
-      `編號 ${data.code_first} 至 ${data.code_last}，輸入編號即可查詢；目錄外菜式由 ${window.AI_ENGINE || 'AI 大模型'} 依菜名生成。`;
+    if ($('miniCatalogHint')) {
+      $('miniCatalogHint').textContent =
+        `編號 ${data.code_first} 至 ${data.code_last}，輸入編號即可查詢；目錄外菜式由 ${window.AI_ENGINE || 'AI 大模型'} 依菜名生成。`;
+    }
   } catch {
     $('statusText').textContent = '未連接服務';
     $('catalogCount').textContent = '菜譜庫讀取失敗';
