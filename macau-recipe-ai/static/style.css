@@ -506,7 +506,7 @@ body {
 .cat-chip:hover { background: #fff; border-color: var(--blue-line); }
 .cat-chip.active { background: var(--blue); color: #fff; font-weight: 700; }
 .cat-chip.active span { color: #dbe8f7; }
-.catalog-main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.catalog-main { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .catalog-grid {
   flex: 1; overflow-y: auto; min-height: 200px;
   padding: 16px 18px;
@@ -523,8 +523,8 @@ body {
   cursor: pointer; overflow: hidden; transition: .16s;
 }
 .catalog-item:hover { border-color: var(--blue); transform: translateY(-2px); box-shadow: 0 8px 18px rgba(13,50,96,.14); }
-.ci-photo { display: block; width: 100%; aspect-ratio: 4 / 3; overflow: hidden; background: var(--blue-pale); }
-.ci-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ci-photo { display: block; width: 100%; overflow: hidden; background: var(--blue-pale); }
+.ci-photo img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; display: block; }
 .ci-info { display: flex; flex-direction: column; gap: 3px; padding: 10px 11px 0; min-width: 0; }
 .ci-name { font-size: 13px; font-weight: 700; color: var(--blue-deep); line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ci-meta { font-size: 10.5px; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -743,7 +743,13 @@ body {
   .catalog-head h3 { font-size: 15px; }
   .catalog-head p { font-size: 10.5px; }
   .catalog-search, .catalog-controls, .catalog-pager { padding-left: 12px; padding-right: 12px; }
-  .catalog-layout { flex-direction: column; }
+  /* 手機目錄要可以由上滑到落：整塊 panel 捲動，唔好靠內部 grid 獨立捲 */
+  .catalog-panel { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .catalog-panel > * { flex: none; }
+  .catalog-layout { flex-direction: column; flex: none; min-height: 0; overflow: visible; }
+  .catalog-main { flex: none; min-height: 0; }
+  .catalog-grid { flex: none; min-height: 0; overflow: visible; }
+  .catalog-sidebar { flex: none; }
   .catalog-sidebar {
     width: 100%; flex: none; display: flex; align-items: center;
     gap: 8px; padding: 9px 12px; border-right: none; border-bottom: 1px solid var(--blue-line);
