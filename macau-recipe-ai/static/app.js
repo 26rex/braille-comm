@@ -240,12 +240,12 @@ function buildRecipeHTML(data) {
     } else if (data.mode === 'maas_search_fallback') {
       badgeText = '⚠ AI 兜底 · 本地推導'; badgeClass = 'demo';
     } else {
-      badgeText = '演示模式 · 本地推導估算'; badgeClass = 'demo';
+      badgeText = '本地推導估算'; badgeClass = 'demo';
     }
   } else {
     badgeText = data.mode === 'maas'
       ? `✦ ${engineLabel} · AI 生成`
-      : (data.mode === 'maas_fallback' ? '⚠ AI 兜底 · 標準配方' : '演示模式 · 標準配方');
+      : (data.mode === 'maas_fallback' ? '⚠ AI 兜底 · 標準配方' : '標準配方');
     badgeClass = data.mode === 'maas' ? 'maas' : 'demo';
   }
   const fallback = data.fallback_reason
@@ -308,7 +308,6 @@ function buildRecipeHTML(data) {
         ? `<p class="ai-line">目錄內相關傳統菜（僅作風味參考，並非此菜做法）：</p><div class="ai-refs">${refChips}</div>`
         : '<p class="ai-line">目錄內無高度相似菜式 · 已完全依菜名本身的標準做法生成</p>'}
       <p class="ai-caveat ${meta.ai_active ? 'active' : ''}">${meta.ai_active ? 'ℹ️' : '⚠️'} ${escapeHtml(meta.caveat)}</p>
-      ${meta.no_key ? '<p class="ai-caveat">🔑 管理員可於伺服器設定一次華為雲 MaaS API Key，所有裝置（手機／平板／電腦）即可共用，無須逐部設定。</p>' : ''}
     </div>` : '';
 
   // 庫外菜：兩份做法各佔一個 .rp，逐段浮現；目錄內菜沿用單一段落
@@ -338,7 +337,7 @@ function buildRecipeHTML(data) {
       ${toolsBox}
       ${ingredients
         ? `<table class="ing-table"><tbody>${ingredients}</tbody></table>`
-        : '<div class="tips-box"><ul><li>尚未接入 AI Key，不提供估算用量，以免提供錯誤配方。設定 Key 後將即時生成完整食材表與精確份量。</li></ul></div>'}
+        : '<div class="tips-box"><ul><li>此菜式暫未提供估算食材用量，建議參考同類傳統菜的份量再按實際調整。</li></ul></div>'}
     </div>
     ${dietBox ? `<div class="rp">${dietBox}</div>` : ''}
     ${stepSection}
@@ -629,7 +628,9 @@ async function renderCategories() {
     const data = await res.json();
     const recipeTotal = data.recipe_total || (data.items || []).reduce((s, c) => s + (c.count || 0), 0);
     const all = `<button class="cat-chip ${catalogState.category ? '' : 'active'}" data-cat="">全部 <span>${recipeTotal}</span></button>`;
-    box.innerHTML = all + data.items.map(c => `
+    // 人氣 Top 10：固定置頂，作为一个特殊分类（data-cat="__popular__"）
+    const popular = `<button class="cat-chip popular-chip ${catalogState.category === '__popular__' ? 'active' : ''}" data-cat="__popular__">🔥 人氣 Top 10 <span>10</span></button>`;
+    box.innerHTML = popular + all + data.items.map(c => `
       <button class="cat-chip ${catalogState.category === c.name ? 'active' : ''}" data-cat="${escapeHtml(c.name)}">
         ${escapeHtml(c.name)} <span>${c.count}</span>
       </button>`).join('');
@@ -650,6 +651,41 @@ async function renderCategories() {
 async function loadCatalog() {
   const grid = $('catalogGrid');
   grid.innerHTML = '<div class="catalog-empty">正在翻開菜譜目錄…</div>';
+  // 人氣 Top 10 特殊分類：改用 /api/popular，顯示排名角標
+  if (catalogState.category === '__popular__') {
+    try {
+      const res = await fetch('/api/popular?limit=10');
+      const data = await res.json();
+      catalogState.total = data.total;
+      const items = data.items || [];
+      grid.innerHTML = items.length ? items.map((item, idx) => `
+        <button class="catalog-item popular-item"
+                data-code="${escapeHtml(item.code)}"
+                data-name="${escapeHtml(item.name)}"
+                data-servings="${item.base_servings}" data-unit="${escapeHtml(item.serving_unit)}">
+          <span class="ci-photo"><img src="${escapeHtml(item.image || ('/api/dish-image/' + item.code))}" alt="${escapeHtml(item.name)}" loading="lazy"><span class="popular-rank">${idx + 1}</span></span>
+          <span class="ci-info">
+            <span class="ci-name">${escapeHtml(item.name)}</span>
+            <span class="ci-code">${escapeHtml(item.code)}</span>
+            <span class="ci-meta">人氣排名第 ${idx + 1} 位${item.category ? ' · ' + escapeHtml(item.category) : ''}</span>
+            <span class="ci-tag std">🔥 人氣菜式</span>
+          </span>
+        </button>`).join('') : '<div class="catalog-empty">人氣菜式暫時未能載入。</div>';
+      grid.querySelectorAll('.catalog-item').forEach(btn => {
+        btn.addEventListener('click', () => {
+          closeCatalog();
+          sendMessage(`${btn.dataset.code} ${btn.dataset.servings}${btn.dataset.unit}`,
+                      `${btn.dataset.name || btn.dataset.code} ${btn.dataset.servings}${btn.dataset.unit}`);
+        });
+      });
+      $('catalogPageInfo').textContent = `人氣菜式 Top 10 · 共 ${items.length} 道`;
+      $('catalogPrev').disabled = true;
+      $('catalogNext').disabled = true;
+    } catch (e) {
+      grid.innerHTML = '<div class="catalog-empty">人氣菜式讀取失敗，請檢查服務是否啓動。</div>';
+    }
+    return;
+  }
   const params = new URLSearchParams({
     q: catalogState.q, category: catalogState.category, page: catalogState.page,
     size: catalogState.size, sort: catalogState.sort
@@ -716,40 +752,7 @@ function closeCatalog() {
   document.body.style.overflow = '';
 }
 
-// ---------------------------------------------------------------- 常駐目錄速覽
-async function loadMiniCatalog() {
-  const box = $('miniCatalogList');
-  try {
-    const res = await fetch('/api/popular?limit=10');
-    const data = await res.json();
-    box.innerHTML = data.items.map((item, idx) => `
-      <button class="mini-item" data-code="${escapeHtml(item.code)}"
-              data-name="${escapeHtml(item.name)}"
-              data-servings="${item.base_servings}" data-unit="${escapeHtml(item.serving_unit)}">
-        <span class="mini-rank">${idx + 1}</span>
-        <img src="${escapeHtml(item.image || ('/api/dish-image/' + item.code))}" alt="${escapeHtml(item.name)}" loading="lazy">
-        <span class="mini-name">${escapeHtml(item.name)}</span>
-      </button>`).join('');
-    box.querySelectorAll('.mini-item').forEach(btn => {
-      btn.addEventListener('click', () =>
-        sendMessage(`${btn.dataset.code} ${btn.dataset.servings}${btn.dataset.unit}`,
-                    `${btn.dataset.name || btn.dataset.code} ${btn.dataset.servings}${btn.dataset.unit}`));
-    });
-  } catch (e) {
-    box.innerHTML = '<span style="font-size:11px;color:#8b9bb0">目錄讀取失敗</span>';
-  }
-}
-
 $('catalogBtn').addEventListener('click', openCatalog);
-$('miniCatalogMore').addEventListener('click', () => {
-  catalogState.q = '';
-  catalogState.category = '';
-  catalogState.page = 1;
-  $('catalogSearch').value = '';
-  $('strokeChips').querySelectorAll('.stroke-chip').forEach(b => b.classList.remove('active'));
-  $('catalogCategories').querySelectorAll('.cat-chip').forEach(b => b.classList.toggle('active', !b.dataset.cat));
-  openCatalog();
-});
 $('catalogClose').addEventListener('click', closeCatalog);
 $('catalogOverlay').addEventListener('click', (e) => {
   if (e.target === $('catalogOverlay')) closeCatalog();
@@ -790,44 +793,6 @@ document.querySelectorAll('.sample-chip').forEach(chip => {
   chip.addEventListener('click', () => sendMessage(chip.dataset.text));
 });
 
-// 網頁上直接配置 AI API Key（寫入後端 maas_key.txt，即時生效；Key 只存後台）
-$('keyBtn').addEventListener('click', async () => {
-  const current = await fetch('/api/status').then(r => r.json()).catch(() => ({}));
-  const hint = current.maas_configured
-    ? '當前已配置 Key，輸入新 Key 會覆蓋舊配置。'
-    : '粘貼華為雲 MaaS API Key（於 MaaS 控制台「API Key 管理」建立；只在建立時完整顯示一次）。';
-  const key = prompt(hint + '\n\nAPI Key：', '');
-  if (!key) return;
-  const model = prompt(
-    '模型名（照抄平台「調用説明」裏的 model；回車用默認值）：',
-    current.model || 'openpangu-2.1-pro'
-  );
-  const endpoint = prompt(
-    '接口地址（回車＝華為雲 MaaS）：',
-    current.endpoint || 'https://api.modelarts-maas.com/openai/v1/chat/completions'
-  );
-  try {
-    const res = await fetch('/api/config_key', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        key: key.trim(),
-        model: (model || '').trim(),
-        endpoint: (endpoint || '').trim()
-      })
-    });
-    const d = await res.json();
-    if (d.ok) {
-      alert('✅ AI 引擎已接入！模型：' + d.model + '\n頁面即將刷新。');
-      location.reload();
-    } else {
-      alert('❌ 配置失敗：' + (d.error || '未知錯誤'));
-    }
-  } catch (e) {
-    alert('❌ 請求失敗：' + e);
-  }
-});
-
 // 狀態檢測 + 目錄總數
 (async function checkStatus() {
   try {
@@ -842,8 +807,8 @@ $('keyBtn').addEventListener('click', async () => {
       $('statusText').textContent = `AI 已連接 · ${engine} · ${data.model}`;
       $('engineTagline').textContent = `AZULEJO KITCHEN · ${engine} 驅動`;
     } else {
-      $('statusText').textContent = '演示模式 · 標準配方可正常用';
-      $('engineTagline').textContent = 'AZULEJO KITCHEN · 本地標準配方';
+      $('statusText').textContent = '在線 · 菜譜庫就緒';
+      $('engineTagline').textContent = 'AZULEJO KITCHEN · AI 食譜助手';
     }
     const total = data.total_recipes || 0;
     $('catalogCount').innerHTML = `菜譜庫 <strong>${total}</strong> 道`;
@@ -852,15 +817,10 @@ $('keyBtn').addEventListener('click', async () => {
       `共 ${total} 道真實澳門傳統菜 · 依首字筆畫排序 · 編號 ${data.code_first} 至 ${data.code_last}`;
     $('footerCount').textContent =
       `${total} 道傳統菜 · 傳統做法 + 安全提醒 · 核心 AI：${window.AI_ENGINE || 'AI 大模型'}`;
-    if ($('miniCatalogHint')) {
-      $('miniCatalogHint').textContent =
-        `編號 ${data.code_first} 至 ${data.code_last}，輸入編號即可查詢；目錄外菜式由 ${window.AI_ENGINE || 'AI 大模型'} 依菜名生成。`;
-    }
   } catch {
     $('statusText').textContent = '未連接服務';
     $('catalogCount').textContent = '菜譜庫讀取失敗';
   }
-  loadMiniCatalog();
 })();
 
 // 演示直達：#catalog 打開目錄；#ai=菜名 自動發送一條庫外查詢

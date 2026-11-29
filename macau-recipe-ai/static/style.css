@@ -523,8 +523,19 @@ body {
   cursor: pointer; overflow: hidden; transition: .16s;
 }
 .catalog-item:hover { border-color: var(--blue); transform: translateY(-2px); box-shadow: 0 8px 18px rgba(13,50,96,.14); }
-.ci-photo { display: block; width: 100%; overflow: hidden; background: var(--blue-pale); }
+.ci-photo { display: block; width: 100%; overflow: hidden; background: var(--blue-pale); position: relative; }
 .ci-photo img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; display: block; }
+/* 人氣 Top 10 排名角標 */
+.popular-rank {
+  position: absolute; top: 6px; left: 6px; z-index: 2;
+  min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px;
+  background: linear-gradient(135deg, #f5a623, #e8850c); color: #fff;
+  font-size: 11px; font-weight: 800; box-shadow: 0 2px 6px rgba(0,0,0,.2);
+  display: flex; align-items: center; justify-content: center;
+}
+.popular-chip { color: #b5650a; font-weight: 700; }
+.popular-chip.active { background: linear-gradient(135deg, #f5a623, #e8850c); color: #fff; }
+.popular-chip.active span { color: #fff4e2; }
 .ci-info { display: flex; flex-direction: column; gap: 3px; padding: 10px 11px 0; min-width: 0; }
 .ci-name { font-size: 13px; font-weight: 700; color: var(--blue-deep); line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ci-meta { font-size: 10.5px; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -700,7 +711,7 @@ body {
   .header-right { width: 100%; justify-content: space-between; gap: 6px; }
   .catalog-count { font-size: 10.5px; }
   .catalog-count strong { font-size: 13px; }
-  .catalog-btn, .key-btn { padding: 7px 10px; font-size: 11px; }
+  .catalog-btn { padding: 7px 10px; font-size: 11px; }
   .status { font-size: 10px; padding: 5px 9px; min-width: 0; flex: 1 1 100%; justify-content: center; }
   .status span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* 聊天卡佔滿剩餘空間，四邊貼齊 */
@@ -774,7 +785,7 @@ body {
 @media (max-width: 400px) {
   /* 細屏：收起狀態膠囊同長提示，避免擠壓 */
   .header-right { gap: 5px; }
-  .catalog-btn, .key-btn { padding: 6px 8px; font-size: 10px; }
+  .catalog-btn { padding: 6px 8px; font-size: 10px; }
   .status { display: none; }
   .msg-content { max-width: 92%; }
   .catalog-grid { gap: 7px; padding: 10px; }

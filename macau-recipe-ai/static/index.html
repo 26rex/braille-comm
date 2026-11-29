@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#16467e">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>澳門風味 · AI 食譜助手</title>
-  <link rel="stylesheet" href="/static/style.css?v=20261129s">
-  <link rel="stylesheet" href="/static/feature-guide.css?v=20261129s">
+  <link rel="stylesheet" href="/static/style.css?v=20261129u">
+  <link rel="stylesheet" href="/static/feature-guide.css?v=20261129u">
 </head>
 <body>
   <!-- 藍白瓷磚背景由 CSS 繪製 -->
@@ -25,7 +25,6 @@
       <div class="header-right">
         <div class="catalog-count" id="catalogCount">菜譜庫加載中…</div>
         <button class="catalog-btn" id="catalogBtn">📖 菜譜目錄</button>
-        <button class="catalog-btn key-btn" id="keyBtn">🔑 設置 Key</button>
         <div class="status" id="status">
           <span class="status-dot"></span>
           <span id="statusText">連接檢測中…</span>
@@ -57,13 +56,6 @@
                 <button class="sample-chip" data-text="來2個豬扒包">來2個豬扒包</button>
                 <button class="sample-chip" data-text="我想吃一點簡單的">想吃簡單啲</button>
               </div>
-              <div class="mini-catalog" id="miniCatalog">
-                <div class="mini-catalog-head">
-                  <span>🔥 人氣菜式 Top 10</span>
-                  <button type="button" id="miniCatalogMore">查看全部 →</button>
-                </div>
-                <div class="mini-catalog-list" id="miniCatalogList">載入人氣菜式中…</div>
-              </div>
             </div>
             <div class="msg-time">剛剛</div>
           </div>
@@ -88,7 +80,7 @@
   <footer class="footer">
     <span>澳門風味 · 傳統美食食譜 AI</span>
     <span class="footer-dot">✦</span>
-    <span id="footerCount">標準配方保證準確 · AI 大模型帶來温度</span>
+    <span id="footerCount">218 道傳統菜 · 傳統做法 + 安全提醒</span>
   </footer>
 
   <!-- 菜譜庫瀏覽彈層 -->
@@ -135,8 +127,8 @@
 
   <!-- 功能引導懸浮元件：設定 → 元件 → 主程式。
        日後增刪改引導功能，只需編輯 feature-guide.config.js 的 items 陣列。 -->
-  <script src="/static/feature-guide.config.js?v=20261129s"></script>
-  <script src="/static/feature-guide.js?v=20261129s"></script>
-  <script src="/static/app.js?v=20261129s"></script>
+  <script src="/static/feature-guide.config.js?v=20261129u"></script>
+  <script src="/static/feature-guide.js?v=20261129u"></script>
+  <script src="/static/app.js?v=20261129u"></script>
 </body>
 </html>
