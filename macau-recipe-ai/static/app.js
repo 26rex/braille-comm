@@ -397,7 +397,8 @@ messagesEl.addEventListener('click', (e) => {
   if (!btn || busy) return;
   e.stopPropagation();
   const code = btn.dataset.code;
-  sendMessage(code || `我想做${btn.dataset.name || ''}`);
+  const name = btn.dataset.name || '';
+  sendMessage(code || `我想做${name}`, name ? `我想做${name}` : undefined);
 });
 
 function addAiMessage(html) {
@@ -546,12 +547,13 @@ function addAiMessageStream(replyText, cardHTML, spokenText) {
   return el;
 }
 
-async function sendMessage(text) {
+async function sendMessage(text, displayText) {
   text = (text || '').trim();
   if (!text || busy) return;
   busy = true;
   sendBtn.disabled = true;
-  addUserMessage(text);
+  // 气泡显示人类可读的菜名，实际发送仍可保留编号供后端精确识别
+  addUserMessage(displayText || text);
   inputEl.value = '';
   autoResize();
   const typing = addTyping();
@@ -657,6 +659,7 @@ async function loadCatalog() {
         return `
           <button class="catalog-item"
                   data-code="${escapeHtml(item.code)}"
+                  data-name="${escapeHtml(item.name)}"
                   data-servings="${item.base_servings}"
                   data-unit="${escapeHtml(item.serving_unit)}">
             <span class="ci-photo"><img src="${escapeHtml(item.image || ('/api/dish-image/' + item.code))}" alt="${escapeHtml(item.name)}" loading="lazy"></span>
@@ -672,7 +675,8 @@ async function loadCatalog() {
       grid.querySelectorAll('.catalog-item').forEach(btn => {
         btn.addEventListener('click', () => {
           closeCatalog();
-          sendMessage(`${btn.dataset.code} ${btn.dataset.servings}${btn.dataset.unit}`);
+          sendMessage(`${btn.dataset.code} ${btn.dataset.servings}${btn.dataset.unit}`,
+                      `${btn.dataset.name || btn.dataset.code} ${btn.dataset.servings}${btn.dataset.unit}`);
         });
       });
     }
@@ -706,6 +710,7 @@ async function loadMiniCatalog() {
     const data = await res.json();
     box.innerHTML = data.items.map((item, idx) => `
       <button class="mini-item" data-code="${escapeHtml(item.code)}"
+              data-name="${escapeHtml(item.name)}"
               data-servings="${item.base_servings}" data-unit="${escapeHtml(item.serving_unit)}">
         <span class="mini-rank">${idx + 1}</span>
         <img src="${escapeHtml(item.image || ('/api/dish-image/' + item.code))}" alt="${escapeHtml(item.name)}" loading="lazy">
@@ -713,7 +718,8 @@ async function loadMiniCatalog() {
       </button>`).join('');
     box.querySelectorAll('.mini-item').forEach(btn => {
       btn.addEventListener('click', () =>
-        sendMessage(`${btn.dataset.code} ${btn.dataset.servings}${btn.dataset.unit}`));
+        sendMessage(`${btn.dataset.code} ${btn.dataset.servings}${btn.dataset.unit}`,
+                    `${btn.dataset.name || btn.dataset.code} ${btn.dataset.servings}${btn.dataset.unit}`));
     });
   } catch (e) {
     box.innerHTML = '<span style="font-size:11px;color:#8b9bb0">目錄讀取失敗</span>';

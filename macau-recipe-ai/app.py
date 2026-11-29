@@ -25,6 +25,7 @@ from ingredient_recommend import build_ingredient_recommend_payload
 from recipe_policy import apply_recipe_policy
 from i18n import to_simplified, convert_obj
 from ingredient_qa import is_ingredient_question, extract_topic, build_dish_answer
+from technique_qa import is_technique_question, build_technique_answer
 
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
@@ -768,6 +769,15 @@ def chat():
         # 识别到问题但没点名菜式时，交返原有推荐／话题守门处理，
         # 不要把所有「有咩推荐」都变成食材问答。
         pass
+
+    # 烹饪技巧提问：例如「如何增加表面焦糖」是问做法，不是点菜，
+    # 也不应交给 AI 按菜名生成一道名为「如何增加表面焦糖」的假菜。
+    if is_technique_question(user_text):
+        return jsonify({
+            "type": "guide",
+            "total": len(RECIPES),
+            "reply": build_technique_answer(user_text, RECIPES),
+        })
 
     recipe_id, servings, preference = parse_user_request(user_text)
     if code_recipe:
