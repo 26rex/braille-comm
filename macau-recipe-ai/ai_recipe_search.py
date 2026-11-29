@@ -5,14 +5,14 @@
 
     ① 清洗用户输入 → 得到菜名
     ② 有已核实的公开做法要点时，作为事实约束注入（引用出处见 VERIFIED_DISH_FACTS）
-    ③ 把「这道菜本身的正确标准做法」交给 AI 大模型（DeepSeek 官方 API）即时生成
+    ③ 把「这道菜本身的正确标准做法」交给 AI 大模型（華為雲 MaaS）即时生成
     ④ 澳门风味只作为【可选变化】附在后面，绝不当主答案、绝不改主料结构
     ⑤ 未配置 API Key 时诚实说明「无法即时生成准确配方」，不再拿目录内其它菜硬套
 
 设计原则（2026-11-29 修订）：
 - 之前版本强迫模型「澳门本地做法优先、借目录内最接近传统菜做骨架」，
   导致「杜拜软曲奇」被套上杏仁饼的绿豆粉／黄姜粉，属错误配方，已废除。
-- 核心 AI 走 OpenAI 兼容接口（目前为 DeepSeek 官方 API；华为云 MaaS 备用）。
+- 核心 AI 走 OpenAI 兼容接口（目前为華為雲 MaaS openPangu；DeepSeek 可透过配置切回）。
 - 目录内参考菜式只在真正高度相似时才给模型；无相似时明确要求模型忽略，
   避免「花雕蒸鱼／M9 和牛」被当成曲奇的参考。
 - 克数来源分级标注：标准配方（人工核对）/ AI 即时生成（估算）。
@@ -446,18 +446,23 @@ def parse_search_response(text):
 def call_maas(name, servings, refs, user_text, maas_url, maas_model, maas_key, facts=None):
     """调用 AI 大模型 OpenAI 兼容接口。返回 (parsed, error_message)。"""
     try:
+        payload = {"model": maas_model,
+                   "messages": [
+                       {"role": "system", "content": build_search_system_prompt()},
+                       {"role": "user", "content": build_search_user_prompt(
+                           name, servings, refs, user_text, facts)},
+                   ],
+                   "temperature": 0.4,
+                   "max_tokens": 2200}
+        # 華為雲 MaaS openPangu 屬推理模型，關掉思考鏈可避免動輒 30s 嘅 reasoning
+        # 同埋 token 浪費；輸出仍然係可直接解析嘅 JSON。
+        if "modelarts-maas.com" in maas_url:
+            payload["enable_thinking"] = False
         resp, post_err = ai_post(
             maas_url,
             {"Authorization": f"Bearer {maas_key}",
              "Content-Type": "application/json"},
-            {"model": maas_model,
-             "messages": [
-                 {"role": "system", "content": build_search_system_prompt()},
-                 {"role": "user", "content": build_search_user_prompt(
-                     name, servings, refs, user_text, facts)},
-             ],
-             "temperature": 0.4,
-             "max_tokens": 2200},
+            payload,
             timeout=60,
         )
         if post_err:
@@ -496,7 +501,7 @@ def local_search_recipe(name, servings, analysis, refs, facts=None):
         steps = [
             f"「{name}」不在 219 道澳门传统菜目录之内，需由 AI 大模型按菜名即时生成，方能取得正确配方。",
             "目前未配置 AI Key，因此不会估算食材与用量，以免提供错误的做法。",
-            "请于网页右上角「设置 Key」贴入一次 DeepSeek Key，或由管理员在服务器配置，即可取得完整配方。",
+            "請於網頁右上角「設定 Key」貼入一次華為雲 MaaS API Key，或由管理員在伺服器設定，即可取得完整配方。",
             "亦可输入目录内的菜名或编号（例如「我想做 6 个葡式蛋挞」「MC-0131」），"
             "此类菜式具备人工核对用量与传统做法，无须 AI Key。",
         ]

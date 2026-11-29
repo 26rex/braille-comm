@@ -2,7 +2,7 @@
 """澳门风味 · 传统美食食谱 AI（豆包式对话版）
 
 用户用自然语言说出想做的菜和份量 → 服务端解析 → 标准配方库换算克数 →
-AI 大模型（OpenAI 兼容接口，目前为 DeepSeek 官方 API）润色步骤与温馨提示 → 以聊天气泡返回。
+AI 大模型（OpenAI 兼容接口，目前为華為雲 MaaS openPangu）润色步骤与温馨提示 → 以聊天气泡返回。
 未配置 API Key 时自动进入演示模式，保证随时可演示。
 """
 
@@ -56,10 +56,10 @@ def force_traditional(response):
             pass  # 转唔到就原样返回，绝不影响服务
     return response
 
-# OpenAI 兼容接口默认值：项目已切换 DeepSeek 官方 API。
-# 华为云 MaaS 仅作备用，需喺 maas_key.txt 第三行或 MaaS_API_URL 环境变量显式指定地址。
-_DEFAULT_URL = "https://api.deepseek.com/chat/completions"
-_DEFAULT_MODEL = "deepseek-chat"
+# OpenAI 兼容接口默认值：项目已切换華為雲 MaaS（国内站「西南-貴陽一」）。
+# maas_key.txt 三行（Key／模型／接口地址）可随时覆盖，改完即时生效、无需重启。
+_DEFAULT_URL = "https://api.modelarts-maas.com/openai/v1/chat/completions"
+_DEFAULT_MODEL = "openpangu-2.1-pro"
 MaaS_URL = os.environ.get("MaaS_API_URL", _DEFAULT_URL)
 MaaS_MODEL = os.environ.get("MaaS_MODEL", _DEFAULT_MODEL)
 MaaS_KEY = os.environ.get("MaaS_API_KEY", "")
@@ -86,8 +86,8 @@ def load_key_from_file():
     model = env_model or (lines[1] if len(lines) > 1 else "")
     url = env_url or (lines[2] if len(lines) > 2 and lines[2].startswith("http") else "")
 
-    # 未显式指定接口时一律用默认 DeepSeek；华为云 MaaS 备用须显式提供地址，
-    # 避免「明明用紧 DeepSeek，界面却显示华为云 MaaS」。
+    # 未显式指定接口时用默认華為雲 MaaS；DeepSeek 仍可透过第三行／环境变量显式指定，
+    # 界面显示的引擎名会与实际调用的接口保持一致。
     if not url:
         url = _DEFAULT_URL
     if not model:
@@ -206,13 +206,18 @@ def build_recommend_payload(text, n=4, lead=None):
 
 
 def _maas_chat(messages, max_tokens=300, timeout=25):
-    """调用当前配置的 OpenAI 兼容接口（DeepSeek / 华为云 MaaS 均可），失败返回 None。"""
+    """调用当前配置的 OpenAI 兼容接口（華為雲 MaaS / DeepSeek 均可），失败返回 None。"""
     try:
+        payload = {"model": MaaS_MODEL, "messages": messages, "max_tokens": max_tokens,
+                   "temperature": 0.4}
+        # 華為雲 MaaS 嘅 openPangu 屬推理模型，預設會先產生大量 reasoning_content，
+        # 既拖慢回應又食 token；關掉思考鏈後約 0.8s 就返回，輸出格式不變。
+        if "modelarts-maas.com" in MaaS_URL:
+            payload["enable_thinking"] = False
         resp, post_err = ai_post(
             MaaS_URL,
             {"Authorization": f"Bearer {MaaS_KEY}", "Content-Type": "application/json"},
-            {"model": MaaS_MODEL, "messages": messages, "max_tokens": max_tokens,
-             "temperature": 0.4},
+            payload,
             timeout=timeout,
         )
         if post_err:
@@ -504,7 +509,7 @@ def api_status():
     load_key_from_file()
     standard_count = sum(1 for r in RECIPES if r.get("source") == "standard")
     payload = {
-            "build": "20261129k",
+            "build": "20261129m",
             "maas_configured": bool(MaaS_KEY),
             "model": MaaS_MODEL,
             "endpoint": MaaS_URL,
@@ -513,13 +518,19 @@ def api_status():
             "standard_recipes": standard_count,
             "generated_recipes": 0,
             "catalog_sort": "stroke",
-            "core_ai": "DeepSeek 官方 API" if "deepseek" in MaaS_URL else "AI 大模型（自定义接口）",
+            "core_ai": (
+                "華為雲 MaaS" if "modelarts-maas.com" in MaaS_URL
+                else "DeepSeek 官方 API" if "deepseek" in MaaS_URL
+                else "AI 大模型（自定義接口）"
+            ),
             "code_first": CATALOG[0]["code"] if CATALOG else "",
             "code_last": CATALOG[-1]["code"] if CATALOG else "",
             "ai_search_engine": (
-                ("DeepSeek 官方 API" if "deepseek" in MaaS_URL else "AI 大模型") + " · 按菜名即时生成"
+                ("華為雲 MaaS" if "modelarts-maas.com" in MaaS_URL
+                 else "DeepSeek 官方 API" if "deepseek" in MaaS_URL
+                 else "AI 大模型") + " · 按菜名即時生成"
                 if MaaS_KEY
-                else "本地数据表推导（未接入大模型）"
+                else "本地數據表推導（未接入大模型）"
             ),
         }
     return jsonify(payload)
@@ -675,7 +686,11 @@ def _xml_text(value):
 
 @app.route("/api/dish-image/<code>")
 def api_dish_image(code):
-    """按菜式生成一张本地卡通美食插画 SVG（无需外链，离线也可用）。"""
+    """優先回傳華為雲 MaaS 生成的真實菜品圖；未生成的菜式回退本地卡通 SVG。"""
+    photo = BASE_DIR / "static" / "dish_photos" / f"{code}.jpg"
+    if photo.exists():
+        return Response(photo.read_bytes(), mimetype="image/jpeg",
+                        headers={"Cache-Control": "public, max-age=86400"})
     recipe = get_recipe_by_code(code) or RECIPES[0]
     emoji = (recipe.get("emoji") or "🍽️")[:4]
     name = _xml_text((recipe.get("name") or "澳門風味")[:10])
@@ -850,21 +865,25 @@ def chat():
         payload["tips"] = payload["tips"] + [safety_tip(recipe)]
         return jsonify(payload)
 
-    # AI 大模型真实调用（DeepSeek 官方 API，OpenAI 兼容接口）
+    # AI 大模型真实调用（華為雲 MaaS openPangu，OpenAI 兼容接口）
     try:
+        maas_payload = {
+            "model": MaaS_MODEL,
+            "messages": [
+                {"role": "system", "content": build_system_prompt() + build_maas_context(recipe, servings, ingredients)},
+                {"role": "user", "content": build_preference_prompt(preference)},
+            ],
+            "temperature": 0.7,
+            "max_tokens": 1500,
+        }
+        # 同上：关闭 openPangu 思考链，避免 20s+ 延迟与 token 浪费
+        if "modelarts-maas.com" in MaaS_URL:
+            maas_payload["enable_thinking"] = False
         resp, post_err = ai_post(
             MaaS_URL,
             {"Authorization": f"Bearer {MaaS_KEY}",
              "Content-Type": "application/json"},
-            {
-                "model": MaaS_MODEL,
-                "messages": [
-                    {"role": "system", "content": build_system_prompt() + build_maas_context(recipe, servings, ingredients)},
-                    {"role": "user", "content": build_preference_prompt(preference)},
-                ],
-                "temperature": 0.7,
-                "max_tokens": 1500,
-            },
+            maas_payload,
             timeout=60,
         )
         if post_err:

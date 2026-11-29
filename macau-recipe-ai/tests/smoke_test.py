@@ -247,7 +247,7 @@ run("T24", D_G, "我要杜拜軟曲奇",
 # ---------------------------------------------------------------- B 組
 importlib.reload(A)   # 還原設定，讀回本機 Key
 c2 = A.app.test_client()
-B_G = "B 真實 AI（DeepSeek）"
+B_G = "B 真實 AI（華為雲 MaaS）"
 
 run("T17", B_G, "我要甜甜圈",
     "有 Key 時由大模型即時生成兩份做法（澳門本地版＋普通版）",
@@ -261,19 +261,28 @@ run("T18", B_G, "做個麻婆豆腐，2人份",
 # ---------------------------------------------------------------- 靜態安全檢查
 t0 = time.time()
 leak = []
+# 華為雲 MaaS 嘅 API Key 唔係 sk- 開頭，除咗通用正則，
+# 仲要直接用本機 maas_key.txt 第一行做精確比對，避免漏網。
+_key_path = os.path.join(ROOT, "maas_key.txt")
+_real_key = ""
+if os.path.exists(_key_path):
+    _lines = [ln.strip() for ln in open(_key_path, encoding="utf-8").read().splitlines() if ln.strip()]
+    if _lines and len(_lines[0]) >= 20:
+        _real_key = _lines[0]
 for rel in ("static/index.html", "static/app.js", "static/style.css",
             "static/feature-guide.css", "static/feature-guide.config.js",
             "static/feature-guide.js"):
     p = os.path.join(ROOT, rel)
     if os.path.exists(p):
         txt = open(p, encoding="utf-8").read()
-        if re.search(r"sk-[A-Za-z0-9]{20,}", txt):
+        if re.search(r"sk-[A-Za-z0-9]{20,}", txt) or (_real_key and _real_key in txt):
             leak.append(rel)
 RESULTS.append({
     "id": "T25", "group": "C 安全／開源規範", "input": "前端六個靜態檔掃描",
-    "expect": "前端源碼與打包檔不含任何真實 API Key",
+    "expect": "前端源碼不含任何真實 API Key（含華為雲 MaaS Key）",
     "result": "PASS" if not leak else "FAIL",
-    "actual": "未發現 sk- 開頭金鑰" if not leak else "發現於 " + "、".join(leak),
+    "actual": ("未發現真實 Key（sk- 格式＋本機 MaaS Key 精確比對）" if not leak
+               else "發現於 " + "、".join(leak)),
     "http": "—", "seconds": round(time.time() - t0, 2), "reply": "",
 })
 print("[%s] T25 前端零 Key -> %s" % (RESULTS[-1]["result"], RESULTS[-1]["actual"]))
@@ -314,12 +323,35 @@ RESULTS.append({
 print("[%s] T26 功能引導元件 -> %s" % (RESULTS[-1]["result"], RESULTS[-1]["actual"]))
 
 
+# ---------------------------------------------------------------- 華為雲 MaaS 引擎與菜品圖
+t0 = time.time()
+_st = json.loads(c2.get("/api/status").data)
+_img = c2.get("/api/dish-image/MC-0131")
+maas_checks = {
+    "狀態列標示華為雲 MaaS": "modelarts-maas.com" in (_st.get("endpoint") or "")
+    and "華為雲 MaaS" in (_st.get("core_ai") or ""),
+    "使用 openPangu 模型": _st.get("model") == "openpangu-2.1-pro",
+    "Key 只存後端": bool(_st.get("maas_configured")),
+    "菜品圖接口可用": _img.status_code == 200
+    and (_img.content_type or "").startswith("image/"),
+}
+maas_fail = [k for k, v in maas_checks.items() if not v]
+RESULTS.append({
+    "id": "T27", "group": "C 安全／開源規範", "input": "華為雲 MaaS 引擎與菜品配圖",
+    "expect": "文字生成走 MaaS openPangu，Key 只存後端，菜品圖接口回傳圖片",
+    "result": "PASS" if not maas_fail else "FAIL",
+    "actual": "四項檢查全數通過" if not maas_fail else "未通過：" + "、".join(maas_fail),
+    "http": "—", "seconds": round(time.time() - t0, 2), "reply": "",
+})
+print("[%s] T27 MaaS 引擎與配圖 -> %s" % (RESULTS[-1]["result"], RESULTS[-1]["actual"]))
+
+
 # ---------------------------------------------------------------- 輸出
 os.makedirs(os.path.join(ROOT, "tests"), exist_ok=True)
 out = os.path.join(ROOT, "tests", "test_results.json")
 payload = {
     "generated_at": time.strftime("%Y-%m-%d %H:%M:%S"),
-    "app_version": "20261129h",
+    "app_version": "20261129m",
     "total": len(RESULTS),
     "passed": sum(1 for r in RESULTS if r["result"] == "PASS"),
     "cases": RESULTS,

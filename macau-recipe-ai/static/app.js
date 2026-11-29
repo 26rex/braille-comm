@@ -295,7 +295,7 @@ function buildRecipeHTML(data) {
         ? `<p class="ai-line">目錄內相關傳統菜（僅作風味參考，並非此菜做法）：</p><div class="ai-refs">${refChips}</div>`
         : '<p class="ai-line">目錄內無高度相似菜式 · 已完全依菜名本身的標準做法生成</p>'}
       <p class="ai-caveat ${meta.ai_active ? 'active' : ''}">${meta.ai_active ? 'ℹ️' : '⚠️'} ${escapeHtml(meta.caveat)}</p>
-      ${meta.no_key ? '<p class="ai-caveat">🔑 管理員可於伺服器設定一次 DeepSeek Key，所有裝置（手機／平板／電腦）即可共用，無須逐部設定。</p>' : ''}
+      ${meta.no_key ? '<p class="ai-caveat">🔑 管理員可於伺服器設定一次華為雲 MaaS API Key，所有裝置（手機／平板／電腦）即可共用，無須逐部設定。</p>' : ''}
     </div>` : '';
 
   // 庫外菜：兩份做法各佔一個 .rp，逐段浮現；目錄內菜沿用單一段落
@@ -775,16 +775,16 @@ $('keyBtn').addEventListener('click', async () => {
   const current = await fetch('/api/status').then(r => r.json()).catch(() => ({}));
   const hint = current.maas_configured
     ? '當前已配置 Key，輸入新 Key 會覆蓋舊配置。'
-    : '粘貼 API Key（sk- 開頭，DeepSeek 官方平台；只在創建時顯示一次）。';
+    : '粘貼華為雲 MaaS API Key（於 MaaS 控制台「API Key 管理」建立；只在建立時完整顯示一次）。';
   const key = prompt(hint + '\n\nAPI Key：', '');
   if (!key) return;
   const model = prompt(
     '模型名（照抄平台「調用説明」裏的 model；回車用默認值）：',
-    current.model || 'deepseek-chat'
+    current.model || 'openpangu-2.1-pro'
   );
   const endpoint = prompt(
-    '接口地址（回車＝DeepSeek 官方 API）：',
-    current.endpoint || 'https://api.deepseek.com/chat/completions'
+    '接口地址（回車＝華為雲 MaaS）：',
+    current.endpoint || 'https://api.modelarts-maas.com/openai/v1/chat/completions'
   );
   try {
     const res = await fetch('/api/config_key', {
@@ -814,7 +814,9 @@ $('keyBtn').addEventListener('click', async () => {
     const res = await fetch('/api/status');
     const data = await res.json();
     if (data.maas_configured) {
-      const engine = (data.endpoint || '').includes('deepseek') ? 'DeepSeek 官方 API' : 'AI 大模型';
+      const ep = data.endpoint || '';
+      const engine = ep.includes('modelarts-maas.com') ? '華為雲 MaaS'
+        : ep.includes('deepseek') ? 'DeepSeek 官方 API' : 'AI 大模型';
       window.AI_ENGINE = engine;
       $('status').classList.add('maas');
       $('statusText').textContent = `AI 已連接 · ${engine} · ${data.model}`;
