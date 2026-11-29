@@ -504,7 +504,7 @@ def api_status():
     load_key_from_file()
     standard_count = sum(1 for r in RECIPES if r.get("source") == "standard")
     payload = {
-            "build": "20261129i",
+            "build": "20261129j",
             "maas_configured": bool(MaaS_KEY),
             "model": MaaS_MODEL,
             "endpoint": MaaS_URL,
@@ -651,31 +651,59 @@ def api_categories():
     return jsonify({"total": len(items), "items": items})
 
 
+# 类别 -> 主色渐变 / 文字色 / 点缀 emoji，让同类菜式有统一风格
+_DISH_THEMES = {
+    "经典甜品": ("#fff0f6", "#ffd3e6", "#c2185b", "🍓"),
+    "网红甜品": ("#f6efff", "#e2cdff", "#7b1fa2", "🍬"),
+    "地道饮品": ("#eaf7fb", "#c7ecf7", "#0277bd", "🧋"),
+    "手信伴手礼": ("#fff6e6", "#ffe2ae", "#e65100", "🎁"),
+    "面食粥品": ("#fff3e6", "#ffdcb5", "#c6530c", "🍜"),
+    "经典小吃": ("#fff1ec", "#ffd6c7", "#c62828", "🍢"),
+    "传统点心": ("#fff8e1", "#ffe9a8", "#c78a00", "🥟"),
+    "葡国菜": ("#eaf6ef", "#c5e8d2", "#2e7d32", "🌿"),
+    "粤式大菜": ("#fff2e6", "#ffd9ad", "#bf360c", "🥘"),
+    "地道小食": ("#fff1ec", "#ffd9cc", "#b71c1c", "🍤"),
+    "高端创意菜": ("#f2f0fb", "#d9d2f2", "#4527a0", "✨"),
+    "新派烘焙": ("#fff6ea", "#ffe3c2", "#a1470a", "🥐"),
+}
+
+
+def _xml_text(value):
+    """简单 XML 转义，避免菜名里的特殊字符破坏 SVG。"""
+    return (str(value).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"))
+
+
 @app.route("/api/dish-image/<code>")
 def api_dish_image(code):
-    """按菜式生成一张本地 SVG 缩略图（无需外链图片，离线也可用）。"""
+    """按菜式生成一张本地卡通美食插画 SVG（无需外链，离线也可用）。"""
     recipe = get_recipe_by_code(code) or RECIPES[0]
     emoji = (recipe.get("emoji") or "🍽️")[:4]
-    name = (recipe.get("name") or "澳門風味")[:10]
+    name = _xml_text((recipe.get("name") or "澳門風味")[:10])
     category = (recipe.get("category") or "澳門傳統菜")[:10]
-    palette = (
-        ("#e8f1fb", "#bcd7f2", "#2f6fae"),
-        ("#fdf1e3", "#f6d7b0", "#b06a2c"),
-        ("#eaf6ef", "#c7e6d2", "#2f7d55"),
-        ("#f6eafa", "#dfc8ec", "#7b4a9c"),
-        ("#fdeaea", "#f2c5c5", "#a84343"),
+    bg1, bg2, ink, deco = _DISH_THEMES.get(
+        category, ("#eaf1fb", "#c9dcf5", "#2f6fae", "✨")
     )
-    idx = sum(ord(ch) for ch in code) % len(palette)
-    bg1, bg2, ink = palette[idx]
+    # 用编号做确定性小变化，让同类别每张图的位置略有不同
+    seed = sum(ord(ch) for ch in code)
+    x1, y1 = 38 + seed % 36, 34 + (seed // 7) % 22
+    x2, y2 = 320 - x1, y1 + 16
     svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="320" height="260" viewBox="0 0 320 260">
-<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{bg1}"/><stop offset="1" stop-color="{bg2}"/></linearGradient></defs>
-<rect width="320" height="260" fill="url(#g)"/>
-<circle cx="160" cy="118" r="82" fill="#ffffff" opacity="0.72"/>
-<circle cx="160" cy="118" r="68" fill="none" stroke="{ink}" stroke-opacity="0.22" stroke-width="3"/>
-<text x="160" y="143" text-anchor="middle" font-size="76">{emoji}</text>
-<rect x="0" y="202" width="320" height="58" fill="#ffffff" opacity="0.86"/>
-<text x="14" y="228" font-family="sans-serif" font-size="19" font-weight="700" fill="{ink}">{name}</text>
-<text x="14" y="249" font-family="sans-serif" font-size="12" fill="{ink}" opacity="0.75">{category}</text>
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{bg1}"/><stop offset="1" stop-color="{bg2}"/></linearGradient>
+  <radialGradient id="plate" cx="0.4" cy="0.32" r="0.75"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#f1f4f8"/></radialGradient>
+</defs>
+<rect width="320" height="260" fill="url(#bg)"/>
+<circle cx="{x1}" cy="{y1}" r="7" fill="#ffffff" opacity="0.5"/>
+<circle cx="{x2}" cy="{y2}" r="4.5" fill="#ffffff" opacity="0.45"/>
+<text x="{x2}" y="{y1 + 8}" text-anchor="middle" font-size="20">{deco}</text>
+<ellipse cx="160" cy="146" rx="98" ry="80" fill="#000000" opacity="0.07"/>
+<circle cx="160" cy="132" r="92" fill="url(#plate)"/>
+<circle cx="160" cy="132" r="92" fill="none" stroke="{ink}" stroke-width="2.5" stroke-opacity="0.16"/>
+<circle cx="160" cy="132" r="75" fill="none" stroke="{ink}" stroke-width="1.5" stroke-opacity="0.12"/>
+<text x="160" y="150" text-anchor="middle" font-size="90">{emoji}</text>
+<rect x="0" y="204" width="320" height="56" fill="#ffffff" opacity="0.9"/>
+<text x="16" y="230" font-family="sans-serif" font-size="19" font-weight="700" fill="{ink}">{name}</text>
+<text x="16" y="249" font-family="sans-serif" font-size="11.5" fill="{ink}" opacity="0.75">{_xml_text(category)}</text>
 </svg>'''
     return Response(svg, mimetype="image/svg+xml")
 

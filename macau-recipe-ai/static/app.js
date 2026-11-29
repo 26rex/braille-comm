@@ -825,7 +825,7 @@ $('keyBtn').addEventListener('click', async () => {
     }
     const total = data.total_recipes || 0;
     $('catalogCount').innerHTML = `菜譜庫 <strong>${total}</strong> 道`;
-    if ($('welcomeCount')) $('welcomeCount').textContent = total + ' 道';
+    if ($('welcomeCount')) $('welcomeCount').textContent = total;
     $('catalogSubtitle').textContent =
       `共 ${total} 道真實澳門傳統菜 · 依首字筆畫排序 · 編號 ${data.code_first} 至 ${data.code_last}`;
     $('footerCount').textContent =
