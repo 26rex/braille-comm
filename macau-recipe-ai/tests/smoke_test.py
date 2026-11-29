@@ -261,14 +261,16 @@ run("T18", B_G, "做個麻婆豆腐，2人份",
 # ---------------------------------------------------------------- 靜態安全檢查
 t0 = time.time()
 leak = []
-for rel in ("static/index.html", "static/app.js", "static/style.css"):
+for rel in ("static/index.html", "static/app.js", "static/style.css",
+            "static/feature-guide.css", "static/feature-guide.config.js",
+            "static/feature-guide.js"):
     p = os.path.join(ROOT, rel)
     if os.path.exists(p):
         txt = open(p, encoding="utf-8").read()
         if re.search(r"sk-[A-Za-z0-9]{20,}", txt):
             leak.append(rel)
 RESULTS.append({
-    "id": "T25", "group": "C 安全／開源規範", "input": "前端三件套靜態掃描",
+    "id": "T25", "group": "C 安全／開源規範", "input": "前端六個靜態檔掃描",
     "expect": "前端源碼與打包檔不含任何真實 API Key",
     "result": "PASS" if not leak else "FAIL",
     "actual": "未發現 sk- 開頭金鑰" if not leak else "發現於 " + "、".join(leak),
@@ -277,12 +279,47 @@ RESULTS.append({
 print("[%s] T25 前端零 Key -> %s" % (RESULTS[-1]["result"], RESULTS[-1]["actual"]))
 
 
+# ---------------------------------------------------------------- 功能引導元件接入
+t0 = time.time()
+def _static_text(rel):
+    p = os.path.join(ROOT, rel)
+    return open(p, encoding="utf-8").read() if os.path.exists(p) else ""
+
+_idx = _static_text("static/index.html")
+_cfg = _static_text("static/feature-guide.config.js")
+_comp = _static_text("static/feature-guide.js")
+_css = _static_text("static/feature-guide.css")
+fg_checks = {
+    "頁面引入 css/config/js": all(k in _idx for k in (
+        "feature-guide.css?v=", "feature-guide.config.js?v=", "feature-guide.js?v=")),
+    "設定檔含兩項示例功能": all(k in _cfg for k in (
+        "FEATURE_GUIDE_CONFIG", "items", "low-salt-sugar", "allergen-avoid")),
+    "元件暴露增刪改 API": all(k in _comp for k in (
+        "addItem", "removeItem", "updateItem", "setItems", "FeatureGuide = api")),
+    "打字機與自動輪播": all(k in _comp for k in ("typeInto", "scheduleNext", "holdTime")),
+    "收起展開切換": all(k in _comp for k in ("function close", "function open", "data-state")),
+    "固定定位與層級": all(k in _css for k in (
+        "position: fixed", "z-index: 20", "pointer-events: none")),
+    "響應式與安全區": all(k in _css for k in (
+        "@media (max-width: 720px)", "env(safe-area-inset-bottom", "prefers-reduced-motion")),
+}
+fg_fail = [k for k, v in fg_checks.items() if not v]
+RESULTS.append({
+    "id": "T26", "group": "C 安全／開源規範", "input": "功能引導懸浮元件接入檢查",
+    "expect": "元件可配置、可輪播、可收起，並完成桌面／手機適配與頁面接入",
+    "result": "PASS" if not fg_fail else "FAIL",
+    "actual": "七項接入檢查全數通過" if not fg_fail else "未通過：" + "、".join(fg_fail),
+    "http": "—", "seconds": round(time.time() - t0, 2), "reply": "",
+})
+print("[%s] T26 功能引導元件 -> %s" % (RESULTS[-1]["result"], RESULTS[-1]["actual"]))
+
+
 # ---------------------------------------------------------------- 輸出
 os.makedirs(os.path.join(ROOT, "tests"), exist_ok=True)
 out = os.path.join(ROOT, "tests", "test_results.json")
 payload = {
     "generated_at": time.strftime("%Y-%m-%d %H:%M:%S"),
-    "app_version": "20261129g",
+    "app_version": "20261129h",
     "total": len(RESULTS),
     "passed": sum(1 for r in RESULTS if r["result"] == "PASS"),
     "cases": RESULTS,
