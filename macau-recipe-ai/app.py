@@ -635,14 +635,9 @@ def chat():
                 "total": len(RECIPES),
                 "reply": build_dish_answer(qa_recipe, topic),
             })
-        return jsonify({
-            "type": "guide",
-            "total": len(RECIPES),
-            "reply": (
-                "我未听出你问紧边道菜嘅食材～ 可以先讲菜名再问，"
-                "例如「免治肉碎里面的猪肉是什么」，我就会照标准配方答你 😊"
-            ),
-        })
+        # 识别到问题但没点名菜式时，交返原有推荐／话题守门处理，
+        # 不要把所有「有咩推荐」都变成食材问答。
+        pass
 
     recipe_id, servings, preference = parse_user_request(user_text)
     if code_recipe:
