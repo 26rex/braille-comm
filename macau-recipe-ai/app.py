@@ -129,6 +129,9 @@ RECOMMEND_WORDS = (
     "今天吃", "今日食", "今晚吃", "午餐", "晚餐", "随便", "来一个", "来一道", "来个",
     "想唔到", "想不到", "唔知做", "不知道做", "唔知食", "有咩好", "有啥好",
     "点拣", "怎么选", "招牌", "必试", "必吃", "人气", "热门", "拿手",
+    "想吃一点", "想吃一些", "想吃简单", "想吃甜", "想吃啲", "想试", "想试下",
+    "想食一啲", "想食啲", "想食简单", "想食甜", "食一啲", "食啲",
+    "想要一份", "想要一些", "想要一啲",
 )
 
 
@@ -143,9 +146,21 @@ def is_recommend_request(text):
     return any(w in t for w in RECOMMEND_WORDS)
 
 
-def pick_recommend_items(n=4):
-    """从真实传统菜里挑 n 道，尽量分散喺唔同类别，道道都有编号同考据。"""
+def pick_recommend_items(n=4, text=""):
+    """从真实传统菜里挑 n 道，按用户讲的简单／甜味等偏好过滤，再分散类别。"""
     pool = [r for r in RECIPES if r.get("source") == "standard" and r.get("code")]
+    t = text or ""
+    if any(w in t for w in ("简单", "容易", "新手", "快手")):
+        easy = [r for r in pool if r.get("difficulty") == "简单"]
+        if easy:
+            pool = easy
+    if any(w in t for w in ("甜", "糖水")):
+        sweet = [r for r in pool if any(
+            w in (r.get("name", "") + r.get("category", "") + " ".join(r.get("tags", [])))
+            for w in ("甜品", "甜点", "糕点", "布甸", "糖水")
+        )]
+        if sweet:
+            pool = sweet
     random.shuffle(pool)
     picks, seen_cat = [], set()
     for r in pool:
@@ -180,7 +195,7 @@ def pick_recommend_items(n=4):
 
 def build_recommend_payload(text, n=4, lead=None):
     """推荐应答：清晰开场 + 可点击的真实菜卡片。"""
-    items = pick_recommend_items(n)
+    items = pick_recommend_items(n, text)
     if lead is None:
         lead = (
             f"已从 {len(RECIPES)} 道澳门传统菜中，为您选出 {len(items)} 道风味各异的菜式。\n"
