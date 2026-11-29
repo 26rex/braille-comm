@@ -119,7 +119,33 @@ _NON_FOOD = (
     "你好", "天气", "几点", "你是谁", "叫什么", "讲笑", "玩笑", "谢谢", "多谢",
     "拜拜", "帮助", "干嘛", "边个", "点样", "哈哈", "测试", "你好吗", "你是",
 )
+# 语音识别常见碎片：语气词、代词、回应词。单独出现时绝不应当是菜名，
+# 否则「而已」「嗰個」会被当成库外菜，生成一张奇怪的假配方卡。
+_FILLER_WORDS = {
+    "而已", "嗰個", "嗰个", "呢個", "呢个", "嗰啲", "呢啲", "这个", "那个", "这些", "那些",
+    "冇嘢", "没嘢", "无嘢", "唔该", "唔使", "唔系", "唔係", "知道", "清楚", "明白",
+    "好的", "好嘅", "系呀", "係呀", "嗯哼", "欸", "嗯", "哦", "喎", "嘅", "咯", "啦",
+    "hi", "ok", "okay", "yes", "no", "嗯嗯", "哦哦", "啊", "呀", "呢", "吧", "嘛",
+    "继续", "下一", "再嚟", "再来", "稍等", "等下", "等等", "随便", "乱嚟", "乱来",
+}
 _CJK_RE = re.compile(r"[\u4e00-\u9fffA-Za-z]")
+
+
+def _is_filler_dish(name):
+    """判断抽出来的字符串是否只是语气词/代词/碎片，而非菜名。"""
+    text = (name or "").strip()
+    lowered = text.lower()
+    if lowered in _FILLER_WORDS:
+        return True
+    # 去掉尾语气词后仍然只是虚词（如「知道啦」→「知道」）
+    stripped = text
+    for tail in _TAIL_WORDS:
+        stripped = stripped.rstrip(tail)
+    if stripped and stripped.lower() in _FILLER_WORDS:
+        return True
+    # 注意：唔好用「2 字又不含食物字」一刀切——「冬甩」「例如」等真菜／外来词会被误杀。
+    # 碎片主要靠上面嘅虚词库拦截，真菜名一律保留。
+    return False
 
 
 def clean_dish_name(user_text):
@@ -153,6 +179,9 @@ def clean_dish_name(user_text):
         return None
     # 至少要有两个中/英文字，避免「6」「OK」之类被当成菜
     if len(_CJK_RE.findall(text)) < 2:
+        return None
+    # 语气词／碎片（语音识别常把整句听成「而已」「嗰個」）：绝非菜名
+    if _is_filler_dish(text):
         return None
     return text
 

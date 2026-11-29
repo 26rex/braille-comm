@@ -132,11 +132,24 @@ if (SpeechRec && micBtn) {
     const text = (inputEl.value || '').trim();
     resetMic();
     if (recogErrored) { inputEl.value = ''; autoResize(); return; }
-    if (text) {
-      sendMessage(text);
-    } else {
+    if (!text) {
       addAiMessage('<p>🎤 未擷取到語音內容，請再按一次 🎤 並清晰說明。</p>');
+      return;
     }
+    // 語音辨識有時會把整句聽成「而已」「嗰個」等碎片。太短嘅結果先填入輸入框畀用戶核對，
+    // 唔好直接發送——否則會生成一張奇怪嘅假食譜卡。真係想查 2 字菜名，按发送即可。
+    const cjkCount = (text.match(/[\u4e00-\u9fff]/g) || []).length;
+    if (cjkCount <= 2 && text.length <= 4) {
+      inputEl.value = text;
+      autoResize();
+      inputEl.focus();
+      addAiMessage(
+        '<p>🎤 似乎只聽到「' + escapeHtml(text) +
+        '」幾個字，可能聽錯咗。已填入輸入框，請核對或修改後再按发送。</p>'
+      );
+      return;
+    }
+    sendMessage(text);
   };
   recog.onresult = (e) => {
     // continuous 模式：每次都從全部結果重建，已講完的 + 正在講的

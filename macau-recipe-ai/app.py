@@ -510,7 +510,7 @@ def api_status():
     load_key_from_file()
     standard_count = sum(1 for r in RECIPES if r.get("source") == "standard")
     payload = {
-            "build": "20261129n",
+            "build": "20261129r",
             "maas_configured": bool(MaaS_KEY),
             "model": MaaS_MODEL,
             "endpoint": MaaS_URL,
@@ -617,7 +617,7 @@ def api_catalog():
             {"code": r["code"], "name": r["name"],
              "category": r.get("category", ""),
              "emoji": r.get("emoji", "🍽️"), "source": r.get("source", "standard"),
-             "image": f"/api/dish-image/{r['code']}",
+             "image": f"/api/dish-image/{r['code']}?v=20261129r",
              "time": r.get("time", ""),
              "difficulty": r.get("difficulty", ""),
              "first_stroke": r["first_stroke"],
@@ -648,7 +648,7 @@ def api_popular():
             "code": r["code"], "name": r["name"],
             "category": r.get("category", ""),
             "emoji": r.get("emoji", "🍽️"),
-            "image": f"/api/dish-image/{r['code']}",
+            "image": f"/api/dish-image/{r['code']}?v=20261129r",
             "base_servings": r.get("base_servings", 4),
             "serving_unit": r.get("serving_unit", "人份"),
         })
@@ -660,7 +660,7 @@ def api_categories():
     """目录左侧分类栏：分类名 + 道数。"""
     counts = Counter((r.get("category") or "其他") for r in RECIPES if r.get("source") == "standard")
     items = [{"name": name, "count": count} for name, count in sorted(counts.items(), key=lambda x: (-x[1], x[0]))]
-    # total 是分类数量；recipe_total 才是菜式总数，供前端「全部」显示，避免把 20 当成 219
+    # total 是分类数量；recipe_total 才是菜式总数，供前端「全部」显示，避免把分类数当成菜式总数
     return jsonify({
         "total": len(items),
         "recipe_total": sum(counts.values()),
@@ -696,7 +696,7 @@ def api_dish_image(code):
     photo = BASE_DIR / "static" / "dish_photos" / f"{code}.jpg"
     if photo.exists():
         return Response(photo.read_bytes(), mimetype="image/jpeg",
-                        headers={"Cache-Control": "public, max-age=86400"})
+                        headers={"Cache-Control": "public, max-age=3600"})
     recipe = get_recipe_by_code(code) or RECIPES[0]
     emoji = (recipe.get("emoji") or "🍽️")[:4]
     name = _xml_text((recipe.get("name") or "澳門風味")[:10])
@@ -799,7 +799,7 @@ def chat():
     if not recipe_id and is_recommend_request(user_text):
         return jsonify(build_recommend_payload(user_text))
 
-    # 點名咗具體食物（就算唔喺 219 道目錄入面，例如甜甜圈）一律當「想做菜」：
+    # 點名咗具體食物（就算唔喺目錄入面，例如甜甜圈）一律當「想做菜」：
     # 唔好判做 off_topic 拒答，亦唔好用 food_qa 短短答一句就算，要即刻畀兩份做法。
     dish_guess = clean_dish_name(user_text) if not recipe_id else None
     if dish_guess and any(w in dish_guess for w in (
