@@ -31,7 +31,7 @@ from technique_qa import is_technique_question, build_technique_answer
 
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
-BUILD = "20261130h"  # 静态资源缓存版本号（改图片/脚本时同步升级）
+BUILD = "20261130i"  # 静态资源缓存版本号（改图片/脚本时同步升级）
 
 app = Flask(__name__, static_folder=str(STATIC_DIR), static_url_path="/static")
 

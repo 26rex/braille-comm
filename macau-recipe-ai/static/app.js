@@ -21,12 +21,17 @@ function escapeHtml(str) {
 }
 
 function scrollBottom() {
-  // 即時滾到底：長食譜卡片出現時也能第一時間看到完整回復
+  // 純滾動，唔改跟隨狀態：用戶往上睇時唔會被呢個函數鎖死喺底部
   const prev = messagesEl.style.scrollBehavior;
   messagesEl.style.scrollBehavior = 'auto';
   messagesEl.scrollTop = messagesEl.scrollHeight;
   messagesEl.style.scrollBehavior = prev;
-  followPinned = true; // 程式主動滾到底 = 重新錨定底部
+}
+
+// 新消息出現時強制跟隨（打字 tick 唔會用呢個，避免同用戶上拉對抗）
+function forceScrollBottom() {
+  followPinned = true;
+  scrollBottom();
 }
 
 // 跟隨底部：只有當用戶本身停喺底部附近先自動滾；
@@ -37,12 +42,18 @@ function followBottom() {
   scrollBottom();
 }
 
-// 監聽用戶滾動：離底部超過 90px 視為「往上睇」，暫停自動跟隨
+// 監聽滾動：偵測「向上滾」即刻暫停跟隨（唔使等離開 90px，
+// 否則打字 tick 每 14~34ms 拉一次底，用戶永遠累積唔到距離被鎖死）。
+// 程式滾動方向向下（top 增大），唔會誤觸暫停；用戶滾返底部附近自動恢復跟隨。
+let lastScrollTop = messagesEl.scrollTop;
 function watchScrollPin() {
-  const gap = messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight;
-  followPinned = gap < 90;
+  const top = messagesEl.scrollTop;
+  if (top < lastScrollTop - 1) followPinned = false; // 向上滾 = 想睇之前內容
+  lastScrollTop = top;
+  const gap = messagesEl.scrollHeight - top - messagesEl.clientHeight;
+  if (gap < 90) followPinned = true; // 已喺底部附近 → 恢復跟隨
 }
-messagesEl.addEventListener('scroll', watchScrollPin);
+messagesEl.addEventListener('scroll', watchScrollPin, { passive: true });
 
 function autoResize() {
   inputEl.style.height = 'auto';
@@ -197,7 +208,7 @@ function addUserMessage(text) {
       <div class="msg-time">${nowTime()}</div>
     </div>`;
   messagesEl.appendChild(el);
-  scrollBottom();
+  forceScrollBottom();
 }
 
 function addTyping() {
@@ -209,7 +220,7 @@ function addTyping() {
       <div class="bubble"><span style="font-size:12px;color:#7b8ea6">正在整理配方…</span></div>
     </div>`;
   messagesEl.appendChild(el);
-  scrollBottom();
+  forceScrollBottom();
   return el;
 }
 
@@ -449,7 +460,7 @@ function addAiMessage(html) {
       <div class="msg-time">${nowTime()}</div>
     </div>`;
   messagesEl.appendChild(el);
-  scrollBottom();
+  forceScrollBottom();
 }
 
 // ---------------------------------------------------------------- 打字機逐字輸出（豆包式）
@@ -540,7 +551,7 @@ function streamCard(cardEl, cardHTML, onDone) {
       if (nodes.length) {
         ni = 0; ci = 0;
         nodes.forEach(n => { n.nodeValue = ''; });
-        sec.scrollIntoView({ block: 'start', behavior: 'auto' });
+        if (followPinned) sec.scrollIntoView({ block: 'start', behavior: 'auto' });
         return true;
       }
       // 空節即刻顯示（例如卡頭圖標），繼續下一節
@@ -593,7 +604,7 @@ function addAiMessageStream(replyText, cardHTML, spokenText) {
       </div>
     </div>`;
   messagesEl.appendChild(el);
-  scrollBottom();
+  forceScrollBottom();
 
   const toSpeak = spokenText != null ? spokenText : (replyText || '');
   const speakOne = el.querySelector('.speak-one');
@@ -628,11 +639,15 @@ function addAiMessageStream(replyText, cardHTML, spokenText) {
     if (cardDone || !cardEl) return;
     cardDone = true;
     cardEl.hidden = false;
-    anchorCardTop();
-    followPinned = true; // 錨定卡片頂部後重新跟隨，除非用戶再往上拉
+    // 用戶往上睇緊舊內容時，唔好強制錨定卡片頂部拉走佢
+    if (followPinned || instant || skip) {
+      anchorCardTop();
+      followPinned = true;
+    }
 
     if (REDUCED_MOTION || instant || skip || !cardHTML) {
       cardEl.innerHTML = cardHTML;
+      if (followPinned) scrollBottom();
       return;
     }
     // 豆包式：逐節追加（邊彈邊設計），每節文字逐字補回
