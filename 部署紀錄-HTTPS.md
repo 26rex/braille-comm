@@ -26,7 +26,7 @@ Let's Encrypt 的**裸 IP 憑證**（2026 年 1 月起正式簽發，只有 6 �
 以 GitHub `main` 為唯一來源，從本機 repo 推上去（`maas_key.txt`、`.venv`、systemd 單元不動）：
 
 ```bash
-cd ~/Documents/學校/huawei-ict
+cd ~/Documents/學校/澳門風味AI食譜助手/07_華為ICT專案/huawei-ict
 git pull --ff-only
 rsync -azc --exclude '.git' --exclude '.venv' --exclude 'maas_key.txt' \
   --exclude '__pycache__' --exclude '*.pyc' -e "ssh -i ~/.ssh/hermes_ecs" \
