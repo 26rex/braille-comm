@@ -116,9 +116,13 @@ def load_dishes(limit=None, only_code=None):
         data = json.load(f)
     dishes = data.get("dishes") or []
     if only_code:
-        dishes = [d for d in dishes if d.get("code") == only_code]
-        if not dishes:
-            sys.exit(f"错误：找不到菜式 {only_code}")
+        # 支持逗号分隔多道菜：--code MC-0082,MC-0130,MC-0131
+        codes = [c.strip() for c in only_code.split(",") if c.strip()]
+        by_code = {d.get("code"): d for d in dishes}
+        missing = [c for c in codes if c not in by_code]
+        if missing:
+            sys.exit(f"错误：找不到菜式 {', '.join(missing)}")
+        dishes = [by_code[c] for c in codes]
     if limit:
         dishes = dishes[:limit]
     return dishes
@@ -207,7 +211,8 @@ def main():
     ap.add_argument("--size", default="1024x1024",
                     help="尺寸，宽高需被16整除且在 512~2048 内，默认 1024x1024")
     ap.add_argument("--limit", type=int, help="只处理前 N 道菜（试跑用）")
-    ap.add_argument("--code", help="只处理指定菜式编号，如 MC-0131")
+    ap.add_argument("--code",
+                    help="只处理指定菜式，可逗号分隔多道，如 --code MC-0082,MC-0131")
     ap.add_argument("--seed", type=int, default=None, help="随机种子（默认每次随机）")
     ap.add_argument("--start",
                     help="从指定位置开始，如 --start MC-0055:step3 或 --start 55:step3"
