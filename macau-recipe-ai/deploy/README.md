@@ -24,4 +24,4 @@ sudo bash deploy/setup_ecs.sh
 - **不设 MaaS 环境变量**：`MaaS_API_KEY` / `MaaS_MODEL` / `MaaS_API_URL` 优先级高于
   `maas_key.txt`，ECS 上保持未设置，代码才会读取华为云 MaaS 配置。
 - **低内存**：单 worker，另配 2G swap，避免 AI 长请求时被 OOM killer 杀掉。
-- **前端资源版本** `?v=20261130e` 与 `app.py` 的 `build` 一致，勿单独改前端。
+- **前端资源版本** `?v=20261130f` 与 `app.py` 的 `build` 一致，勿单独改前端。
