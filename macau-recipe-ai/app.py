@@ -31,7 +31,7 @@ from technique_qa import is_technique_question, build_technique_answer
 
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
-BUILD = "20261130g"  # 静态资源缓存版本号（改图片/脚本时同步升级）
+BUILD = "20261130h"  # 静态资源缓存版本号（改图片/脚本时同步升级）
 
 app = Flask(__name__, static_folder=str(STATIC_DIR), static_url_path="/static")
 
@@ -59,6 +59,19 @@ def force_traditional(response):
         except Exception:
             pass  # 转唔到就原样返回，绝不影响服务
     return response
+
+
+@app.after_request
+def cache_headers(response):
+    """HTML 入口禁止缓存：确保分享链接用户永远拿到最新版脚本引用。
+
+    脚本/样式靠 index.html 里的 ?v=BUILD 版本号破缓存；
+    图片类静态文件自身带版本参数，可放心长缓存。
+    """
+    if response.mimetype == "text/html":
+        response.headers["Cache-Control"] = "no-cache, must-revalidate"
+    return response
+
 
 # OpenAI 兼容接口默认值：项目已切换華為雲 MaaS（国内站「西南-貴陽一」）。
 # maas_key.txt 三行（Key／模型／接口地址）可随时覆盖，改完即时生效、无需重启。
