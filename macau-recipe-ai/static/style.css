@@ -823,6 +823,15 @@ body {
   transform: translateY(10px);
 }
 
+/* 步驟示意圖：夾喺對應步驟下方，縮窄留白 */
+.step-list .step-img {
+  display: block;
+  width: min(78%, 340px);
+  margin: 4px 0 12px 4px;
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.10);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .recipe-card .rp { transition: none; }
   .recipe-card .rp-hidden { opacity: 1; transform: none; }

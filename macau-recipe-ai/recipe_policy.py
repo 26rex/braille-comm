@@ -554,7 +554,8 @@ _UNIT_MAP = {
     "茶匙": "茶匙", "小匙": "茶匙", "tsp": "茶匙",
 }
 _SKIP_KEYS = {"emoji", "code", "id", "type", "mode", "source", "endpoint",
-              "model", "engine", "build", "query"}
+              "model", "engine", "build", "query", "step_images", "image",
+              "image_url", "url"}
 
 
 def normalize_text(text):

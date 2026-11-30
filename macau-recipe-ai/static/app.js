@@ -224,7 +224,15 @@ function buildRecipeHTML(data) {
       <td><span>${escapeHtml(ing.name)}</span><span class="ing-note">${escapeHtml(ing.note || '')}</span></td>
       <td class="ing-amount">${ing.amount} ${escapeHtml(ing.unit || '克')}</td>
     </tr>`).join('');
-  const steps = (data.steps || []).map(s => `<li>${escapeHtml(s)}</li>`).join('');
+  // 步驟圖：後端按已生成檔案回傳地址，冇圖嘅步驟就純文字
+  const stepImgs = Array.isArray(data.step_images) ? data.step_images : [];
+  const stepsWithImgs = (data.steps || []).map((s, i) =>
+    `<li>${escapeHtml(s)}</li>` +
+    (stepImgs[i]
+      ? `<img class="step-img" src="${escapeHtml(stepImgs[i])}" alt="步驟${i + 1}示意圖" loading="lazy">`
+      : '')
+  ).join('');
+  const steps = stepsWithImgs;
   const tips = (data.tips || []).map(t => `<li>${escapeHtml(t)}</li>`).join('');
 
   // 所需廚具：依烹飪步驟推斷，置於食材清單旁供事先準備

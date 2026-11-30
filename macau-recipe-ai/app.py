@@ -31,6 +31,7 @@ from technique_qa import is_technique_question, build_technique_answer
 
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
+BUILD = "20261130g"  # 静态资源缓存版本号（改图片/脚本时同步升级）
 
 app = Flask(__name__, static_folder=str(STATIC_DIR), static_url_path="/static")
 
@@ -521,6 +522,17 @@ def safety_tip(recipe):
     return "；".join(parts)
 
 
+def step_image_urls(code):
+    """返回该菜式已生成的步骤图地址（1~3 张，缺档则不返回该张）。
+    图片由 generate_images.py 生成到 static/dish_steps/。"""
+    urls = []
+    for i in (1, 2, 3):
+        p = STATIC_DIR / "dish_steps" / f"{code}-step{i}.jpg"
+        if p.exists():
+            urls.append(f"/static/dish_steps/{code}-step{i}.jpg?v={BUILD}")
+    return urls
+
+
 @app.route("/")
 def index():
     return send_from_directory(str(STATIC_DIR), "index.html")
@@ -531,7 +543,7 @@ def api_status():
     load_key_from_file()
     standard_count = sum(1 for r in RECIPES if r.get("source") == "standard")
     payload = {
-            "build": "20261130f",
+            "build": BUILD,
             "maas_configured": bool(MaaS_KEY),
             "model": MaaS_MODEL,
             "endpoint": MaaS_URL,
@@ -638,7 +650,7 @@ def api_catalog():
             {"code": r["code"], "name": r["name"],
              "category": r.get("category", ""),
              "emoji": r.get("emoji", "🍽️"), "source": r.get("source", "standard"),
-             "image": f"/api/dish-image/{r['code']}?v=20261130f",
+             "image": f"/api/dish-image/{r['code']}?v={BUILD}",
              "time": r.get("time", ""),
              "difficulty": r.get("difficulty", ""),
              "first_stroke": r["first_stroke"],
@@ -669,7 +681,7 @@ def api_popular():
             "code": r["code"], "name": r["name"],
             "category": r.get("category", ""),
             "emoji": r.get("emoji", "🍽️"),
-            "image": f"/api/dish-image/{r['code']}?v=20261130f",
+            "image": f"/api/dish-image/{r['code']}?v={BUILD}",
             "base_servings": r.get("base_servings", 4),
             "serving_unit": r.get("serving_unit", "人份"),
         })
@@ -945,6 +957,7 @@ def chat():
             "tradition": recipe.get("tradition", ""),
             "safety": recipe.get("safety", {}),
         },
+        "step_images": step_image_urls(recipe.get("code", "")),
     }
 
     load_key_from_file()

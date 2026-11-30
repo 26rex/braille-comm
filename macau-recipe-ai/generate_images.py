@@ -2,12 +2,13 @@
 """华为云 MaaS 图片批量生成脚本
 ================================
 读取 recipes_export.json，对每道菜调用华为云 ModelArts Studio（MaaS）
-图像生成 API，用以下 4 个提示词各生成一张图：
+图像生成 API，用以下 4 个提示词各生成一张图，并直接写入系统静态目录
+（生成即整合，Flask 自动重载 / 发布后即刻生效）：
 
-  - create_img_prompt    -> generated-images/<code>.jpg          （成品图）
-  - step1_img_prompt     -> generated-images/<code>-step1.jpg    （步骤1图）
-  - step2_img_prompt     -> generated-images/<code>-step2.jpg    （步骤2图）
-  - step3_img_prompt     -> generated-images/<code>-step3.jpg    （步骤3图）
+  - create_img_prompt    -> static/dish_photos/<code>.jpg        （成品图）
+  - step1_img_prompt     -> static/dish_steps/<code>-step1.jpg   （步骤1图）
+  - step2_img_prompt     -> static/dish_steps/<code>-step2.jpg   （步骤2图）
+  - step3_img_prompt     -> static/dish_steps/<code>-step3.jpg   （步骤3图）
 
 用法：
   # 推荐：API Key 用环境变量传，避免写进代码/仓库
@@ -19,6 +20,9 @@
   python generate_images.py --limit 1       # 先生成 1 道试效果（省额度）
   python generate_images.py --code MC-0131  # 只生成指定菜式
   python generate_images.py --size 512x512  # 直接输出 512×512（默认 1024x1024）
+  python generate_images.py --start MC-0055:step3  # 从第 55 道菜的第 3 张步骤图开始补跑
+  python generate_images.py --start 55:step3       # 同上，用序号指定第 55 道菜
+  python generate_images.py --start 55:step3 --dry-run  # 只列出将生成嘅档，唔调用 API
 
 特性：
   - 断点续跑：已存在的目标文件自动跳过（--force 可强制重生成）
@@ -40,24 +44,65 @@ import requests
 
 BASE_DIR = Path(__file__).resolve().parent
 EXPORT_JSON = BASE_DIR / "recipes_export.json"
-OUT_DIR = BASE_DIR / "generated-images"
+DISH_DIR = BASE_DIR / "static" / "dish_photos"   # 成品图（app 直接引用）
+STEP_DIR = BASE_DIR / "static" / "dish_steps"    # 步骤图（app 直接引用）
+FAIL_DIR = BASE_DIR / "generated-images"         # 仅放失败清单
 
 API_URL = "https://api.modelarts-maas.com/v1/images/generations"
 DEFAULT_MODEL = "qwen-image"
 PROMPT_FIELDS = (
-    ("create_img_prompt", "{code}.jpg"),
-    ("step1_img_prompt", "{code}-step1.jpg"),
-    ("step2_img_prompt", "{code}-step2.jpg"),
-    ("step3_img_prompt", "{code}-step3.jpg"),
+    ("create_img_prompt", DISH_DIR, "{code}.jpg"),
+    ("step1_img_prompt", STEP_DIR, "{code}-step1.jpg"),
+    ("step2_img_prompt", STEP_DIR, "{code}-step2.jpg"),
+    ("step3_img_prompt", STEP_DIR, "{code}-step3.jpg"),
 )
+FIELD_ORDER = tuple(f for f, _, _t in PROMPT_FIELDS)
+FIELD_ALIASES = {
+    "create": "create_img_prompt",
+    "main": "create_img_prompt",
+    "step1": "step1_img_prompt",
+    "step2": "step2_img_prompt",
+    "step3": "step3_img_prompt",
+}
+
+
+def resolve_start(dishes, value):
+    """解析 --start，返回 (起始菜式下标, 起始字段)。"""
+    if not value:
+        return 0, None
+    code, sep, field = value.partition(":")
+    code = code.strip()
+    if not code:
+        return 0, None
+    if code.isdigit():                      # 用 1-based 序号，如 55
+        idx = int(code) - 1
+        if idx < 0 or idx >= len(dishes):
+            sys.exit(f"错误：--start 序号 {code} 超出范围（1~{len(dishes)}）")
+    else:                                   # 用菜式编号，如 MC-0055
+        idx = next((i for i, d in enumerate(dishes)
+                    if d.get("code") == code), None)
+        if idx is None:
+            sys.exit(f"错误：找不到菜式 {code}")
+    field = field.strip()
+    if field:
+        field = FIELD_ALIASES.get(field, field)
+        if field not in FIELD_ORDER:
+            sys.exit(f"错误：未知字段 {field}，可选：{', '.join(FIELD_ORDER)}")
+    return idx, field
 
 
 def get_api_key(cli_key):
     key = cli_key or os.environ.get("MAAS_API_KEY", "").strip()
     if not key:
+        key_file = BASE_DIR / "maas_key.txt"
+        if key_file.exists():
+            lines = key_file.read_text(encoding="utf-8", errors="replace").splitlines()
+            if lines:
+                key = lines[0].strip()
+    if not key:
         sys.exit(
             "错误：未提供 API Key。请设置环境变量 MAAS_API_KEY，"
-            "或用 --api-key 参数传入（不要把 Key 提交进 git 仓库）。"
+            "或把 Key 写入 maas_key.txt 第一行（不要把 Key 提交进 git 仓库）。"
         )
     return key
 
@@ -160,32 +205,67 @@ def main():
     ap.add_argument("--limit", type=int, help="只处理前 N 道菜（试跑用）")
     ap.add_argument("--code", help="只处理指定菜式编号，如 MC-0131")
     ap.add_argument("--seed", type=int, default=None, help="随机种子（默认每次随机）")
+    ap.add_argument("--start",
+                    help="从指定位置开始，如 --start MC-0055:step3 或 --start 55:step3"
+                         "（菜式编号/序号 + 可选字段）")
     ap.add_argument("--sleep", type=float, default=2.0, help="每张图间隔秒数，默认 2")
     ap.add_argument("--force", action="store_true", help="覆盖已存在的文件")
+    ap.add_argument("--dry-run", action="store_true",
+                    help="只列出将要生成的档，不调用 API、不需要 API Key")
     args = ap.parse_args()
 
-    api_key = get_api_key(args.api_key)
+    print("generate_images.py 启动", flush=True)
     dishes = load_dishes(limit=args.limit, only_code=args.code)
-    OUT_DIR.mkdir(exist_ok=True)
+    start_idx, start_field = resolve_start(dishes, args.start)
+    if start_idx:
+        dishes = dishes[start_idx:]
+    DISH_DIR.mkdir(parents=True, exist_ok=True)
+    STEP_DIR.mkdir(parents=True, exist_ok=True)
+    FAIL_DIR.mkdir(exist_ok=True)
 
     total = len(dishes) * len(PROMPT_FIELDS)
     done, failed, skipped = 0, [], 0
     print(f"共 {len(dishes)} 道菜 × {len(PROMPT_FIELDS)} 张 = {total} 张待处理"
-          f"（size={args.size}, model={args.model}）")
+          f"（size={args.size}, model={args.model}）", flush=True)
+    if args.start:
+        print(f"起点：{dishes[0].get('code', '?')} / {start_field or '第一张'}",
+              flush=True)
+
+    if args.dry_run:
+        todo = []
+        for di, dish in enumerate(dishes, 1):
+            code = dish.get("code") or f"dish{di}"
+            for field, out_dir, tpl in PROMPT_FIELDS:
+                if di == 1 and start_field and \
+                        FIELD_ORDER.index(field) < FIELD_ORDER.index(start_field):
+                    continue
+                if not (dish.get(field) or "").strip():
+                    continue
+                if (out_dir / tpl.format(code=code)).exists() and not args.force:
+                    continue
+                todo.append(str(out_dir.relative_to(BASE_DIR) / tpl.format(code=code)))
+        print(f"[dry-run] 实际会生成 {len(todo)} 张（唔调用 API）", flush=True)
+        print(f"[dry-run] 头 10 个：{', '.join(todo[:10]) or '（无）'}", flush=True)
+        return
+
+    api_key = get_api_key(args.api_key)
 
     t0 = time.time()
     for di, dish in enumerate(dishes, 1):
         code = dish.get("code") or f"dish{di}"
         name = dish.get("name") or ""
-        print(f"[{di}/{len(dishes)}] {code} {name}")
+        print(f"[{di}/{len(dishes)}] {code} {name}", flush=True)
 
-        for field, tpl in PROMPT_FIELDS:
+        for field, out_dir, tpl in PROMPT_FIELDS:
+            if di == 1 and start_field and \
+                    FIELD_ORDER.index(field) < FIELD_ORDER.index(start_field):
+                continue  # 起始菜式中，跳过起点之前的字段
             prompt = (dish.get(field) or "").strip()
             if not prompt:
-                print(f"    跳过：缺少 {field}")
+                print(f"    跳过：缺少 {field}", flush=True)
                 failed.append({"code": code, "field": field, "error": "missing prompt"})
                 continue
-            out_path = OUT_DIR / tpl.format(code=code)
+            out_path = out_dir / tpl.format(code=code)
             if out_path.exists() and not args.force:
                 skipped += 1
                 continue
@@ -194,17 +274,18 @@ def main():
                 img = request_image(api_key, args.model, prompt, args.size, args.seed)
                 out_path.write_bytes(img)
                 done += 1
-                print(f"    OK {out_path.name}  ({out_path.stat().st_size // 1024} KB)")
+                print(f"    OK {out_path.name}  ({out_path.stat().st_size // 1024} KB)",
+                      flush=True)
             except Exception as e:
-                print(f"    FAIL {field}: {e}")
+                print(f"    FAIL {field}: {e}", flush=True)
                 failed.append({"code": code, "field": field, "error": str(e)})
             time.sleep(args.sleep)
 
     dt = time.time() - t0
     print(f"\n完成：成功 {done}，跳过（已存在）{skipped}，失败 {len(failed)}"
-          f"，用时 {dt/60:.1f} 分钟")
+          f"，用时 {dt/60:.1f} 分钟", flush=True)
     if failed:
-        fail_path = OUT_DIR / "_failed.json"
+        fail_path = FAIL_DIR / "_failed.json"
         with io.open(fail_path, "w", encoding="utf-8") as f:
             json.dump(failed, f, ensure_ascii=False, indent=2)
         print(f"失败清单已写入 {fail_path}，修正后可用 --force 补跑对应菜式")
