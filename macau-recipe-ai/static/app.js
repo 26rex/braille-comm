@@ -4,6 +4,8 @@ const messagesEl = $('messages');
 const inputEl = $('userInput');
 const sendBtn = $('sendBtn');
 let busy = false;
+// 上下文承接：記住最近一次成功返回嘅食譜請求，等「少鹽少糖」呢類短句可以接住上一道菜
+let lastRecipeContext = null;
 let catalogState = { q: '', category: '', page: 1, size: 24, sort: 'stroke', total: 0 };
 let strokeChipsReady = false;
 let categoriesReady = false;
@@ -574,13 +576,21 @@ async function sendMessage(text, displayText) {
     const res = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: text }),
+      body: JSON.stringify({ message: text, context: lastRecipeContext }),
     });
     const data = await res.json();
     typing.remove();
     if (!res.ok) {
       addAiMessage(`<p>${escapeHtml(data.error || '發生異常，請重試。')}</p>`);
       return;
+    }
+    // 收到食譜就記住這次請求，之後用戶淨係講「少鹽少糖」都可以承接上下文
+    if (data.type === 'recipe') {
+      lastRecipeContext = {
+        last_message: text,
+        code: (data.recipe && data.recipe.code) || '',
+        name: (data.recipe && data.recipe.name) || '',
+      };
     }
     if (data.type === 'guide') {
       addAiMessageStream(data.reply || '', null, buildSpokenText(data));

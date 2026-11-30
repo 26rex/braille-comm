@@ -22,7 +22,9 @@ from recipes import (
 from catalog_index import extract_code, parse_stroke_query
 from ai_recipe_search import run_ai_search, ai_post, clean_dish_name
 from ingredient_recommend import build_ingredient_recommend_payload
-from recipe_policy import apply_recipe_policy
+from recipe_policy import (
+    apply_recipe_policy, is_context_followup, detect_allergens, allergen_matches,
+)
 from i18n import to_simplified, convert_obj
 from ingredient_qa import is_ingredient_question, extract_topic, build_dish_answer
 from technique_qa import is_technique_question, build_technique_answer
@@ -134,6 +136,7 @@ RECOMMEND_WORDS = (
     "想吃一点", "想吃一些", "想吃简单", "想吃甜", "想吃啲", "想试", "想试下",
     "想食一啲", "想食啲", "想食简单", "想食甜", "食一啲", "食啲",
     "想要一份", "想要一些", "想要一啲",
+    "有邊幾道", "有边几道", "邊幾道", "几道菜", "適合", "适合", "邊道", "哪道",
 )
 
 
@@ -148,9 +151,27 @@ def is_recommend_request(text):
     return any(w in t for w in RECOMMEND_WORDS)
 
 
-def pick_recommend_items(n=4, text=""):
+def pick_recommend_items(n=4, text="", exclude_allergens=None):
     """从真实传统菜里挑 n 道，按用户讲的简单／甜味等偏好过滤，再分散类别。"""
     pool = [r for r in RECIPES if r.get("source") == "standard" and r.get("code")]
+    if exclude_allergens:
+        # 用户讲明过敏／忌口时，除了看 safety.allergens 标示，还要查食材表本身：
+        # 例如「瓦煲咖啡」只用 safety 标示咖啡因，但食材含淡奶（蒸发奶），
+        # 单看标示会把它误推给乳制品过敏者。
+        safe = []
+        for r in pool:
+            declared = (r.get("safety") or {}).get("allergens") or []
+            if any(allergen_matches(a, exclude_allergens) for a in declared):
+                continue
+            names = [
+                str(i.get("name") or "")
+                for i in (r.get("ingredients") or []) if isinstance(i, dict)
+            ]
+            if any(allergen_matches(name, exclude_allergens) for name in names):
+                continue
+            safe.append(r)
+        if safe:
+            pool = safe
     t = text or ""
     if any(w in t for w in ("简单", "容易", "新手", "快手")):
         easy = [r for r in pool if r.get("difficulty") == "简单"]
@@ -195,9 +216,9 @@ def pick_recommend_items(n=4, text=""):
     return items
 
 
-def build_recommend_payload(text, n=4, lead=None):
+def build_recommend_payload(text, n=4, lead=None, exclude_allergens=None):
     """推荐应答：清晰开场 + 可点击的真实菜卡片。"""
-    items = pick_recommend_items(n, text)
+    items = pick_recommend_items(n, text, exclude_allergens=exclude_allergens)
     if lead is None:
         lead = (
             f"已从 {len(RECIPES)} 道澳门传统菜中，为您选出 {len(items)} 道风味各异的菜式。\n"
@@ -510,7 +531,7 @@ def api_status():
     load_key_from_file()
     standard_count = sum(1 for r in RECIPES if r.get("source") == "standard")
     payload = {
-            "build": "20261129u",
+            "build": "20261130d",
             "maas_configured": bool(MaaS_KEY),
             "model": MaaS_MODEL,
             "endpoint": MaaS_URL,
@@ -617,7 +638,7 @@ def api_catalog():
             {"code": r["code"], "name": r["name"],
              "category": r.get("category", ""),
              "emoji": r.get("emoji", "🍽️"), "source": r.get("source", "standard"),
-             "image": f"/api/dish-image/{r['code']}?v=20261129u",
+             "image": f"/api/dish-image/{r['code']}?v=20261130d",
              "time": r.get("time", ""),
              "difficulty": r.get("difficulty", ""),
              "first_stroke": r["first_stroke"],
@@ -648,7 +669,7 @@ def api_popular():
             "code": r["code"], "name": r["name"],
             "category": r.get("category", ""),
             "emoji": r.get("emoji", "🍽️"),
-            "image": f"/api/dish-image/{r['code']}?v=20261129u",
+            "image": f"/api/dish-image/{r['code']}?v=20261130d",
             "base_servings": r.get("base_servings", 4),
             "serving_unit": r.get("serving_unit", "人份"),
         })
@@ -757,6 +778,53 @@ def chat():
             }
         )
 
+    # 意图判定第一步：先判断这句话本身系咪点菜（目录内菜名／目录外真实菜名）。
+    # 只有确认唔系菜式，先至会考虑「承接上文」——避免把真正的点菜误当中途插入的调整语。
+    recipe_id, servings, preference = parse_user_request(user_text)
+    if code_recipe:
+        recipe_id = code_recipe["id"]
+    dish_guess = clean_dish_name(user_text) if not recipe_id else None
+    if dish_guess and any(w in dish_guess for w in (
+        "等于", "几多", "幾多", "多少", "为什么", "點解", "点解",
+        "几点", "幾點", "邊度", "哪里", "邊個", "边个", "你是谁",
+    )):
+        dish_guess = None
+
+    # 上下文承接：用户只讲「少盐少糖／少甜啲／乳制品过敏／花生过敏」等调整或忌口语、
+    # 没点名菜式时，必须接住上一道菜的上下文，而不是生成一道虚构菜式。
+    if not recipe_id and not dish_guess and is_context_followup(user_text):
+        ctx = data.get("context")
+        last_message = ""
+        if isinstance(ctx, dict):
+            candidate = str(ctx.get("last_message") or "").strip()[:200]
+            if candidate and to_simplified(candidate) != user_text:
+                last_message = candidate
+        if last_message:
+            user_text = to_simplified(f"{last_message}，{user_text}")[:500]
+            # 合并上文之后必须重新认菜：否则 recipe_id 仍是合并前的空值，
+            # 「瓦煲咖啡 → 乳制品过敏」会被误判成一道叫「飲瓦煲咖啡」的新菜。
+            recipe_id, servings, preference = parse_user_request(user_text)
+            if code_recipe:
+                recipe_id = code_recipe["id"]
+            dish_guess = None
+        else:
+            allergens = detect_allergens(user_text)
+            if allergens:
+                lead = (
+                    "尚未确定要调整哪一道菜式。你提到"
+                    f"{('、'.join(allergens))}相关过敏或不耐，先从下列未标示该类过敏原的菜式开始；"
+                    "点选取得食谱后再说一次，即可针对该菜给出提示。"
+                )
+            else:
+                lead = (
+                    "尚未确定要调整哪一道菜式。请先点选一道菜取得食谱，"
+                    "再说「少盐少糖」或「乳制品过敏」；例如「我想做葡式蛋挞，少盐少糖」。"
+                    "您也可以先从下列菜式开始："
+                )
+            return jsonify(build_recommend_payload(
+                user_text, n=3, lead=lead, exclude_allergens=allergens or None,
+            ))
+
     # 「免治肉碎里面的猪肉是什么」是食材提问，不是要一份配方卡。
     if is_ingredient_question(user_text):
         qa_id, _, _ = parse_user_request(user_text)
@@ -784,9 +852,23 @@ def chat():
             "reply": build_technique_answer(user_text, RECIPES),
         })
 
-    recipe_id, servings, preference = parse_user_request(user_text)
-    if code_recipe:
-        recipe_id = code_recipe["id"]
+    # 过敏／忌口 + 推荐意图：先避开相关过敏原再推荐，
+    # 唔好当成「我有花生」食材清单，反而推荐晒含花生嘅菜。
+    if not recipe_id and not code_recipe and is_recommend_request(user_text):
+        allergens = detect_allergens(user_text)
+        constraint = any(k in user_text for k in (
+            "过敏", "過敏", "不耐", "忌口", "禁忌", "唔食", "不吃",
+            "避免", "避開", "避开", "不能吃", "禁食",
+        ))
+        if allergens and constraint:
+            lead = (
+                f"已从 {len(RECIPES)} 道澳门传统菜中，避开你提到的"
+                f"{('、'.join(allergens))}相关食材，选出下列菜式。\n"
+                "仍请核对现成调味料与加工制品的成分标签；严重过敏者请避免误食。"
+            )
+            return jsonify(build_recommend_payload(
+                user_text, exclude_allergens=allergens, lead=lead,
+            ))
 
     # 食材驅動推薦（最優先）：用戶講「我有雞肉／肌肉，有咩推薦食譜」，
     # 只可以由真係用到嗰樣食材嘅菜度揀，唔好再隨機抽 4 道無關菜式。
@@ -798,15 +880,6 @@ def chat():
     # 推薦意圖：清楚列出「推薦咗乜」+ 可點擊卡片
     if not recipe_id and is_recommend_request(user_text):
         return jsonify(build_recommend_payload(user_text))
-
-    # 點名咗具體食物（就算唔喺目錄入面，例如甜甜圈）一律當「想做菜」：
-    # 唔好判做 off_topic 拒答，亦唔好用 food_qa 短短答一句就算，要即刻畀兩份做法。
-    dish_guess = clean_dish_name(user_text) if not recipe_id else None
-    if dish_guess and any(w in dish_guess for w in (
-        "等于", "几多", "幾多", "多少", "为什么", "點解", "点解",
-        "几点", "幾點", "邊度", "哪里", "邊個", "边个", "你是谁",
-    )):
-        dish_guess = None
 
     # 话题守门：无关问题温柔拒绝 + 推荐菜式；食物提问交 AI 简短回答
     if not recipe_id:

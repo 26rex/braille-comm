@@ -8,23 +8,42 @@
   4. 依烹饪步骤推断「所需厨具」
   5. 统一字形（由 i18n 输出层转港澳繁体）
 
-设计原则：不修改 219 道数据档；目录内菜／目录外菜／AI 生成／无 Key 兜底
+设计原则：不修改 218 道数据档；目录内菜／目录外菜／AI 生成／无 Key 兜底
 一律在输出层生效，避免逐档改动造成编号与笔画排序失准。
 """
 import re
 
 # ---------------------------------------------------------------- 1. 特殊人群
 DIET_RULES = (
-    (("高血壓", "高血压", "血壓高", "血压高", "低鈉", "低钠", "少鹽", "少盐",
-      "減鹽", "减盐", "清淡", "腎病", "肾病", "腎臟", "肾脏", "洗腎", "洗肾"),
-     ("低鈉",)),
-    (("糖尿病", "高血糖", "血糖", "少糖", "減糖", "减糖", "無糖", "无糖",
-      "低糖", "控糖", "戒糖", "少甜", "減甜", "减甜", "無甜", "无甜",
-      "低甜", "不太甜", "唔太甜", "少甜的", "少甜版"), ("低糖",)),
+    # 高血压／限钠：涵盖繁简、粤语口语与「偏高／人士／患者」等完整描述。
+    (("高血壓", "高血压", "血壓高", "血压高", "血压偏高", "血壓偏高",
+      "高血压人士", "高血压患者", "高血壓人士", "高血壓患者",
+      "低鈉", "低钠", "低盐", "低鹽", "少鹽", "少盐", "小盐", "小鹽",
+      "減鹽", "减盐", "控盐", "控鹽", "限盐", "限鹽", "限钠", "限鈉",
+      "少放盐", "少放鹽", "别太咸", "別太鹹", "不要太咸", "不要太鹹",
+      "唔好咁咸", "唔好咁鹹", "少啲盐", "少啲鹽", "落少啲盐", "落少啲鹽",
+      "盐落少啲", "鹽落少啲", "少少盐", "少少鹽", "淡啲", "淡一点", "淡一點",
+      "清淡一点", "清淡一點",
+      "血压过高", "血壓過高", "肾功能不好", "腎功能不好", "肾不好", "腎不好",
+      "清淡", "腎病", "肾病", "腎臟", "肾脏", "洗腎", "洗肾"), ("低鈉",)),
+    # 糖尿病／限糖：同样收齐「小糖／血糖高／唔好咁甜」等讲法。
+    (("糖尿病", "糖尿病人士", "糖尿病患者", "高血糖", "血糖", "血糖高", "血糖偏高",
+      "少糖", "減糖", "减糖", "無糖", "无糖", "低糖", "控糖", "戒糖",
+      "少甜", "減甜", "减甜", "無甜", "无甜", "低甜", "小糖",
+      "不太甜", "唔太甜", "少甜的", "少甜版", "别太甜", "別太甜",
+      "别放糖", "別放糖", "少放糖", "不要太甜", "唔好咁甜",
+      "少啲糖", "落少啲糖", "糖落少啲", "少少糖", "唔落糖", "唔加糖",
+      "不加糖", "无添加糖", "無添加糖", "血糖过高", "血糖過高"), ("低糖",)),
+    # 三高：同时限钠与限糖。
+    (("三高", "高血脂", "血脂高", "高胆固醇", "高膽固醇", "胆固醇高", "膽固醇高",
+      "胆固醇过高", "膽固醇過高"), ("低鈉", "低糖")),
     (("銀髮族", "银发族", "銀髮", "银发", "樂齡", "乐龄", "長者", "长者",
       "長輩", "长辈", "老人", "老年"), ("低鈉", "低糖", "銀髮")),
-    (("痛風", "痛风", "尿酸"), ("低嘌呤",)),
+    (("痛風", "痛风", "尿酸", "尿酸高", "痛风人士"), ("低嘌呤",)),
     (("孕婦", "孕妇", "懷孕", "怀孕", "哺乳期"), ("孕產",)),
+    # 组合讲法：整句只有这些词时也必须视为调整语，绝不可当成菜名。
+    (("小盐小糖", "小鹽小糖", "低盐低糖", "低鹽低糖", "无盐无糖", "無鹽無糖",
+      "控盐控糖", "控鹽控糖", "少盐少糖", "少鹽少糖"), ("低鈉", "低糖")),
 )
 
 _LOW_SODIUM = ("食盐", "食鹽", "盐", "鹽", "生抽", "老抽", "酱油", "醬油",
@@ -66,6 +85,122 @@ def detect_diet(user_text):
                 if tag not in tags:
                     tags.append(tag)
     return tags
+
+
+# ---------------------------------------------------------------- 1a. 过敏／忌口识别
+_ALLERGEN_CUES = (
+    ("乳制品", ("乳制品", "乳製品", "奶类", "奶類", "牛奶", "淡奶", "奶油", "芝士",
+              "乳酪", "乳糖不耐", "乳糖", "奶")),
+    ("花生", ("花生",)),
+    ("坚果", ("坚果", "堅果", "果仁", "杏仁", "核桃", "腰果")),
+    ("甲壳类", ("甲壳", "甲殼", "虾", "蝦", "蟹", "虾蛄", "蝦蛄")),
+    ("贝类", ("贝类", "貝類", "蚬", "蜆", "蚝", "蠔", "扇贝", "扇貝")),
+    ("鱼类", ("鱼类", "魚類", "鱼", "魚")),
+    ("蛋", ("蛋类", "蛋類", "鸡蛋", "雞蛋", "蛋白", "蛋黄", "蛋黃", "蛋")),
+    ("小麦", ("小麦", "小麥", "麸质", "麩質", "面粉", "麵粉")),
+    ("大豆", ("大豆", "豆类", "豆類", "豆腐", "生抽", "酱油", "醬油")),
+    ("芝麻", ("芝麻",)),
+    ("猪肉", ("猪肉", "豬肉", "猪", "豬")),
+    ("牛肉", ("牛肉",)),
+    ("酒精", ("酒精", "酒")),
+    ("海鲜", ("海鲜", "海鮮")),
+)
+_ALLERGY_CONSTRAINT = (
+    "过敏", "過敏", "不耐", "忌口", "禁忌", "唔食", "不吃", "避免",
+    "避開", "避开", "不能吃", "禁食",
+)
+
+
+def allergen_matches(name, labels):
+    """食材／过敏原标示文字是否命中用户提到的任一过敏类别。"""
+    text = str(name or "")
+    for label in labels or ():
+        cues = dict(_ALLERGEN_CUES).get(label, ())
+        if label in text or any(cue in text for cue in cues):
+            return True
+    return False
+
+
+def detect_allergens(text):
+    """从用户原话识别过敏／忌口类别，返回去重后的标签。"""
+    source = str(text or "")
+    if not source:
+        return []
+    constraint = any(k in source for k in _ALLERGY_CONSTRAINT)
+    found = []
+    for label, cues in _ALLERGEN_CUES:
+        for cue in cues:
+            if cue not in source:
+                continue
+            # 单字（蛋／鱼／虾／猪等）只在明确的短忌口句中才采信，
+            # 避免「葡式蛋挞」这类菜名里的「蛋」被误当成过敏原。
+            if len(cue) == 1 and not (constraint and len(source) <= 16):
+                continue
+            if label not in found:
+                found.append(label)
+            break
+    return found
+
+
+# ---------------------------------------------------------------- 1b. 上下文承接
+# 用户只讲「少盐少糖」「少甜啲」「唔太甜」等调整语、没有点名菜式时，
+# 这类短句必须接住上一道菜的上下文，绝不能当成一道新菜交给 AI 生成。
+_FOLLOWUP_EXTRA_MODIFIERS = (
+    "少油", "减油", "減油", "无油", "無油", "少辣", "减辣", "減辣",
+    "不辣", "唔辣", "少炸", "少煎", "低脂", "低卡", "轻食", "輕食",
+    # 过敏／忌口：单独讲这些时同样要承接上一道菜，不能当成菜名
+    "过敏", "過敏", "不耐", "忌口", "禁忌", "素食", "清真",
+    "唔食", "不吃", "避免", "避開", "避开", "不能吃", "禁食",
+    "唔食得", "吃不得", "食唔到", "食唔得", "唔食到", "忌",
+    # 类别后缀要先剥掉：「甲壳类过敏」「蛋奶过敏」不能剩下「类／奶」被当成菜名
+    "甲壳类", "甲殼類", "甲壳類", "贝类", "貝類", "鱼类", "魚類",
+    "蛋奶", "奶类", "奶類", "乳制品", "乳製品",
+)
+_FOLLOWUP_FILLER = (
+    "我", "對", "对", "有", "帮我", "幫我", "给我", "給我", "畀我", "请", "請", "想食", "想吃",
+    "要", "想", "整", "做", "改下", "改一下", "改", "一下", "一啲",
+    "一些", "少少", "版本", "版", "啲", "嘅", "的", "啦", "啊", "呢",
+    "啰", "咯", "嘛", "呀", "这个", "這個", "嗰個", "呢個", "可唔可以",
+    "可以吗", "可以嗎", "可否", "谢谢", "謝謝", "唔该", "唔該", "同埋",
+    "同", "和", "以及", "并", "並", "再", "都", "又", "，", ",", "。",
+    ".", "！", "!", "？", "?", "～", "~", " ", "　",
+    # 健康人群描述里的身份／句式后缀，剥掉后才会露出真正的调整语
+    "人士", "患者", "病人", "人群", "体质", "體質", "者", "一点", "一點",
+    "饮食", "飲食", "食品", "可以吃吗", "可以吃嗎", "可以食吗", "可以食嗎",
+)
+
+
+def _build_followup_words():
+    words = []
+    for keywords, _ in DIET_RULES:
+        words.extend(keywords)
+    words.extend(_DIET_SUMMARY.keys())
+    words.extend(_FOLLOWUP_EXTRA_MODIFIERS)
+    for _, cues in _ALLERGEN_CUES:
+        words.extend(cues)
+    return sorted(set(words), key=len, reverse=True)
+
+
+_FOLLOWUP_MODIFIERS = _build_followup_words()
+_FOLLOWUP_FILLERS = sorted(set(_FOLLOWUP_FILLER), key=len, reverse=True)
+
+
+def is_context_followup(text):
+    """整句只有饮食调整语（少盐／少糖／少甜等）、没有点名菜式时返回 True。
+
+    典型误判：用户接着上一道蛋挞说「少盐少糖」，旧逻辑把它当成菜名，
+    生成一道虚构的「少盐少糖」菜式。这里先认出来，交给上层承接上下文。
+    """
+    source = str(text or "").strip()
+    if not source:
+        return False
+    if not any(word in source for word in _FOLLOWUP_MODIFIERS):
+        return False
+    rest = source
+    for word in _FOLLOWUP_MODIFIERS + _FOLLOWUP_FILLERS:
+        rest = rest.replace(word, "")
+    # 剩下的若只剩标点／空白，说明原话没有提供任何菜名线索
+    return not re.sub(r"[\s，,。.！!？?～~、；;：:]+", "", rest)
 
 
 def adjust_seasoning(recipe, diet):
@@ -452,6 +587,66 @@ def normalize_payload(obj, key=None):
     return obj
 
 
+# ---------------------------------------------------------------- 1c. 过敏原调整
+def apply_allergy_adjustment(payload, recipe, user_text):
+    """用户提到过敏／忌口时，基于当前这道菜给出明确提示，不生成假菜。"""
+    allergens = detect_allergens(user_text)
+    if not allergens:
+        return None
+    safety = recipe.get("safety") or {}
+    declared = _clean_allergens(safety.get("allergens"))
+
+    conflicts = []
+    for name in declared:
+        if allergen_matches(name, allergens) and name not in conflicts:
+            conflicts.append(name)
+    for ing in (recipe.get("ingredients") or []):
+        if not isinstance(ing, dict):
+            continue
+        name = str(ing.get("name") or "")
+        if not name or name in conflicts:
+            continue
+        if allergen_matches(name, allergens):
+            conflicts.append(name)
+
+    names = "、".join(allergens)
+    if conflicts:
+        listed = "、".join(conflicts[:6])
+        warning = (
+            f"过敏原提示：你提到{names}相关过敏或不耐，而这道菜的食材／过敏原标示包含"
+            f"{listed}。建议改用无{names}的替代品，或改选其他菜式；"
+            "现成调味料与加工制品的成分标签亦须逐一核对。"
+        )
+        for ing in (recipe.get("ingredients") or []):
+            if not isinstance(ing, dict):
+                continue
+            name = str(ing.get("name") or "")
+            if name not in conflicts:
+                continue
+            note = str(ing.get("note") or "").strip()
+            ing["note"] = (note + "；" if note else "") + f"⚠️ 含{names}，过敏者应更换或省略"
+    else:
+        warning = (
+            f"过敏原提示：你提到{names}相关过敏或不耐；这道菜已标示的食材中未发现该类过敏原，"
+            "仍请核对现成调味料与加工制品的成分标签。"
+        )
+
+    adjustment = {
+        "detected": allergens,
+        "conflicts": conflicts,
+        "summary": warning,
+        "note": "本提示仅依据已收录的食材与过敏原标示，不能替代医疗建议；严重过敏者请避免食用并咨询医生。",
+    }
+    payload["allergy_adjustment"] = adjustment
+    reply = str(payload.get("reply") or "").strip()
+    payload["reply"] = warning + ("\n\n" + reply if reply else "")
+    tips = list(payload.get("tips") or [])
+    if warning not in tips:
+        tips.append(warning)
+    payload["tips"] = tips
+    return adjustment
+
+
 # ---------------------------------------------------------------- 对外主入口
 def apply_recipe_policy(payload, user_text=""):
     """在繁体转换前套用输出规范。
@@ -480,5 +675,7 @@ def apply_recipe_policy(payload, user_text=""):
     payload["tools"] = infer_tools(payload)
     payload["tips"] = rebuild_tips(payload, recipe, diet)
     recipe["safety"] = slim_safety(recipe["safety"], diet)
+    # 过敏／忌口在安全提醒重建之后叠加，确保不会被通用精简规则洗掉
+    apply_allergy_adjustment(payload, recipe, user_text)
 
     return normalize_payload(payload)

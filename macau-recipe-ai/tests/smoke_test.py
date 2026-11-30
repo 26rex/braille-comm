@@ -69,7 +69,7 @@ def summarize(d):
     return (d.get("reply") or "")[:90]
 
 
-def run(cid, group, msg, expect, check, client, endpoint="/api/chat"):
+def run(cid, group, msg, expect, check, client, endpoint="/api/chat", extra=None):
     t0 = time.time()
     try:
         if endpoint == "/api/catalog":
@@ -77,7 +77,10 @@ def run(cid, group, msg, expect, check, client, endpoint="/api/chat"):
         elif endpoint == "/api/status":
             resp = client.get(endpoint)
         else:
-            resp = client.post(endpoint, json={"message": msg})
+            body = {"message": msg}
+            if extra:
+                body.update(extra)
+            resp = client.post(endpoint, json=body)
         status_code = resp.status_code
         d = resp.get_json(silent=True) or {}
     except Exception as e:  # pragma: no cover
@@ -242,6 +245,175 @@ run("T24", D_G, "我要杜拜軟曲奇",
     and "9至15" in _blob(d)
     and not any(w in _blob(d) for w in ("説明", "人羣", "室温", "黃姜粉",
                                         "面絲", "脱模", "915")), c)
+
+
+# ---------------------------------------------------------------- E 組：上下文承接
+E_G = "E 上下文承接（少鹽少糖等調整語）"
+
+run("T28", E_G, "少盐少糖",
+    "沒有上下文時不把調整語當成菜名生成假食譜，改為提示先選菜",
+    lambda d, s: s == 200 and d.get("type") == "recommend"
+    and "哪一道菜式" in str(d.get("reply") or ""), c)
+
+run("T29", E_G, "少盐少糖",
+    "承接上一道葡式蛋撻上下文，回傳該菜食譜並實際執行減 salt/sugar 調整",
+    lambda d, s: s == 200 and d.get("type") == "recipe"
+    and (d.get("recipe") or {}).get("code") == "MC-0131"
+    and bool((d.get("diet_adjustment") or {}).get("reductions")),
+    c, extra={"context": {"last_message": "我想做6个葡式蛋挞",
+                          "code": "MC-0131", "name": "葡式蛋撻"}})
+
+run("T30", E_G, "少甜啲",
+    "粵語短句「少甜啲」同樣承接上下文，而不是生成一道叫少甜的菜",
+    lambda d, s: s == 200 and d.get("type") == "recipe"
+    and (d.get("recipe") or {}).get("code") == "MC-0131"
+    and bool((d.get("diet_adjustment") or {}).get("reductions")),
+    c, extra={"context": {"last_message": "我想做6个葡式蛋挞",
+                          "code": "MC-0131", "name": "葡式蛋撻"}})
+
+run("T31", E_G, "少盐少糖葡式蛋挞",
+    "調整語後面有真實菜名時仍按點菜處理，不會被上下文邏輯吞掉",
+    lambda d, s: s == 200 and d.get("type") == "recipe"
+    and (d.get("recipe") or {}).get("code") == "MC-0131", c)
+
+run("T32", E_G, "乳制品过敏",
+    "沒有上下文時不把過敏語當成菜名生成假食譜，改為提示先選菜",
+    lambda d, s: s == 200 and d.get("type") == "recommend"
+    and "哪一道菜式" in str(d.get("reply") or ""), c)
+
+run("T33", E_G, "乳制品过敏",
+    "承接上一道葡式蛋撻上下文，明確列出乳製品衝突食材而非編造新菜",
+    lambda d, s: s == 200 and d.get("type") == "recipe"
+    and (d.get("recipe") or {}).get("code") == "MC-0131"
+    and bool((d.get("allergy_adjustment") or {}).get("detected"))
+    and bool((d.get("allergy_adjustment") or {}).get("conflicts"))
+    and "提示" in str(d.get("reply") or ""),
+    c, extra={"context": {"last_message": "我想做6个葡式蛋挞",
+                          "code": "MC-0131", "name": "葡式蛋撻"}})
+
+run("T34", E_G, "我對花生同甲殼類過敏，有邊幾道菜適合？",
+    "完整推薦提問仍走推薦流程，不被上下文承接邏輯誤攔",
+    lambda d, s: s == 200 and d.get("type") == "recommend", c)
+
+# F 組：健康／過敏描述語料——任何講法都不得被當成菜名
+F_G = "F 健康與過敏描述（不當菜名）"
+_CTX_EGG = {"context": {"last_message": "我想做6个葡式蛋挞",
+                         "code": "MC-0131", "name": "葡式蛋撻"}}
+
+run("T35", F_G, "小盐小糖",
+    "用户写作「小盐小糖」时仍识别为调整语，不生成虚构菜式",
+    lambda d, s: s == 200 and d.get("type") == "recommend"
+    and "哪一道菜式" in str(d.get("reply") or ""), c)
+
+run("T36", F_G, "小盐小糖",
+    "带上下文的「小盐小糖」接住葡挞并同时调降盐与糖",
+    lambda d, s: s == 200 and d.get("type") == "recipe"
+    and (d.get("recipe") or {}).get("code") == "MC-0131"
+    and set((d.get("diet_adjustment") or {}).get("detected") or []) == {"低鈉", "低糖"},
+    c, extra=_CTX_EGG)
+
+run("T37", F_G, "血压偏高",
+    "「血压偏高」是健康描述，不是一道菜",
+    lambda d, s: s == 200 and d.get("type") == "recommend", c)
+
+run("T38", F_G, "血糖高",
+    "带上下文的「血糖高」接住葡挞并执行低糖调整",
+    lambda d, s: s == 200 and d.get("type") == "recipe"
+    and (d.get("recipe") or {}).get("code") == "MC-0131"
+    and "低糖" in ((d.get("diet_adjustment") or {}).get("detected") or []),
+    c, extra=_CTX_EGG)
+
+run("T39", F_G, "甲壳类过敏",
+    "「甲壳类过敏」整句不得被当成菜名",
+    lambda d, s: s == 200 and d.get("type") == "recommend", c)
+
+run("T40", F_G, "蛋奶过敏",
+    "带上下文的「蛋奶过敏」接住葡挞并识别蛋与乳制品两类过敏原",
+    lambda d, s: s == 200 and d.get("type") == "recipe"
+    and (d.get("recipe") or {}).get("code") == "MC-0131"
+    and {"蛋", "乳製品"} <= set((d.get("allergy_adjustment") or {}).get("detected") or []),
+    c, extra=_CTX_EGG)
+
+run("T41", F_G, "唔好咁甜",
+    "粤语「唔好咁甜」是口味调整语，不是菜名",
+    lambda d, s: s == 200 and d.get("type") == "recommend", c)
+
+run("T42", F_G, "小盐小糖葡式蛋挞",
+    "调整语后面有真实菜名时仍按点菜处理，不被上下文逻辑吞掉",
+    lambda d, s: s == 200 and d.get("type") == "recipe"
+    and (d.get("recipe") or {}).get("code") == "MC-0131", c)
+
+# 全语料扫荡：任一句被生成为无编号菜式即判失败。
+t0 = time.time()
+_CONSTRAINT_PHRASES = (
+    # 少盐少糖
+    "少盐少糖", "少鹽少糖", "小盐小糖", "小鹽小糖", "低盐低糖", "低鹽低糖",
+    "少盐", "少糖", "减盐减糖", "控盐控糖", "无盐无糖", "少啲盐", "少啲糖",
+    "落少啲盐", "盐落少啲", "少少盐", "少少糖", "唔落糖", "唔加糖", "不加糖",
+    "淡啲", "淡一点", "低钠饮食", "低糖饮食", "无糖食品", "唔好咁咸", "唔好咁甜",
+    "不要太咸", "不要太甜", "别太咸", "别放糖", "少放盐", "清淡一点", "少甜啲",
+    # 高血压／糖尿病／三高
+    "高血压", "高血壓", "血压高", "血压偏高", "高血压人士", "高血压患者",
+    "血压过高", "肾功能不好", "肾不好", "糖尿病", "糖尿病人士", "糖尿病患者",
+    "血糖高", "血糖偏高", "血糖过高", "糖尿病可以吃吗", "三高", "高血脂",
+    "血脂高", "胆固醇高", "胆固醇过高", "尿酸高", "痛风",
+    # 过敏／忌口
+    "过敏", "過敏", "乳制品过敏", "牛奶过敏", "花生过敏", "虾过敏",
+    "甲壳类过敏", "蛋奶过敏", "乳糖不耐", "海鲜过敏", "坚果过敏",
+    "我对花生过敏", "唔食蛋", "不吃花生", "唔食得花生", "吃不得花生",
+    "食唔到蛋", "忌花生", "忌蛋", "忌口", "素食", "清真", "过敏体质",
+)
+_fake = []
+for _p in _CONSTRAINT_PHRASES:
+    _d = c.post("/api/chat", json={"message": _p}).get_json(silent=True) or {}
+    _r = _d.get("recipe") or {}
+    if _d.get("type") == "recipe" and not _r.get("code"):
+        _fake.append("%s→%s" % (_p, _r.get("name") or "?"))
+RESULTS.append({
+    "id": "T43", "group": F_G, "input": "%d 句健康／过敏描述语料" % len(_CONSTRAINT_PHRASES),
+    "expect": "整句只有健康／过敏／口味调整语时绝不生成无编号的虚构菜式",
+    "result": "PASS" if not _fake else "FAIL",
+    "actual": ("全部转为推荐卡或引导语，无虚构菜式" if not _fake
+               else "被误认成菜：" + "、".join(_fake)),
+    "http": "—", "seconds": round(time.time() - t0, 2), "reply": "",
+})
+print("[%s] T43 健康语料扫荡 -> %s" % (RESULTS[-1]["result"], RESULTS[-1]["actual"]))
+
+# G 組：菜色优先 + 上文承接 + 过敏过滤
+G_G = "G 菜色优先与过敏过滤"
+_CTX_COFFEE = {"context": {"last_message": "我想饮瓦煲咖啡，2杯",
+                            "code": "MC-0010", "name": "瓦煲咖啡"}}
+
+run("T44", G_G, "我想饮瓦煲咖啡，2杯 → 乳制品过敏",
+    "上一道是瓦煲咖啡时，过敏语接回该菜并标出食材中的淡奶",
+    lambda d, s: s == 200 and d.get("type") == "recipe"
+    and (d.get("recipe") or {}).get("code") == "MC-0010"
+    and "乳製品" in ((d.get("allergy_adjustment") or {}).get("detected") or [])
+    and any("奶" in str(n) for n in ((d.get("allergy_adjustment") or {}).get("conflicts") or [])),
+    c, extra={"message": "乳制品过敏", **_CTX_COFFEE})
+
+run("T45", G_G, "我想饮瓦煲咖啡，乳制品过敏",
+    "同一句同时点菜并讲过敏时，优先当点菜处理，不被调整语吞掉",
+    lambda d, s: s == 200 and d.get("type") == "recipe"
+    and (d.get("recipe") or {}).get("code") == "MC-0010"
+    and bool((d.get("allergy_adjustment") or {}).get("detected")), c)
+
+t0 = time.time()
+_leaks = []
+for _label, _banned in (("乳制品", ("MC-0010", "MC-0032")), ("花生", ("MC-0158",))):
+    for _ in range(40):
+        for _item in A.pick_recommend_items(6, "", exclude_allergens=[_label]):
+            if _item.get("code") in _banned:
+                _leaks.append("%s:%s" % (_label, _item["code"]))
+RESULTS.append({
+    "id": "T46", "group": G_G, "input": "乳制品／花生过敏各抽样推荐 40 次",
+    "expect": "推荐时连未在 safety.allergens 标示、但食材本身含该过敏原的菜也剔除",
+    "result": "PASS" if not _leaks else "FAIL",
+    "actual": ("食材级过滤生效，无漏网菜式" if not _leaks
+               else "漏网：" + "、".join(sorted(set(_leaks)))),
+    "http": "—", "seconds": round(time.time() - t0, 2), "reply": "",
+})
+print("[%s] T46 过敏推荐过滤 -> %s" % (RESULTS[-1]["result"], RESULTS[-1]["actual"]))
 
 
 # ---------------------------------------------------------------- B 組

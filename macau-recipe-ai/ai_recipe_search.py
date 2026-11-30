@@ -25,6 +25,10 @@ import re
 
 import requests
 
+# 最后一道防线：抽菜名之前先确认整句不是纯健康／口味调整语。
+# 与 app.py 的上下文承接共用同一份词库，避免两处规则漂移。
+from recipe_policy import is_context_followup
+
 # 云端发布沙箱经代理出站时，代理证书未必被 certifi 信任，会抛 SSLError。
 # 按「默认 CA → 系统 CA → 关闭验证」三级降级，尽量保住证书验证。
 _SYSTEM_CA = next(
@@ -151,6 +155,10 @@ def _is_filler_dish(name):
 def clean_dish_name(user_text):
     """从一句大白话里抽出菜名；明显不是「点菜」的句子返回 None。"""
     text = (user_text or "").strip()
+    # 硬 guard：过敏／高血压／糖尿病／小盐小糖等整句描述不是菜名。
+    # 即使上层上下文判断被绕过，也绝不让 AI 生成一道虚构的「小盐小糖」。
+    if is_context_followup(text):
+        return None
     # 只取第一个分句，丢掉「给老人吃」「少油」等偏好描述
     text = re.split(r"[，,。；;！!？?\n]", text)[0].strip()
     text = _QTY_RE.sub("", text)
