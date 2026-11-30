@@ -1,0 +1,36 @@
+MIT License
+
+Copyright (c) 2026 Macau Flavour Recipe AI Team
+(github.com/26rex/huawei-ict — @26rex, @cyrussun2010, @tii0709ry-beep)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+--------------------------------------------------------------------------
+中文附注（不构成英文条款的修改，仅为说明）
+
+1. 本项目的程序代码以上述 MIT 许可证开放；允许用于学习、比赛展示、
+   二次开发与商业使用，惟须保留版权声明与许可证全文。
+2. `recipes*.py` 内的 219 道菜谱为团队依据公开饮食文化资料整理、
+   换算与核对的编辑性汇编，克数与步骤为团队设定，不代表任何单一
+   来源的原文；仅供学习与参考，实际下厨请自行核对食材新鲜度、
+   过敏原与火候安全。
+3. `zhconv/` 目录为内嵌的开源简繁转换词表，依其原项目随附授权使用。
+4. 前端蓝白瓷砖（Azulejo）纹样为本项目以 CSS 自行绘制，未使用
+   第三方图片素材；图标均为系统 emoji 字符。
+5. 本仓库不含任何 API Key；`maas_key.txt`、`.env` 已由 `.gitignore` 排除。

@@ -1,0 +1,306 @@
+/* 澳門風味 · 功能引導懸浮元件樣式
+ * 沿用 style.css 的 :root 藍白瓷磚變數，可獨立引入，不修改既有樣式。
+ * 層級：z-index 20（高於聊天卡，低於目錄彈層 30，開啟目錄時不會遮擋面板）
+ * 定位：整體上移至輸入區之上，避免遮擋 .composer 的發送／語音按鈕。
+ * --------------------------------------------------------------------------- */
+
+.fg-root {
+  position: fixed;
+  right: max(16px, calc((100vw - 900px) / 2 + 16px));
+  bottom: 152px;             /* 抬高至輸入區之上，與 .composer 保留明顯間距 */
+  z-index: 20;
+  display: flex;
+  flex-direction: row;
+  align-items: flex-end;
+  gap: 10px;
+  pointer-events: none;          /* 容器不攔截點擊，僅子元素接收 */
+  font-family: inherit;
+}
+.fg-root > * { pointer-events: auto; }
+
+/* ---------------------------------------------------------------- 氣泡 */
+.fg-bubble {
+  position: relative;
+  width: 302px;
+  max-width: calc(100vw - 32px);
+  padding: 11px 13px 10px;
+  background: var(--paper);
+  border: 1.5px solid var(--blue-line);
+  border-top: 3px solid var(--blue);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  transform-origin: bottom right;
+  transition: opacity .28s ease, transform .28s ease, visibility .28s ease;
+}
+
+/* 小尾巴：桌面指向右側吉祥物 */
+.fg-bubble::before,
+.fg-bubble::after {
+  content: '';
+  position: absolute;
+  width: 0;
+  height: 0;
+  border-style: solid;
+}
+.fg-bubble::before {
+  right: -9px;
+  bottom: 20px;
+  border-width: 8px 0 8px 9px;
+  border-color: transparent transparent transparent var(--blue-line);
+}
+.fg-bubble::after {
+  right: -7px;
+  bottom: 21px;
+  border-width: 7px 0 7px 8px;
+  border-color: transparent transparent transparent var(--paper);
+}
+
+.fg-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.fg-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  color: var(--blue);
+}
+.fg-kicker-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--gold);
+}
+.fg-nav { display: flex; gap: 4px; }
+.fg-btn {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--blue-line);
+  border-radius: 6px;
+  background: var(--blue-pale);
+  color: var(--blue);
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+}
+.fg-btn:hover { background: var(--blue-soft); border-color: var(--blue); }
+.fg-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.fg-close { font-size: 10px; }
+
+.fg-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  transition: opacity .2s ease;
+}
+.fg-bubble.fg-switching .fg-body { opacity: .18; }
+
+.fg-icon {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--blue-line);
+  border-radius: 10px;
+  background: var(--blue-soft);
+  font-size: 19px;
+}
+.fg-main { flex: 1; min-width: 0; }
+.fg-item-title {
+  margin-bottom: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--blue-deep);
+}
+.fg-item-text {
+  margin: 0;
+  min-height: 5.2em;            /* 固定最小高度，切換文案時氣泡不跳動 */
+  font-size: 12.5px;
+  line-height: 1.75;
+  color: var(--ink);
+  word-break: break-word;
+}
+.fg-cursor {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: -.15em;
+  background: #3b6ea5;
+  animation: fg-blink .8s steps(1) infinite;
+}
+@keyframes fg-blink { 50% { opacity: 0; } }
+
+.fg-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--blue-line);
+}
+.fg-dots { display: flex; flex-wrap: wrap; gap: 5px; }
+.fg-dot {
+  width: 6px;
+  height: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--blue-line);
+  cursor: pointer;
+  transition: width .2s ease, background .2s ease, border-radius .2s ease;
+}
+.fg-dot.active { width: 16px; border-radius: 3px; background: var(--blue); }
+.fg-try {
+  padding: 6px 11px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--blue);
+  color: #fff;
+  font-size: 11px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.fg-try:hover { background: var(--blue-deep); }
+.fg-try[hidden] { display: none; }
+
+/* 讀屏專用：一次讀完整句，避免逐字朗讀干擾 */
+.fg-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------- 吉祥物 */
+.fg-mascot {
+  position: relative;
+  flex: none;
+  width: 58px;
+  height: 58px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 2.5px solid var(--blue);
+  border-radius: 50%;
+  background: var(--blue-soft);
+  box-shadow: 0 6px 18px rgba(13, 50, 96, .22);
+  cursor: pointer;
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+.fg-mascot:hover { transform: scale(1.08); box-shadow: 0 8px 22px rgba(13, 50, 96, .3); }
+.fg-mascot:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+
+/* 佔位圖形：藍白瓷磚圓盤；設定 mascot.src 時改為 <img> */
+.fg-mascot-art {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 27px;
+  line-height: 1;
+  background:
+    radial-gradient(circle at 50% 50%, #fff 0 38%, transparent 39%),
+    linear-gradient(45deg, transparent 46%, rgba(22, 70, 126, .15) 47% 53%, transparent 54%),
+    linear-gradient(-45deg, transparent 46%, rgba(22, 70, 126, .15) 47% 53%, transparent 54%),
+    var(--blue-soft);
+  animation: fg-float 3.2s ease-in-out infinite;
+}
+.fg-mascot-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+@keyframes fg-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+.fg-mascot-badge {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 18px;
+  height: 18px;
+  display: none;
+  place-items: center;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--gold);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* ---------------------------------------------------------------- 收起狀態 */
+.fg-root[data-state="collapsed"] .fg-bubble {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(10px) scale(.94);
+  pointer-events: none;
+}
+.fg-root[data-state="collapsed"] .fg-mascot-badge { display: grid; }
+
+/* ---------------------------------------------------------------- 響應式 */
+@media (max-width: 720px) {
+  /* 手機／平板：氣泡改在吉祥物上方，整體上移至輸入區之上
+   * bottom 由 feature-guide.js 依 .composer 實際高度動態覆寫（inline style），
+   * 此處僅作 JS 未即時執行时的保守兜底值，故取較大的 168px。 */
+  .fg-root {
+    flex-direction: column;
+    align-items: flex-end;
+    right: calc(12px + env(safe-area-inset-right, 0px));
+    bottom: calc(168px + env(safe-area-inset-bottom, 0px));
+    gap: 8px;
+  }
+  .fg-bubble { width: min(78vw, 292px); }
+  .fg-bubble::before {
+    right: 18px;
+    bottom: -9px;
+    border-width: 9px 8px 0 8px;
+    border-color: var(--blue-line) transparent transparent transparent;
+  }
+  .fg-bubble::after {
+    right: 19px;
+    bottom: -7px;
+    border-width: 8px 7px 0 7px;
+    border-color: var(--paper) transparent transparent transparent;
+  }
+  .fg-mascot { width: 48px; height: 48px; }
+  .fg-mascot-art { font-size: 23px; }
+}
+
+@media (max-width: 400px) {
+  .fg-bubble { width: min(84vw, 268px); padding: 10px 11px 9px; }
+  .fg-item-text { font-size: 12px; }
+  .fg-icon { width: 34px; height: 34px; font-size: 17px; }
+}
+
+/* 手機打橫／矮屏：貼近底邊並限制氣泡高度，避免超出可視範圍 */
+@media (max-height: 520px) and (orientation: landscape) {
+  .fg-root { bottom: 12px; }
+  .fg-bubble { max-height: 58vh; overflow-y: auto; }
+  .fg-mascot { width: 44px; height: 44px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fg-mascot-art, .fg-cursor { animation: none; }
+  .fg-bubble, .fg-body, .fg-dot { transition: none; }
+}

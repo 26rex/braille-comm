@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
-"""「我手上有某些食材」意图识别与菜谱配对。
+"""「我手上有某啲食材」意图识别与菜谱配对。
 
 用户经常不会直接讲菜名，而是说：
-    我有猪扒和面包 / 我手头有猪扒和面包 / 现在有猪扒还有面包
-    手上有鸡蛋和面粉 / 还有虾和云吞皮
-此时应识别为「食材清单」，再按手头食材去菜谱库找最合适的菜式，
+    我有猪扒同埋面包 / 我而家有豬扒同埋麵包 / 我现在有猪扒还有面包
+    手上有鸡蛋同面粉 / 仲有啲虾同云吞皮
+此时应识别为「食材清单」，再按手头食材去菜谱库找最啱的菜式，
 而不是把整句话当成菜名交给库外菜生成分支。
 """
 
@@ -67,9 +67,9 @@ INGREDIENT_ALIASES = {
     "葱": ("葱花", "葱", "蔥", "scallion"),
     "姜": ("姜丝", "姜", "薑", "ginger"),
     "蒜": ("蒜蓉", "蒜", "garlic"),
-    "橄榄油": ("橄榄油", "橄欖油", "olive oil"),
+    "橄榄油": ("橄榄油", "欖欖油", "olive oil"),
     "油": ("食用油", "菜油", "花生油", "油", "oil"),
-    "盐": ("食盐", "粗盐", "海盐", "盐", "鹽", "salt"),
+    "盐": ("食盐", "食盐", "粗盐", "盐", "鹽", "salt"),
     "椰菜": ("椰菜", "高丽菜", "卷心菜"),
     "咖啡": ("黑咖啡", "咖啡", "coffee"),
     "茶": ("丝袜奶茶", "奶茶", "茶汤", "茶叶", "茶", "tea"),
@@ -136,15 +136,8 @@ def _recipe_ingredient_text(recipe):
     return _norm(" ".join(parts))
 
 
-# 调味料／点缀：不能只凭「我有盐和油」就推荐整本菜谱
-_MINOR_INGREDIENTS = {"油", "盐", "糖", "蒜", "姜", "葱", "橄榄油", "黄油", "咖啡", "茶"}
-
-
 def match_recipes(available, top_n=3):
-    """按手上食材给菜谱打分，返回 [(recipe, matched_count), ...]。
-
-    至少要命中一项「主食材」才算配对；只有调味料（盐、油、糖…）时不作推荐。
-    """
+    """按手上食材给菜谱打分，返回 [(recipe, matched_count), ...]。"""
     if not available:
         return []
     scored = []
@@ -153,16 +146,15 @@ def match_recipes(available, top_n=3):
         matched = [ing for ing in available if any(
             _norm(alias) in haystack for alias in INGREDIENT_ALIASES[ing]
         )]
-        main_matched = [ing for ing in matched if ing not in _MINOR_INGREDIENTS]
-        if not main_matched:
+        if not matched:
             continue
         name = _norm(recipe.get("name", ""))
         # 命中菜名的食材额外加分；菜名越短越像「正主」（猪扒包 > 厚蛋猪扒包）
-        name_bonus = sum(1 for ing in main_matched if ing in name)
-        score = (len(main_matched) * 10 + len(matched) + name_bonus * 2
+        name_bonus = sum(1 for ing in matched if ing in name)
+        score = (len(matched) * 10 + name_bonus * 2
                  - len(name) * 0.1
                  + (1 if recipe.get("source") == "standard" else 0))
-        scored.append((score, len(main_matched), recipe))
+        scored.append((score, len(matched), recipe))
     scored.sort(key=lambda x: (-x[0], -x[1], x[2].get("name", "")))
     # 优先给命中所有食材的做法；不够再退而求其次
     best_coverage = max(item[1] for item in scored) if scored else 0
@@ -175,17 +167,17 @@ def build_inventory_reply(available, matches, servings=4, unit="人份"):
     items = "、".join(available)
     if not matches:
         return (
-            f"识别到你手上有：{items}。暂时没有找到完全合适的澳门菜式。"
-            "你可以直接说菜名（例如「猪扒包」），或者点顶部「菜谱目录」慢慢挑。"
+            f"识别到你手上有：{items}。暂时未揾到完全啱嘅澳门菜式～ "
+            "你可以直接讲菜名（例如「猪扒包」），或者点顶部「菜谱目录」慢慢拣 😊"
         )
     recipe, matched = matches[0]
     others = [r["name"] for r, _ in matches[1:]]
     reply = (
-        f"你手上有{items}，正好可以做「{recipe['name']}」！"
-        f"已按 {servings}{unit} 准备好克数与步骤。"
+        f"你手上有{items}，啱啱好整「{recipe['name']}」！"
+        f"我已按 {servings}{unit}准备好克数同步骤～"
     )
     if others:
-        reply += f" 另外也可以考虑：{'、'.join(others[:2])}。"
+        reply += f" 另外仲可以考虑：{'、'.join(others[:2])}。"
     return reply
 
 
@@ -193,15 +185,6 @@ def build_inventory_guide(available):
     """识别到食材但配不到菜时的引导卡。"""
     items = "、".join(available)
     return (
-        f"我识别到你手上有：{items}。可惜菜谱库里暂时没有用这些食材做的菜式。"
-        "你可以说具体菜名（例如「猪扒包」），或者点顶部「菜谱目录」按笔画挑选。"
-    )
-
-
-def build_missing_reply(missing):
-    """用户说「我没有某食材」时的回复，避免把否定句当成菜名。"""
-    items = "、".join(missing)
-    return (
-        f"你说没有{items}。那我不建议用这些食材去做菜。"
-        "可以说一下手头有什么，或者想做的菜名，我再帮你配克数与步骤。"
+        f"我识别到你手上有：{items}。可惜菜谱库入面暂时未揾到用呢啲食材做嘅菜式～ "
+        "你可以讲具体菜名（例如「猪扒包」），或者点顶部「菜谱目录」按笔画慢慢拣 😊"
     )

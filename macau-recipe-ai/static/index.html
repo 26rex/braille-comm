@@ -1,15 +1,16 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-HK">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#16467e">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <title>澳门风味 · AI 食谱助手</title>
-  <link rel="stylesheet" href="/static/style.css?v=20261128g">
+  <title>澳門風味 · AI 食譜助手</title>
+  <link rel="stylesheet" href="/static/style.css?v=20261130f">
+  <link rel="stylesheet" href="/static/feature-guide.css?v=20261130f">
 </head>
 <body>
-  <!-- 蓝白瓷砖背景由 CSS 绘制 -->
+  <!-- 藍白瓷磚背景由 CSS 繪製 -->
   <div class="tile-overlay"></div>
 
   <header class="topbar">
@@ -17,17 +18,16 @@
       <div class="brand">
         <div class="brand-tile">澳</div>
         <div class="brand-text">
-          <h1>澳门风味 <span>AI</span></h1>
-          <p id="engineTagline">AZULEJO KITCHEN · AI 大模型驱动</p>
+          <h1>澳門風味 <span>AI</span></h1>
+          <p id="engineTagline">AZULEJO KITCHEN · AI 大模型驅動</p>
         </div>
       </div>
       <div class="header-right">
-        <div class="catalog-count" id="catalogCount">菜谱库加载中…</div>
-        <button class="catalog-btn" id="catalogBtn">📖 菜谱目录</button>
-        <button class="catalog-btn key-btn" id="keyBtn">🔑 设置 Key</button>
+        <div class="catalog-count" id="catalogCount">菜譜庫加載中…</div>
+        <button class="catalog-btn" id="catalogBtn">📖 菜譜目錄</button>
         <div class="status" id="status">
           <span class="status-dot"></span>
-          <span id="statusText">连接检测中…</span>
+          <span id="statusText">連接檢測中…</span>
         </div>
       </div>
     </div>
@@ -38,96 +38,97 @@
       <div class="chat-head">
         <div class="chat-head-avatar">🧑‍🍳</div>
         <div>
-          <h2>澳门风味助手</h2>
-          <p>说一句你想做的菜和份量，精准食谱马上来</p>
+          <h2>澳門風味助手</h2>
+          <p>說明欲製作的菜式與份量，即可取得精準食譜</p>
         </div>
-        <span class="online-tag">在线</span>
+        <span class="online-tag">在線</span>
       </div>
 
       <div class="messages" id="messages">
-        <!-- 欢迎消息 -->
+        <!-- 歡迎消息 -->
         <div class="msg msg-ai">
           <div class="msg-avatar">🧑‍🍳</div>
           <div class="msg-content">
             <div class="bubble">
-              <p>Olá！我是澳门风味助手～ 😊 收录咗 <strong id="welcomeCount">15</strong> 道真实澳门传统菜，每道都有传统做法同安全提醒。</p>
-              <p>讲声想做什么菜、几多份量，我就把<strong>精准克数、步骤、温馨提示</strong>一齐端上来，每道都附<strong>传统做法同安全提醒</strong>。落厨前记得睇⚠️ 安全提示。</p>
+              <p>本助手為澳門風味食譜AI，收錄<strong id="welcomeCount">218</strong>道道澳門傳統菜，每道均附傳統做法與過敏原、特殊人群注意事項。</p>
               <div class="sample-chips">
-                <button class="sample-chip" data-text="我想做6个葡式蛋挞">我想做6个葡式蛋挞</button>
-                <button class="sample-chip" data-text="来2个猪扒包">来2个猪扒包</button>
-                <button class="sample-chip" data-text="4人份的免治肉碎，给老人吃">4人份免治肉碎</button>
-                <button class="sample-chip" data-text="MC-0001">用编号查 MC-0001</button>
-                <button class="sample-chip" data-text="做个麻婆豆腐，2人份">目录外：麻婆豆腐</button>
-              </div>
-              <div class="mini-catalog" id="miniCatalog">
-                <div class="mini-catalog-head">
-                  <span>📖 菜谱目录 · 按笔画排序</span>
-                  <button type="button" id="miniCatalogMore">查看全部 →</button>
-                </div>
-                <div class="mini-catalog-list" id="miniCatalogList">目录加载中…</div>
-                <div class="mini-catalog-hint" id="miniCatalogHint">真实澳门传统菜，按笔画排序；可输入编号查询，目录外菜交 AI 大模型检索</div>
+                <button class="sample-chip" data-text="我想做6個葡式蛋撻">我想做6個葡式蛋撻</button>
+                <button class="sample-chip" data-text="來2個豬扒包">來2個豬扒包</button>
+                <button class="sample-chip" data-text="我想吃一點簡單的">想吃簡單啲</button>
               </div>
             </div>
-            <div class="msg-time">刚刚</div>
+            <div class="msg-time">剛剛</div>
           </div>
         </div>
       </div>
 
       <div class="composer">
         <div class="composer-box">
-          <button class="icon-btn mic-btn" id="micBtn" aria-label="语音输入" title="按一下开始讲嘢，讲完再按一下发送">🎤</button>
-          <textarea id="userInput" rows="1" maxlength="500" placeholder="比如：我要做6个葡式蛋挞，少油一点…"></textarea>
-          <button class="icon-btn speak-btn" id="speakBtn" aria-label="语音播报开关" title="语音播报：关">🔊</button>
-          <button class="send-btn" id="sendBtn" aria-label="发送">
-            <span>发送</span>
+          <button class="icon-btn mic-btn" id="micBtn" aria-label="語音輸入" title="按一下開始講嘢，講完再按一下發送">🎤</button>
+          <textarea id="userInput" rows="1" maxlength="500" placeholder="比如：我要做6個葡式蛋撻，少油一點…"></textarea>
+          <button class="icon-btn speak-btn" id="speakBtn" aria-label="語音播報開關" title="語音播報：關">🔊</button>
+          <button class="send-btn" id="sendBtn" aria-label="發送">
+            <span>發送</span>
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
           </button>
         </div>
-        <p class="composer-hint">Enter 发送 · Shift+Enter 换行　|　🎤 按一下开始，讲完再按一下发送　|　🔊 开语音播报边听边煮　|　🔒 输入仅用于本次生成</p>
+        <p class="composer-hint">Enter 發送 · Shift+Enter 換行　|　🎤 按一下開始，講完再按一下發送　|　🔊 開語音播報邊聽邊煮　|　🔒 輸入僅用於本次生成</p>
       </div>
     </div>
   </main>
 
   <footer class="footer">
-    <span>澳门风味 · 传统美食食谱 AI</span>
+    <span>澳門風味 · 傳統美食食譜 AI</span>
     <span class="footer-dot">✦</span>
-    <span id="footerCount">标准配方保证准确 · AI 大模型带来温度</span>
+    <span id="footerCount">218 道傳統菜 · 傳統做法 + 安全提醒</span>
   </footer>
 
-  <!-- 菜谱库浏览弹层 -->
+  <!-- 菜譜庫瀏覽彈層 -->
   <div class="catalog-overlay" id="catalogOverlay" hidden>
     <div class="catalog-panel">
       <div class="catalog-head">
         <div>
-          <h3>📖 澳门风味菜谱目录</h3>
-          <p id="catalogSubtitle">共 15 道真实澳门传统菜 · 按逐字笔画排序 · 每道都有编号、传统做法与安全提醒</p>
+          <h3>📖 澳門風味菜譜目錄</h3>
+          <p id="catalogSubtitle">共 15 道真實澳門傳統菜 · 按逐字筆畫排序 · 每道都有編號、傳統做法與安全提醒</p>
         </div>
         <button class="catalog-close" id="catalogClose">✕</button>
       </div>
       <div class="catalog-search">
-        <input id="catalogSearch" type="text" placeholder="搜菜名 / 编号 MC-0037 / 笔画（如 12画）">
+        <input id="catalogSearch" type="text" placeholder="搜菜名 / 編號 MC-0037 / 筆畫（如 12畫）">
         <button id="catalogSearchBtn">搜索</button>
       </div>
       <div class="catalog-controls">
         <label for="catalogSort">排序</label>
         <select id="catalogSort">
-          <option value="stroke">按笔画（默认）</option>
-          <option value="code">按编号</option>
+          <option value="stroke">按筆畫（默認）</option>
+          <option value="code">按編號</option>
           <option value="name">按菜名</option>
         </select>
         <span class="control-sep">│</span>
-        <span class="control-label">首字笔画</span>
+        <span class="control-label">首字筆畫</span>
         <div class="stroke-chips" id="strokeChips"></div>
       </div>
-      <div class="catalog-grid" id="catalogGrid"></div>
-      <div class="catalog-pager">
-        <button id="catalogPrev">← 上一页</button>
-        <span id="catalogPageInfo">第 1 页</span>
-        <button id="catalogNext">下一页 →</button>
+      <div class="catalog-layout">
+        <aside class="catalog-sidebar" id="catalogSidebar">
+          <div class="sidebar-title">分類</div>
+          <div class="sidebar-list" id="catalogCategories">載入中…</div>
+        </aside>
+        <div class="catalog-main">
+          <div class="catalog-grid" id="catalogGrid"></div>
+          <div class="catalog-pager">
+            <button id="catalogPrev">← 上一頁</button>
+            <span id="catalogPageInfo">第 1 頁</span>
+            <button id="catalogNext">下一頁 →</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
 
-  <script src="/static/app.js?v=20261128g"></script>
+  <!-- 功能引導懸浮元件：設定 → 元件 → 主程式。
+       日後增刪改引導功能，只需編輯 feature-guide.config.js 的 items 陣列。 -->
+  <script src="/static/feature-guide.config.js?v=20261130f"></script>
+  <script src="/static/feature-guide.js?v=20261130f"></script>
+  <script src="/static/app.js?v=20261130f"></script>
 </body>
 </html>
