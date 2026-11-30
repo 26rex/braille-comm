@@ -50,6 +50,15 @@ systemctl enable macau-recipe.service >/dev/null
 
 echo ""
 echo "== 5/7 配置 Nginx 反向代理 =="
+# 兜底：Windows 打包的 zip 可能带 600 权限，Nginx(www-data) 读不到静态档会整站 403 无样式
+chmod 755 "$PROJECT_DIR"
+chmod -R a+rX "$PROJECT_DIR/static"
+chmod 600 "$PROJECT_DIR/maas_key.txt" 2>/dev/null || true
+if ! runuser -u www-data -- test -r "$PROJECT_DIR/static/style.css"; then
+  echo "[错误] www-data 仍无法读取 static/style.css，请检查目录权限"
+  exit 1
+fi
+echo "静态资源权限 OK（www-data 可读）"
 sed "s|__PROJECT_DIR__|$PROJECT_DIR|g" "$DEPLOY/nginx-macau.conf" > /etc/nginx/sites-available/macau-recipe
 ln -sf /etc/nginx/sites-available/macau-recipe /etc/nginx/sites-enabled/macau-recipe
 rm -f /etc/nginx/sites-enabled/default
@@ -79,6 +88,8 @@ systemctl --no-pager status macau-recipe.service | head -n 12 || true
 echo ""
 echo "---- 本机自检 ----"
 curl -s -o /dev/null -w "首页 HTTP %{http_code}\n" http://127.0.0.1/ || true
+printf "静态样式 HTTP "
+curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1/static/style.css || true
 printf "状态接口："
 curl -s --max-time 8 http://127.0.0.1/api/status | head -c 400 || true
 echo ""
