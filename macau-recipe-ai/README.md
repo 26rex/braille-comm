@@ -1,20 +1,20 @@
 # 澳门风味 · 传统美食食谱 AI
 
 > 讲一句「我想做 6 个葡式蛋挞」，就给你**精确到克**、有传统做法与安全提醒的食谱。
-> 219 道澳门传统菜 · 全繁体（港澳书面语）· 手机 / 平板 / 电脑皆可用。
+> 218 道澳门传统菜 · 全繁体（港澳书面语）· 手机 / 平板 / 电脑皆可用。
 
 | 项目 | 内容 |
 | --- | --- |
 | 线上演示 | <https://macau-recipe-ai.app.workbuddy.host/?sharecode=DP6YGFGVGZ> |
 | 源码仓库 | <https://github.com/26rex/huawei-ict>（代码在 `macau-recipe-ai/` 子目录） |
-| 当前版本 | `20261129a` · 219 道菜 · 编号 `MC-0001` ～ `MC-0219` |
+| 当前版本 | `20261130i` · 218 道菜 · 编号 `MC-0001` ～ `MC-0218` |
 | 后端 | Python 3 + Flask + gunicorn + requests |
 | 前端 | 原生 HTML / CSS / JavaScript，无框架、无需构建 |
-| 运行期 AI | DeepSeek 官方 API `deepseek-chat`（OpenAI 兼容接口） |
+| 运行期 AI | 华为云 MaaS `openpangu-2.1-pro`（文本润色 / 库外生成）· `qwen-image`（菜品图 / 步骤图生成） |
 | 界面语言 | 繁体中文（港澳书面语），兼容简体与粤语语音输入 |
 | 开源许可证 | MIT，见 [`LICENSE`](LICENSE) |
 
-> ⚠️ 仓库内 `比赛提交说明.md` 为**早期版本记录**（179 道菜 / 华为云 MaaS 为核心 AI），
+> ⚠️ 仓库内 `比赛提交说明.md` 为**早期版本记录**（179 道菜，部分表述已过时），
 > 最新事实一律以本 README 与《方案书》为准。
 
 ---
@@ -33,7 +33,7 @@
 
 | 能力 | 说明 |
 | --- | --- |
-| 219 道标准配方 | 六大类，人工核对克数、传统做法与四类安全提醒；份量 1～200 按数据表确定性换算，克数不交给模型自由生成 |
+| 218 道标准配方 | 六大类，人工核对克数、传统做法与四类安全提醒；份量 1～200 按数据表确定性换算，克数不交给模型自由生成 |
 | 点名即出食谱 | 支持菜名、港澳别名、唯一编号 `MC-0082`、`编号 1`、`1 号`、句中带份量 |
 | 库外食物「双做法」 | 任何食物（如「甜甜圈」）一律不拒答：① 澳门本地做法（优先，借目录内最接近的传统菜作骨架，如 MC-0048 鸡蛋仔）② 普通做法；附「查看完整传统食谱」按钮 |
 | 按现有食材推荐 | `ingredient_recommend.py` 先抽出食材，逐道核对**食材表**只挑真正用到的菜，卡片标明「✅ 用到：鸡腿肉」；含 🎤 语音错字纠正（「肌肉 → 鸡肉」）；零命中时老实说明、不随机乱推 |
@@ -58,13 +58,13 @@ Flask 服务端 app.py
    │    ├─ 食材推荐     → ingredient_recommend.py → 逐道核对食材表
    │    ├─ 库外菜       → ai_recipe_search.py → 检索最相似传统菜 + 双做法生成
    │    └─ 无关问题     → 温柔拒绝 + 真实菜式推荐卡
-   ├─ 有 Key：OpenAI 兼容接口（DeepSeek；可切换华为云 MaaS）
+   ├─ 有 Key：华为云 MaaS OpenAI 兼容接口（openpangu-2.1-pro）
    ├─ 无 Key：本地数据表推导（醒目标注为估算）
    └─ @app.after_request → i18n.convert_obj() 全量输出转港澳繁体
 ```
 
 - **确定性 + 生成式双轨**：库内克数与传统做法不经过模型；模型只负责库外菜生成、食物问答与文案，从根源避免「AI 编克数」。
-- **检索增强**：库外菜先从 219 道菜谱库检索最相似参考配方作上下文，参考菜名公开列在卡片上，过程可解释、可复现；不调用任何第三方搜索引擎。
+- **检索增强**：库外菜先从 218 道菜谱库检索最相似参考配方作上下文，参考菜名公开列在卡片上，过程可解释、可复现；不调用任何第三方搜索引擎。
 - **简繁转换零依赖**：`i18n.py` + 内嵌 `zhconv/` 词表，云端无需额外 pip 安装。
 - **前端零框架**：`static/` 三件套直接由 Flask 提供，无 npm、无构建步骤。
 
@@ -88,7 +88,7 @@ python app.py
 ```
 
 Windows 用户可直接双击 `start.bat`（首次自动安装依赖）。**无需 API Key 也能完整演示**：
-219 道库内菜、目录、份量换算、双做法、食材推荐、语音与响应式全部可用。
+218 道库内菜、目录、份量换算、双做法、食材推荐、语音与响应式全部可用。
 
 ## 六、配置 AI Key（真实 AI 模式）
 
@@ -96,20 +96,19 @@ Windows 用户可直接双击 `start.bat`（首次自动安装依赖）。**无�
 
 ```bash
 export MaaS_API_KEY="你的Key"
-export MaaS_MODEL="deepseek-chat"
-export MaaS_API_URL="https://api.deepseek.com/chat/completions"
+export MaaS_MODEL="openpangu-2.1-pro"
+export MaaS_API_URL="https://api.modelarts-maas.com/openai/v1/chat/completions"
 ```
 
 或新建 `maas_key.txt`（三行，已由 `.gitignore` 排除，**切勿提交**）：
 
 ```
 你的Key
-deepseek-chat
-https://api.deepseek.com/chat/completions
+openpangu-2.1-pro
+https://api.modelarts-maas.com/openai/v1/chat/completions
 ```
 
-**关于华为云 MaaS 的诚实说明**：本项目最初按华为云 MaaS OpenAI 兼容接口设计，接口地址、Bearer 鉴权、模型切换、RAG 与降级逻辑均已实现，`华为云MaaS接入指南.md` 与 `render.yaml` 完整保留。但团队账号所在地区（澳门）调用国际站 MaaS 时返回
-`ModelArts.8241: 国家/地区不支持此服务`（见方案书所附控制台截图），服务未能开通，故运行期改用 **DeepSeek 官方 API**。账号开放后只需把接口地址与模型名改回 MaaS、填入 Key 即可切回，**无需改动任何代码**。本仓库**不声称**已产生华为云 MaaS 的成功调用记录。
+**关于华为云 MaaS 的说明**：本项目核心 AI 基于华为云 MaaS 实现，采用 OpenAI 兼容接口（Bearer API Key 鉴权）。文本对话使用 `openpangu-2.1-pro` 负责步骤润色、温馨提示与目录外菜式生成；菜品图与步骤图使用 `qwen-image`（同为华为云 MaaS 模型）生成。接口地址、模型切换、RAG 与降级逻辑均已实现，`华为云MaaS接入指南.md` 与 `render.yaml` 完整保留。线上 `/api/status` 显示 `mode: maas`、`maas_configured: true`，可验证真实调用。无任何 Key 时系统自动降级为本地演示模式，标准配方与份量换算仍完整可用。
 
 ## 七、云端部署
 
@@ -119,7 +118,7 @@ gunicorn -c gunicorn_conf.py app:app   # 自动读 PORT；平台注入空值时�
 
 - `requirements.txt`：Flask / requests / gunicorn
 - `render.yaml`：Render Blueprint，连 GitHub 后 push 到 `main` 自动部署；`MaaS_API_KEY` 用 `sync: false`，须在后台 Environment 手填
-- 目前以 WorkBuddy「发布为应用」生成公网网址（见本文件顶部）。**线上按安全要求不携带 Key，运行于演示模式**；评委可在页面「🔑 设置 Key」临时贴入自己的 Key 体验真实 AI 生成，Key 不会写入仓库。
+- 线上以华为云 ECS 部署（HTTPS），已配置 MaaS Key 并运行于真实 AI 模式（`/api/status` 可验证 `mode: maas`）。Key 仅存服务器环境变量，不写入仓库、前端或源码包；页面「🔑 设置 Key」可供评委临时体验。
 
 ## 八、测试
 
@@ -140,7 +139,7 @@ macau-recipe-ai/
 ├── catalog_index.py           笔画表、逐字笔画排序、MC 编号与查询
 ├── i18n.py / zhconv/          简繁转换（输入归一 + 输出转港澳繁体）
 ├── recipes.py                 基础配方、合并逻辑、份量换算
-├── recipes_*.py               219 道菜谱数据，按六大类分档（保持简体以保编号/笔画/别名匹配）
+├── recipes_*.py               218 道菜谱数据，按六大类分档（保持简体以保编号/笔画/别名匹配）
 ├── recipe_enrich.py           传统做法与四类安全提醒
 ├── recipe_generator.py        本地推导兜底数据表
 ├── static/                    index.html / app.js / style.css（Azulejo 主题）
@@ -161,12 +160,12 @@ macau-recipe-ai/
 - **简繁转换**：`zhconv/` 为内嵌开源词表，依其原项目随附授权使用。
 - **界面素材**：Azulejo 蓝白瓷砖纹样由本项目以 CSS 自行绘制；图标均为系统 emoji；未使用第三方图片素材。
 - **浏览器能力**：语音输入 `SpeechRecognition`、语音播报 `speechSynthesis` 均为浏览器原生 API，无第三方 SDK。
-- **模型服务**：DeepSeek `deepseek-chat`（OpenAI 兼容 Chat Completions）；华为云 MaaS 接口规格见其官方控制台与接入指南。
+- **模型服务**：华为云 MaaS `openpangu-2.1-pro`（文本）与 `qwen-image`（图像生成），均通过 OpenAI 兼容接口调用；规格见官方控制台与接入指南。
 
 ## 十一、AI 工具使用声明（如实说明）
 
 1. **开发辅助**：使用华为云 CodeArts IDE（码道）及 WorkBuddy / CodeBuddy AI 助手辅助编写、重构代码，生成文档、测试用例与截图验证脚本；所有产出均经团队人工审阅并实际运行验证。
-2. **运行期 AI**：仅 DeepSeek `deepseek-chat` 用于「目录外菜式生成」与「食物相关问答」；**219 道库内标准配方的克数与传统做法为人工整理，不由模型生成**。
+2. **运行期 AI**：华为云 MaaS `openpangu-2.1-pro` 用于步骤润色、温馨提示、目录外菜式生成与食物问答，`qwen-image` 用于菜品图与步骤图生成；**218 道库内标准配方的克数与传统做法为人工整理，不由模型生成**。
 3. **不夸大**：无 Key 时系统明确标示「演示模式 · 标准配方」，AI 生成结果一律标注「估算／请按实际核对」；不把估算冒充人工核对配方，不编造传统渊源。
 4. **密钥合规**：API Key 仅存服务端，前端源码、接口响应、GitHub 仓库与源码压缩包均不含真实 Key（`tests/smoke_test.py` 有静态扫描用例）。
 
@@ -187,7 +186,7 @@ macau-recipe-ai/
 
 ## 十四、已知限制
 
-- 线上演示不带 Key，库外菜由本地数据表推导（已标注估算）；真实 AI 生成需临时配置 Key。
-- 华为云 MaaS 受账号地区限制未能开通，详见第六节。
+- 线上已配置华为云 MaaS Key 并运行真实 AI 模式；未配置 Key 的环境会自动降级为本地推导（已标注估算），功能仍完整可用。
+- 步骤图目前覆盖 62 道菜（186 张，每道 3 张），其余菜式持续补齐中。
 - 语音输入依赖浏览器对 Web Speech API 的支持（Chrome / Edge 体验最佳）。
 - 菜谱库为团队整理，不宣称涵盖所有澳门传统菜式；新派创作类已明确标注，不冒充传统。
