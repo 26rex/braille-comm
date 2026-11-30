@@ -16,17 +16,19 @@
   $env:MAAS_API_KEY="你的Key"     (PowerShell)
   export MAAS_API_KEY=你的Key     (Linux/macOS/Git Bash)
 
-  python generate_images.py                 # 全量 218 道 × 4 张
+  python generate_images.py                 # 全量 218 道 × 4 张（4 线程并发）
   python generate_images.py --limit 1       # 先生成 1 道试效果（省额度）
   python generate_images.py --code MC-0131  # 只生成指定菜式
   python generate_images.py --size 512x512  # 直接输出 512×512（默认 1024x1024）
+  python generate_images.py --workers 6     # 加大并发到 6 线程（更快，注意限流）
   python generate_images.py --start MC-0055:step3  # 从第 55 道菜的第 3 张步骤图开始补跑
   python generate_images.py --start 55:step3       # 同上，用序号指定第 55 道菜
   python generate_images.py --start 55:step3 --dry-run  # 只列出将生成嘅档，唔调用 API
 
 特性：
+  - 并发生成：默认 4 线程同时请求 API（--workers 可调），速度约为串行的 4 倍
   - 断点续跑：已存在的目标文件自动跳过（--force 可强制重生成）
-  - 限速保护：每张之间默认间隔 2 秒，429/5xx 自动退避重试（最多 5 次）
+  - 限速保护：429/5xx 自动退避重试（最多 5 次），并发下仍稳健
   - 失败记录：写入 generated-images/_failed.json，方便补跑
 """
 
@@ -37,7 +39,9 @@ import json
 import os
 import re
 import sys
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 import requests
@@ -208,7 +212,10 @@ def main():
     ap.add_argument("--start",
                     help="从指定位置开始，如 --start MC-0055:step3 或 --start 55:step3"
                          "（菜式编号/序号 + 可选字段）")
-    ap.add_argument("--sleep", type=float, default=2.0, help="每张图间隔秒数，默认 2")
+    ap.add_argument("--sleep", type=float, default=1.0,
+                    help="每张图完成后额外等待秒数（并发下每个线程各自等待），默认 1")
+    ap.add_argument("--workers", type=int, default=4,
+                    help="并发线程数，默认 4；遇 429 限流就调小，网络宽松可调大到 6~8")
     ap.add_argument("--force", action="store_true", help="覆盖已存在的文件")
     ap.add_argument("--dry-run", action="store_true",
                     help="只列出将要生成的档，不调用 API、不需要 API Key")
@@ -225,8 +232,8 @@ def main():
 
     total = len(dishes) * len(PROMPT_FIELDS)
     done, failed, skipped = 0, [], 0
-    print(f"共 {len(dishes)} 道菜 × {len(PROMPT_FIELDS)} 张 = {total} 张待处理"
-          f"（size={args.size}, model={args.model}）", flush=True)
+    print(f"共 {len(dishes)} 道菜 × {len(PROMPT_FIELDS)} 张（size={args.size}, "
+          f"model={args.model}, workers={args.workers}）", flush=True)
     if args.start:
         print(f"起点：{dishes[0].get('code', '?')} / {start_field or '第一张'}",
               flush=True)
@@ -250,36 +257,61 @@ def main():
 
     api_key = get_api_key(args.api_key)
 
-    t0 = time.time()
+    # 先收集全部任务（断点跳过逻辑不变），再交给线程池并发生成
+    tasks = []
     for di, dish in enumerate(dishes, 1):
         code = dish.get("code") or f"dish{di}"
         name = dish.get("name") or ""
-        print(f"[{di}/{len(dishes)}] {code} {name}", flush=True)
-
         for field, out_dir, tpl in PROMPT_FIELDS:
             if di == 1 and start_field and \
                     FIELD_ORDER.index(field) < FIELD_ORDER.index(start_field):
                 continue  # 起始菜式中，跳过起点之前的字段
             prompt = (dish.get(field) or "").strip()
             if not prompt:
-                print(f"    跳过：缺少 {field}", flush=True)
+                print(f"跳过 {code} {field}：缺少提示词", flush=True)
                 failed.append({"code": code, "field": field, "error": "missing prompt"})
                 continue
             out_path = out_dir / tpl.format(code=code)
             if out_path.exists() and not args.force:
                 skipped += 1
                 continue
+            tasks.append((di, len(dishes), code, name, field, prompt, out_path))
 
-            try:
-                img = request_image(api_key, args.model, prompt, args.size, args.seed)
-                out_path.write_bytes(img)
+    todo_count = len(tasks)
+    print(f"待生成 {todo_count} 张（已存在跳过 {skipped} 张），"
+          f"{args.workers} 线程并发执行", flush=True)
+
+    lock = threading.Lock()
+    progress = {"n": 0}
+    t0 = time.time()
+
+    def work(task):
+        di, di_total, code, name, field, prompt, out_path = task
+        err = None
+        try:
+            img = request_image(api_key, args.model, prompt, args.size, args.seed)
+            out_path.write_bytes(img)
+            ok = True
+            msg = f"OK {out_path.name}  ({out_path.stat().st_size // 1024} KB)"
+        except Exception as e:
+            ok, err = False, str(e)
+            msg = f"FAIL {code} {field}: {err}"
+        if args.sleep > 0:
+            time.sleep(args.sleep)  # 每线程各自限速，降低被限流概率
+        with lock:
+            progress["n"] += 1
+            n = progress["n"]
+            print(f"[{n}/{todo_count}] {code} {name} | {msg}", flush=True)
+        return ok, (code, field, err)
+
+    with ThreadPoolExecutor(max_workers=max(1, args.workers)) as pool:
+        futures = [pool.submit(work, t) for t in tasks]
+        for fut in as_completed(futures):
+            ok, info = fut.result()
+            if ok:
                 done += 1
-                print(f"    OK {out_path.name}  ({out_path.stat().st_size // 1024} KB)",
-                      flush=True)
-            except Exception as e:
-                print(f"    FAIL {field}: {e}", flush=True)
-                failed.append({"code": code, "field": field, "error": str(e)})
-            time.sleep(args.sleep)
+            else:
+                failed.append({"code": info[0], "field": info[1], "error": info[2]})
 
     dt = time.time() - t0
     print(f"\n完成：成功 {done}，跳过（已存在）{skipped}，失败 {len(failed)}"
