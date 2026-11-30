@@ -438,8 +438,8 @@ function typeText(el, text, onDone) {
     if (onDone) onDone();
     return null;
   }
-  // 速度自適應：短句慢一點有儀式感，長句加速避免久等（總時長約 1.2~2.4 秒）
-  const delay = Math.max(10, Math.min(32, Math.round(2200 / Math.max(text.length, 1))));
+  // 豆包式穩定節奏：每字約 14~34ms，整段從頭到尾都係逐字出，唔會前慢後彈
+  const delay = Math.max(14, Math.min(34, Math.round(2600 / Math.max(text.length, 1))));
   const cursor = document.createElement('span');
   cursor.className = 'type-cursor';
   let i = 0, timer = null, done = false;
@@ -463,7 +463,60 @@ function typeText(el, text, onDone) {
   return finish;
 }
 
-// AI 消息：先逐字打出回復文字，結束後食譜卡片逐個部分浮現；點擊氣泡可跳過
+// 卡片文字豆包式輸出：按 DOM 順序把全部文字節點逐字補回
+// （食材表、步驟、傳統淵源、貼士……全部都要慢慢出，唔可以成塊彈出嚟）
+function typeCardText(cardEl, onDone) {
+  const walker = document.createTreeWalker(cardEl, NodeFilter.SHOW_TEXT, {
+    acceptNode(n) {
+      return (n.nodeValue && n.nodeValue.trim())
+        ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+    },
+  });
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  if (!nodes.length) {
+    if (onDone) onDone();
+    return null;
+  }
+  const full = nodes.map(n => n.nodeValue);
+  const total = full.reduce((s, t) => s + t.length, 0);
+  nodes.forEach(n => { n.nodeValue = ''; });
+  if (REDUCED_MOTION) {
+    nodes.forEach((n, i) => { n.nodeValue = full[i]; });
+    if (onDone) onDone();
+    return null;
+  }
+  // 整卡維持穩定節奏：每字約 10~30ms，長食譜都係持續逐字出
+  const delay = Math.max(10, Math.min(30, Math.round(18000 / Math.max(total, 1))));
+  const cursor = document.createElement('span');
+  cursor.className = 'type-cursor';
+  let ni = 0, ci = 0, done = false, timer = null;
+  const finish = () => {
+    if (done) return;
+    done = true;
+    clearTimeout(timer);
+    nodes.forEach((n, i) => { n.nodeValue = full[i]; });
+    cursor.remove();
+    scrollBottom();
+    if (onDone) onDone();
+  };
+  const step = () => {
+    if (done) return;
+    const node = nodes[ni];
+    ci++;
+    node.nodeValue = full[ni].slice(0, ci);
+    if (node.nextSibling) node.parentNode.insertBefore(cursor, node.nextSibling);
+    else node.parentNode.appendChild(cursor);
+    scrollBottom();
+    if (ci >= full[ni].length) { ni++; ci = 0; }
+    if (ni < nodes.length) timer = setTimeout(step, delay);
+    else { cursor.remove(); done = true; if (onDone) onDone(); }
+  };
+  timer = setTimeout(step, delay);
+  return finish;
+}
+
+// AI 消息：先逐字打出回復文字，然後食譜卡片的全部文字也逐字補回；點擊氣泡可跳過
 function addAiMessageStream(replyText, cardHTML, spokenText) {
   const el = document.createElement('div');
   el.className = 'msg msg-ai';
@@ -497,7 +550,7 @@ function addAiMessageStream(replyText, cardHTML, spokenText) {
   const cardEl = el.querySelector('.recipe-card');
   let cardDone = false;
   let skip = false;
-  let partTimer = null;
+  let cardTextFinish = null;
 
   // 滾動錨定到卡片頂部（而不是跳到最底）
   const anchorCardTop = () => {
@@ -516,38 +569,26 @@ function addAiMessageStream(replyText, cardHTML, spokenText) {
     cardDone = true;
     cardEl.hidden = false;
     cardEl.innerHTML = cardHTML;
-    const parts = cardEl.querySelectorAll(':scope > .rp');
     anchorCardTop();
 
-    if (REDUCED_MOTION || instant || skip || !parts.length) {
-      parts.forEach(p => p.classList.remove('rp-hidden'));
+    if (REDUCED_MOTION || instant || skip || !cardHTML) {
       const last = cardEl.lastElementChild;
       if (last) last.scrollIntoView({ block: 'nearest', behavior: 'auto' });
       return;
     }
-    // 逐個部分浮現：標題 → 安全 → 食材 → 步驟 → 傳統 → 貼士 → 徽標
-    parts.forEach(p => p.classList.add('rp-hidden'));
-    let idx = 0;
-    const revealNext = () => {
-      if (idx >= parts.length) return;
-      const p = parts[idx++];
-      p.classList.remove('rp-hidden');
-      // 只滾動剛好露出這個部分所需的量，頂部保持錨定
-      p.scrollIntoView({ block: 'nearest', behavior: 'auto' });
-      if (idx < parts.length) partTimer = setTimeout(revealNext, 170);
-    };
-    partTimer = setTimeout(revealNext, 60);
+    // 豆包式：卡片結構即刻出現，全部文字（食材／步驟／傳統／貼士等）
+    // 按順序逐字補回，唔會一塊塊彈出嚟。
+    cardTextFinish = typeCardText(cardEl);
   };
 
   const finish = typeText(textEl, replyText || '', () => revealCard(false));
-  if (finish) {
+  if (finish || cardHTML) {
     el.addEventListener('click', function onClick() {
-      // 點擊跳過：文字立刻顯示 + 所有部分立刻浮現
+      // 點擊跳過：回覆文字與卡片文字全部立即補完
       skip = true;
-      if (partTimer) { clearTimeout(partTimer); partTimer = null; }
-      finish();
+      if (finish) finish();
       if (!cardDone) revealCard(true);
-      showAllParts();
+      if (cardTextFinish) cardTextFinish();
       el.removeEventListener('click', onClick);
     });
   } else {
