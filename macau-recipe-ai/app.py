@@ -531,7 +531,7 @@ def api_status():
     load_key_from_file()
     standard_count = sum(1 for r in RECIPES if r.get("source") == "standard")
     payload = {
-            "build": "20261130e",
+            "build": "20261130f",
             "maas_configured": bool(MaaS_KEY),
             "model": MaaS_MODEL,
             "endpoint": MaaS_URL,
@@ -638,7 +638,7 @@ def api_catalog():
             {"code": r["code"], "name": r["name"],
              "category": r.get("category", ""),
              "emoji": r.get("emoji", "🍽️"), "source": r.get("source", "standard"),
-             "image": f"/api/dish-image/{r['code']}?v=20261130e",
+             "image": f"/api/dish-image/{r['code']}?v=20261130f",
              "time": r.get("time", ""),
              "difficulty": r.get("difficulty", ""),
              "first_stroke": r["first_stroke"],
@@ -669,7 +669,7 @@ def api_popular():
             "code": r["code"], "name": r["name"],
             "category": r.get("category", ""),
             "emoji": r.get("emoji", "🍽️"),
-            "image": f"/api/dish-image/{r['code']}?v=20261130e",
+            "image": f"/api/dish-image/{r['code']}?v=20261130f",
             "base_servings": r.get("base_servings", 4),
             "serving_unit": r.get("serving_unit", "人份"),
         })

@@ -26,7 +26,23 @@ function scrollBottom() {
   messagesEl.style.scrollBehavior = 'auto';
   messagesEl.scrollTop = messagesEl.scrollHeight;
   messagesEl.style.scrollBehavior = prev;
+  followPinned = true; // 程式主動滾到底 = 重新錨定底部
 }
+
+// 跟隨底部：只有當用戶本身停喺底部附近先自動滾；
+// 用戶往上拉咗（睇返之前內容）就唔好再拉佢落嚟。
+let followPinned = true;
+function followBottom() {
+  if (!followPinned) return;
+  scrollBottom();
+}
+
+// 監聽用戶滾動：離底部超過 90px 視為「往上睇」，暫停自動跟隨
+function watchScrollPin() {
+  const gap = messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight;
+  followPinned = gap < 90;
+}
+messagesEl.addEventListener('scroll', watchScrollPin);
 
 function autoResize() {
   inputEl.style.height = 'auto';
@@ -455,7 +471,7 @@ function typeText(el, text, onDone) {
     i++;
     el.textContent = text.slice(0, i);
     el.appendChild(cursor);
-    scrollBottom();
+    followBottom();
     if (i < text.length) timer = setTimeout(step, delay);
     else { cursor.remove(); done = true; if (onDone) onDone(); }
   };
@@ -463,43 +479,67 @@ function typeText(el, text, onDone) {
   return finish;
 }
 
-// 卡片文字豆包式輸出：按 DOM 順序把全部文字節點逐字補回
-// （食材表、步驟、傳統淵源、貼士……全部都要慢慢出，唔可以成塊彈出嚟）
-function typeCardText(cardEl, onDone) {
-  const walker = document.createTreeWalker(cardEl, NodeFilter.SHOW_TEXT, {
-    acceptNode(n) {
-      return (n.nodeValue && n.nodeValue.trim())
-        ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
-    },
-  });
-  const nodes = [];
-  while (walker.nextNode()) nodes.push(walker.currentNode);
-  if (!nodes.length) {
+// 卡片豆包式輸出：逐節追加（邊彈邊設計），每節出現後先打該節標題、
+// 再逐字補回食材／步驟／貼士文字。唔會預先放好成副空骨架。
+// 返回「立即完成」函數（點擊跳過用）。
+function streamCard(cardEl, cardHTML, onDone) {
+  if (REDUCED_MOTION || !cardHTML) {
+    cardEl.innerHTML = cardHTML;
     if (onDone) onDone();
     return null;
   }
-  const full = nodes.map(n => n.nodeValue);
-  const total = full.reduce((s, t) => s + t.length, 0);
-  nodes.forEach(n => { n.nodeValue = ''; });
-  if (REDUCED_MOTION) {
-    nodes.forEach((n, i) => { n.nodeValue = full[i]; });
-    if (onDone) onDone();
-    return null;
-  }
-  // 整卡維持穩定節奏：每字約 10~30ms，長食譜都係持續逐字出
-  const delay = Math.max(10, Math.min(30, Math.round(18000 / Math.max(total, 1))));
+  const tpl = document.createElement('div');
+  tpl.innerHTML = cardHTML;
+  const sections = Array.from(tpl.children);
+  const totalText = (tpl.textContent || '').length;
+  const delay = Math.max(10, Math.min(30, Math.round(18000 / Math.max(totalText, 1))));
   const cursor = document.createElement('span');
   cursor.className = 'type-cursor';
-  let ni = 0, ci = 0, done = false, timer = null;
+
+  let si = 0, ni = 0, ci = 0, done = false, timer = null;
+  let nodes = null, full = null;
+
+  const collectTextNodes = (root) => {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode(n) {
+        return (n.nodeValue && n.nodeValue.trim())
+          ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+      },
+    });
+    const list = [];
+    while (walker.nextNode()) list.push(walker.currentNode);
+    return list;
+  };
+
   const finish = () => {
     if (done) return;
     done = true;
     clearTimeout(timer);
-    nodes.forEach((n, i) => { n.nodeValue = full[i]; });
-    cursor.remove();
+    if (cursor.parentNode) cursor.remove();
+    cardEl.innerHTML = cardHTML; // 直接補完全部內容
+    followPinned = true;
     scrollBottom();
     if (onDone) onDone();
   };
+
+  // 追加下一節；無文字嘅節（圖片／徽標）直接過，有文字嘅節清空後逐字打
+  const startNextSection = () => {
+    while (si < sections.length) {
+      const sec = sections[si++];
+      nodes = collectTextNodes(sec);
+      full = nodes.map(n => n.nodeValue);
+      cardEl.appendChild(sec);
+      if (nodes.length) {
+        ni = 0; ci = 0;
+        nodes.forEach(n => { n.nodeValue = ''; });
+        sec.scrollIntoView({ block: 'start', behavior: 'auto' });
+        return true;
+      }
+      // 空節即刻顯示（例如卡頭圖標），繼續下一節
+    }
+    return false;
+  };
+
   const step = () => {
     if (done) return;
     const node = nodes[ni];
@@ -507,11 +547,23 @@ function typeCardText(cardEl, onDone) {
     node.nodeValue = full[ni].slice(0, ci);
     if (node.nextSibling) node.parentNode.insertBefore(cursor, node.nextSibling);
     else node.parentNode.appendChild(cursor);
-    scrollBottom();
+    followBottom();
     if (ci >= full[ni].length) { ni++; ci = 0; }
-    if (ni < nodes.length) timer = setTimeout(step, delay);
-    else { cursor.remove(); done = true; if (onDone) onDone(); }
+    if (ni < nodes.length) { timer = setTimeout(step, delay); return; }
+    // 本節打完：游標收起，稍停一拍再追加下一節
+    if (cursor.parentNode) cursor.remove();
+    if (startNextSection()) { timer = setTimeout(step, 140); return; }
+    done = true;
+    followBottom();
+    if (onDone) onDone();
   };
+
+  if (!sections.length) {
+    cardEl.innerHTML = cardHTML;
+    if (onDone) onDone();
+    return null;
+  }
+  startNextSection();
   timer = setTimeout(step, delay);
   return finish;
 }
@@ -568,17 +620,15 @@ function addAiMessageStream(replyText, cardHTML, spokenText) {
     if (cardDone || !cardEl) return;
     cardDone = true;
     cardEl.hidden = false;
-    cardEl.innerHTML = cardHTML;
     anchorCardTop();
+    followPinned = true; // 錨定卡片頂部後重新跟隨，除非用戶再往上拉
 
     if (REDUCED_MOTION || instant || skip || !cardHTML) {
-      const last = cardEl.lastElementChild;
-      if (last) last.scrollIntoView({ block: 'nearest', behavior: 'auto' });
+      cardEl.innerHTML = cardHTML;
       return;
     }
-    // 豆包式：卡片結構即刻出現，全部文字（食材／步驟／傳統／貼士等）
-    // 按順序逐字補回，唔會一塊塊彈出嚟。
-    cardTextFinish = typeCardText(cardEl);
+    // 豆包式：逐節追加（邊彈邊設計），每節文字逐字補回
+    cardTextFinish = streamCard(cardEl, cardHTML);
   };
 
   const finish = typeText(textEl, replyText || '', () => revealCard(false));
