@@ -114,12 +114,17 @@ function browserMicSteps(): string {
 }
 
 export default function CallPage() {
-  /** live = WebSocket 逐字流式（優先）；失敗時自動降級 stream */
-  const [mode, setMode] = useState<CallMode>(() =>
-    isLiveStreamSupported() && isLiveStreamEnabled()
+  /**
+   * live = WebSocket 逐字流式（優先）；失敗時自動降級 stream。
+   * 關鍵：開發者工具模擬器的 WebSocket 逐字流式收不到麥克風（只會出「我。」），
+   * 而本機麥克風橋接（mic-bridge）只服務 stream 模式 —— 所以模擬器強制走 stream。
+   */
+  const [mode, setMode] = useState<CallMode>(() => {
+    if (isDevtoolsSimulator()) return isStreamingSupported() ? 'stream' : 'record'
+    return isLiveStreamSupported() && isLiveStreamEnabled()
       ? 'live'
       : isStreamingSupported() ? 'stream' : 'record'
-  )
+  })
   const [recording, setRecording] = useState(false)
   /** 啟動中：按下主鍵 → 錄音 onStart（逐字流式要先簽名＋連 WebSocket，可能數秒） */
   const [starting, setStarting] = useState(false)
@@ -267,6 +272,8 @@ export default function CallPage() {
     setHwDwell(getHwDwellMs())
     setMode((prev) => {
       if (prev === 'realtime') return prev
+      // 模擬器 WebSocket 逐字流式收不到聲，強制走 stream（本機橋接）, 唔好打回 live
+      if (isDevtoolsSimulator()) return se && streamingReady ? 'stream' : 'record'
       if (le && !liveFailedRef.current && isLiveStreamSupported()) return 'live'
       return se && streamingReady ? 'stream' : 'record'
     })
