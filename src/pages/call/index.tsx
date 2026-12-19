@@ -672,7 +672,12 @@ export default function CallPage() {
     const proceed = () => {
       // 按下瞬間就進「啟動中」，不要再等 onStart 才改 UI
       beginStarting()
-      if (isDevtoolsSimulator()) {
+      const sim = isDevtoolsSimulator()
+      // 熱重載會保留舊 state（mode 可能仍是 live），effect 非同步糾正不及時。
+      // 這裡在真正開始收音這刻強制用 stream，避開逐字流式 WebSocket 在模擬器收不到聲（只出「我。」）。
+      const effectiveMode = sim && mode === 'live' ? 'stream' : mode
+      if (sim && mode === 'live') setMode('stream')
+      if (sim) {
         addLog('ℹ️ 開發者工具模擬器：語音經本機麥克風橋接（需先執行 npm run mic-bridge）')
         Taro.showToast({ title: '模擬器用電腦麥克風：請先執行 npm run mic-bridge', icon: 'none', duration: 2500 })
       }
@@ -683,7 +688,7 @@ export default function CallPage() {
         addLog('語音溝通已建立')
       }
 
-      if (mode === 'realtime') {
+      if (effectiveMode === 'realtime') {
         setInterim('')
         startRealtimeRecognition()
         finishStarting()
@@ -734,8 +739,8 @@ export default function CallPage() {
 
       setInterim('')
 
-      // 逐字流式（WebSocket）：連不上就自動降級，課堂演示不會卡死
-      if (mode === 'live' && liveEnabled) {
+      // 逐字流式（WebSocket）：連不上就自動降級；模擬器已強制改用 stream，不會進這裡
+      if (effectiveMode === 'live' && liveEnabled) {
         const ok = startLiveAsr({
           onStart: () => {
             finishStarting()
@@ -774,7 +779,7 @@ export default function CallPage() {
         return
       }
 
-      if (mode === 'stream' && streamingEnabled && streamingReady) {
+      if (effectiveMode === 'stream' && streamingEnabled && streamingReady) {
         beginStream()
         return
       }
