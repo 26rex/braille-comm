@@ -21,6 +21,9 @@
 //   TENCENT_APP_ID                          選填；主帳號 APPID，帳號中心可查
 //   ASR_HTTP_TOKEN                          選填；與 asr / tts 共用同一個令牌
 //
+// 識別語言：POST body 帶 engine（16k_zh 普通話 / 16k_ca 粵語 / 16k_zh_dialect 多方言），
+//           白名單外的值退回 16k_zh；簽名 URL 的 engine_model_type 與之保持一致。
+//
 // 騰訊雲簽名規格（國內站文件 2026-11-03）：
 //   簽名原文 = "asr.cloud.tencent.com/asr/v2/<appid>?" +
 //              除 signature 外所有參數按「字典序」排成 key=value&...
@@ -33,6 +36,10 @@ const HTTP_TOKEN = process.env.ASR_HTTP_TOKEN || ''
 const ASR_HOST = 'asr.cloud.tencent.com'
 /** 簽名 URL 有效期（秒）；一次連線只用一次，5 分鐘足夠且外洩風險低 */
 const SIGN_TTL = 300
+
+// 識別語言白名單（與 asr 雲函數一致）
+const DEFAULT_ENGINE = '16k_zh'
+const ALLOWED_ENGINES = new Set(['16k_zh', '16k_ca', '16k_zh_dialect'])
 
 function isHttpEvent(event) {
   return !!(event && (event.httpMethod || event.requestContext || event.path))
@@ -69,6 +76,24 @@ function parseAppId(event) {
     }
   }
   return String(raw || process.env.TENCENT_APP_ID || '').trim()
+}
+
+/** 從 event 取出呼叫方指定的引擎（與 parseAppId 同樣要處理 HTTP body 是 JSON 字串） */
+function parseEngine(event) {
+  let raw = event.engine
+  if (isHttpEvent(event)) {
+    const body = event.body
+    if (typeof body === 'string' && body.trim().startsWith('{')) {
+      try {
+        const obj = JSON.parse(body)
+        raw = obj.engine || raw
+      } catch (e) { /* 忽略不合法 JSON */ }
+    } else if (body && typeof body === 'object') {
+      raw = body.engine || raw
+    }
+  }
+  const v = String(raw || '').trim()
+  return ALLOWED_ENGINES.has(v) ? v : DEFAULT_ENGINE
 }
 
 /** 產生不重複的 voice_id；每次建立連線都必須重新生成 */
@@ -161,18 +186,20 @@ exports.main = async (event = {}) => {
   }
 
   const voiceId = makeVoiceId()
+  const engine = parseEngine(event)
   try {
     const signed = buildSignedUrl({
       appId,
       secretId,
       secretKey,
       voiceId,
-      engine: typeof event.engine === 'string' ? event.engine : undefined
+      engine
     })
     const out = {
       ok: true,
       url: signed.url,
       voiceId,
+      engine,
       expiresAt: signed.expiresAt,
       /** 前端推流節奏：16k PCM 每 200ms 送 6400 bytes（1:1 實時率） */
       pcmBytesPerTick: 6400,
@@ -186,4 +213,4 @@ exports.main = async (event = {}) => {
 }
 
 // 讓本機單元測試可以驗證簽名演算法（官方文件範例對照）
-exports._test = { buildSignedUrl, ASR_HOST }
+exports._test = { buildSignedUrl, ASR_HOST, parseEngine }

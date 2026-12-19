@@ -17,6 +17,10 @@
 //   TENCENT_SECRET_ID / TENCENT_SECRET_KEY   必填（騰訊雲子帳號，僅授 ASR）
 //   ASR_HTTP_TOKEN                           選填；設定後 HTTP 請求須帶 x-asr-token
 //
+// 識別語言：HTTP 請求帶 header x-asr-engine，wx.cloud 帶 event.engine：
+//   16k_zh（普通話，預設）/ 16k_ca（粵語）/ 16k_zh_dialect（多方言）
+//   白名單外的 value 一律退回 16k_zh。
+//
 // 限制：一句話識別 ≤60 秒、≤3MB，格式 mp3/wav/pcm。
 // CloudBase HTTP 網關請求體：文字類型 100KB、其他類型 6MB，
 // 所以用 application/octet-stream 傳二進位，不要用 JSON 傳 base64 大檔。
@@ -26,6 +30,25 @@ const tencentcloud = require('tencentcloud-sdk-nodejs-asr')
 const AsrClient = tencentcloud.asr.v20190614.Client
 const MAX_BYTES = 3 * 1024 * 1024
 const HTTP_TOKEN = process.env.ASR_HTTP_TOKEN || ''
+
+// 識別語言 → 騰訊雲引擎（一句話識別與實時識別共用同一組引擎名）
+// 只接受白名單，避免前端傳入任意值導致 SDK 報錯或意外計費
+const DEFAULT_ENGINE = '16k_zh'
+const ALLOWED_ENGINES = new Set(['16k_zh', '16k_ca', '16k_zh_dialect'])
+
+/** HTTP 網關從 header x-asr-engine 讀；wx.cloud 通道從 event.engine 讀 */
+function parseEngine(event) {
+  let raw = ''
+  if (isHttpEvent(event)) {
+    const h = event.headers || {}
+    const key = Object.keys(h).find((k) => k.toLowerCase() === 'x-asr-engine')
+    raw = (key && h[key]) || (event.queryStringParameters || {}).engine || ''
+  } else {
+    raw = event.engine || ''
+  }
+  const v = String(raw || '').trim()
+  return ALLOWED_ENGINES.has(v) ? v : DEFAULT_ENGINE
+}
 
 function isHttpEvent(event) {
   return !!(event && (event.httpMethod || event.requestContext || event.path))
@@ -158,6 +181,8 @@ exports.main = async (event = {}) => {
   const tooBig = { ok: false, msg: '錄音超過 3MB，請縮短到 60 秒以內' }
   if (buffer.length > MAX_BYTES) return http ? httpReply(413, tooBig) : tooBig
 
+  const engine = parseEngine(event)
+
   const client = new AsrClient({
     credential: { secretId, secretKey },
     region: 'ap-shanghai',
@@ -175,7 +200,7 @@ exports.main = async (event = {}) => {
     const res = await client.SentenceRecognition({
       ProjectId: 0,
       SubServiceType: 1,        // 1 = 通用場景（16k）
-      EngSerViceType: '16k_zh',
+      EngSerViceType: engine,   // 16k_zh 普通話 / 16k_ca 粵語 / 16k_zh_dialect 多方言
       SourceType: 1,            // 1 = 音頻數據直傳
       VoiceFormat: isWav ? 'wav' : 'mp3',
       Data: buffer.toString('base64'),

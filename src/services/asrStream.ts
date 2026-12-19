@@ -23,6 +23,7 @@ import {
   getAsrHttpBase,
   getAsrHttpToken,
   getAsrChannel,
+  getAsrEngine,
   invalidateRecorderBinding,
   StreamingHandlers
 } from './asr'
@@ -388,7 +389,7 @@ export function startLiveAsr(h: LiveHandlers): boolean {
       const res: any = await Taro.request({
         url: `${getAsrHttpBase()}/asr-sign`,
         method: 'POST',
-        data: { appId: getAsrAppId() },
+        data: { appId: getAsrAppId(), engine: getAsrEngine() },
         header: httpHeaders({ 'Content-Type': 'application/json' }),
         timeout: SIGN_TIMEOUT_MS
       })

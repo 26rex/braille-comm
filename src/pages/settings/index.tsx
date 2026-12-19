@@ -16,9 +16,12 @@ import {
   getFlushSpeed,
   setFlushSpeed,
   getFlushPreset,
-  FLUSH_SPEED_LABEL
+  FLUSH_SPEED_LABEL,
+  ASR_LANGUAGES,
+  getAsrLanguage,
+  setAsrLanguage
 } from '../../services/asr'
-import type { FlushSpeed } from '../../services/asr'
+import type { FlushSpeed, AsrLanguage } from '../../services/asr'
 import {
   isLiveStreamEnabled,
   setLiveStreamEnabled,
@@ -67,6 +70,7 @@ export default function SettingsPage() {
   const [probeDetail, setProbeDetail] = useState('')
   const [streamingEnabled, setStreamingEnabled] = useState(true)
   const [flushSpeed, setFlushSpeedState] = useState<FlushSpeed>('standard')
+  const [language, setLanguageState] = useState<AsrLanguage>('zh')
   const [liveEnabled, setLiveEnabled] = useState(true)
   const [appId, setAppId] = useState('')
   const [liveSignStatus, setLiveSignStatus] = useState('尚未檢測')
@@ -97,6 +101,7 @@ export default function SettingsPage() {
     setChannelLabel(getChannelLabel())
     setStreamingEnabled(Taro.getStorageSync('streamingEnabled') !== false)
     setFlushSpeedState(getFlushSpeed())
+    setLanguageState(getAsrLanguage())
     setLiveEnabled(isLiveStreamEnabled())
     setAppId(getAsrAppId())
     setLiveSignDetail((Taro.getStorageSync('liveSignDetail') || '') as string)
@@ -212,6 +217,12 @@ export default function SettingsPage() {
     setFlushSpeed(speed)
     setFlushSpeedState(speed)
     Taro.showToast({ title: `近實時刷新：${FLUSH_SPEED_LABEL[speed]}`, icon: 'none' })
+  }, [])
+
+  const changeLanguage = useCallback((lang: AsrLanguage) => {
+    setAsrLanguage(lang)
+    setLanguageState(lang)
+    Taro.showToast({ title: `識別語言：${ASR_LANGUAGES[lang].label}`, icon: 'none' })
   }, [])
 
   const toggleLive = useCallback(() => {
@@ -340,6 +351,23 @@ export default function SettingsPage() {
                     <View className='set-btn' onClick={() => editHttpSetting('token')}>令牌</View>
                     <View className='set-btn' onClick={showChannelInfo}>說明</View>
                   </View>
+                  <Text className='set-label'>識別語言（普通話／粵語／多方言）</Text>
+                  <View className='set-actions'>
+                    {(['zh', 'yue', 'dialect'] as AsrLanguage[]).map((k) => (
+                      <View
+                        key={k}
+                        className={`set-btn ${language === k ? 'set-btn--primary' : ''}`}
+                        onClick={() => changeLanguage(k)}
+                      >
+                        {ASR_LANGUAGES[k].label}
+                      </View>
+                    ))}
+                  </View>
+                  <Text className='set-note'>
+                    講廣東話請選「粵語」；普通話＋方言混講選「多方言」。
+                    目前引擎 {ASR_LANGUAGES[language].engine} · {ASR_LANGUAGES[language].note}。
+                    切換後回到「溝通」頁即生效，雲函數需已部署新版才支援。
+                  </Text>
                   <View className='set-row' onClick={toggleLive}>
                     <Text className='set-row-label'>逐字流式識別</Text>
                     <Text className={`set-switch ${liveEnabled ? 'is-on' : ''}`}>

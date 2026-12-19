@@ -90,6 +90,28 @@ check('回傳推流節奏（6400 bytes / 200ms）', body.pcmBytesPerTick === 640
 check('回傳不含 SecretKey', !JSON.stringify(body).includes(SECRET_KEY))
 check('每次 voice_id 不重複', body.voiceId !== VOICE_ID)
 
+// ---- 識別語言 / 引擎白名單 ----
+check('parseEngine 預設普通話', fn._test.parseEngine({}) === '16k_zh')
+check('parseEngine 接受粵語', fn._test.parseEngine({ engine: '16k_ca' }) === '16k_ca')
+check('parseEngine 接受多方言', fn._test.parseEngine({ engine: '16k_zh_dialect' }) === '16k_zh_dialect')
+check('parseEngine 白名單外退回普通話', fn._test.parseEngine({ engine: '16k_bogus' }) === '16k_zh')
+check('parseEngine 從 HTTP body JSON 讀 engine',
+  fn._test.parseEngine({ httpMethod: 'POST', body: JSON.stringify({ engine: '16k_ca' }) }) === '16k_ca')
+
+res = await fn.main({ httpMethod: 'POST', body: JSON.stringify({ appId: APPID, engine: '16k_ca' }) })
+body = JSON.parse(res.body)
+const caUrl = new URL(body.url)
+check('粵語請求簽名 URL engine_model_type=16k_ca',
+  res.statusCode === 200 && body.engine === '16k_ca' && caUrl.searchParams.get('engine_model_type') === '16k_ca')
+// 用新 nonce/voice_id 獨立重算粵語引擎的簽名，確認 engine 有進簽名原文
+const caParams = { ...expectedParams, engine_model_type: '16k_ca', voice_id: body.voiceId,
+  timestamp: String(body.expiresAt - 300), expired: String(body.expiresAt),
+  nonce: caUrl.searchParams.get('nonce') }
+const caCanonical = Object.keys(caParams).sort().map((k) => `${k}=${caParams[k]}`).join('&')
+const caOriginal = `asr.cloud.tencent.com/asr/v2/${APPID}?${caCanonical}`
+const caSig = crypto.createHmac('sha1', SECRET_KEY).update(caOriginal).digest('base64')
+check('粵語引擎簽名值與獨立重算一致', caUrl.searchParams.get('signature') === caSig)
+
 process.env.TENCENT_SECRET_ID = ''
 delete process.env.TENCENT_SECRET_KEY
 res = await fn.main({ httpMethod: 'POST', body: JSON.stringify({ appId: APPID }) })

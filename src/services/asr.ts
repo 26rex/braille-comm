@@ -62,6 +62,52 @@ const STORAGE_KEY_TOKEN = 'asrHttpToken'
 
 const INJECTED_HTTP_BASE = typeof __ASR_HTTP_BASE__ === 'string' ? __ASR_HTTP_BASE__ : ''
 
+// ============ 零之二、識別語言（普通話／粵語／多方言） ============
+
+/** 識別語言：普通話、粵語、多方言 */
+export type AsrLanguage = 'zh' | 'yue' | 'dialect'
+
+export interface AsrLanguageOption {
+  key: AsrLanguage
+  label: string
+  engine: string
+  note: string
+}
+
+/**
+ * 騰訊雲 ASR 引擎代碼（一句話識別與實時識別共用同一組引擎名）：
+ *   16k_zh         普通話（16k 通用）
+ *   16k_ca         粵語
+ *   16k_zh_dialect 多方言（23 種，含粵語；普通話也認得，容錯最強）
+ *
+ * 舊版把引擎寫死 16k_zh，講粵語會被當普通話聽 → 出不到字。
+ */
+export const ASR_LANGUAGES: Record<AsrLanguage, AsrLanguageOption> = {
+  zh: { key: 'zh', label: '普通話', engine: '16k_zh', note: '標準普通話，辨識最準' },
+  yue: { key: 'yue', label: '粵語', engine: '16k_ca', note: '廣東話（粵語專用引擎）' },
+  dialect: { key: 'dialect', label: '多方言', engine: '16k_zh_dialect', note: '普通話＋23 種方言混合' }
+}
+
+const STORAGE_KEY_LANG = 'asrLanguage'
+
+/** 識別語言優先序：本機設定 > 預設普通話 */
+export function getAsrLanguage(): AsrLanguage {
+  try {
+    const v = Taro.getStorageSync(STORAGE_KEY_LANG)
+    if (v === 'zh' || v === 'yue' || v === 'dialect') return v
+  } catch (e) { /* ignore */ }
+  return 'zh'
+}
+
+export function setAsrLanguage(lang: AsrLanguage): void {
+  try { Taro.setStorageSync(STORAGE_KEY_LANG, lang) } catch (e) { /* ignore */ }
+}
+
+/** 目前語言對應的騰訊雲引擎代碼，給 /asr 與 /asr-sign 使用 */
+export function getAsrEngine(): string {
+  return ASR_LANGUAGES[getAsrLanguage()].engine
+}
+
 /**
  * HTTP 網關 base URL 優先序：本機設定 > 編譯期注入 > 內建預設。
  * 設為空字串可關閉 HTTP 通道，改回 wx.cloud。
@@ -104,7 +150,11 @@ function httpUrl(path: string): string {
 
 function httpHeaders(extra: Record<string, string> = {}): Record<string, string> {
   const token = getAsrHttpToken()
-  return { ...(token ? { 'x-asr-token': token } : {}), ...extra }
+  return {
+    ...(token ? { 'x-asr-token': token } : {}),
+    'x-asr-engine': getAsrEngine(),
+    ...extra
+  }
 }
 
 /** 相容 HTTP 網關回傳：可能是物件、JSON 字串，或 {statusCode, body} 包一層 */
@@ -1048,7 +1098,7 @@ export async function transcribeByCloud(filePath: string): Promise<{ text: strin
 
   const res: any = await Taro.cloud.callFunction({
     name: CLOUD_ASR_FUNCTION,
-    data: { fileID: uploaded.fileID }
+    data: { fileID: uploaded.fileID, engine: getAsrEngine() }
   })
 
   const result = res?.result
