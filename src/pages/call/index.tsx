@@ -280,6 +280,17 @@ export default function CallPage() {
   })
 
   /**
+   * 開發者工具熱重載會保留舊 state（mode 可能仍是 live）→ 這裡即時糾正為 stream。
+   * 逐字流式 WebSocket 在模擬器收不到麥克風（只出「我。」），必須走 bridge 所在的 stream。
+   */
+  useEffect(() => {
+    if (isDevtoolsSimulator() && mode === 'live') {
+      setMode('stream')
+      addLog('ℹ️ 開發者工具模擬器：已切換近實時識別（使用本機麥克風橋接）')
+    }
+  }, [mode, addLog])
+
+  /**
    * 掛載時探測 /asr-sign：只記錄原因給設定頁看，不改 mode。
    * 真正的連線失敗由 startLiveAsr 的 onFallback 即時降級，避免多一層狀態競爭。
    */
