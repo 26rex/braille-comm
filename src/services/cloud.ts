@@ -314,7 +314,7 @@ export function submitFeedback(content: string, scene: string, contact = '') {
 
 /** 匿名使用統計（不記對話原文） */
 export function recordUsage(
-  action: 'call_start' | 'call_end' | 'asr_to_braille' | 'text_to_braille' | 'braille_to_speech' | 'quick_reply' | 'ble_connected',
+  action: 'call_start' | 'call_end' | 'asr_to_braille' | 'text_to_braille' | 'edit_to_braille' | 'braille_to_speech' | 'quick_reply' | 'ble_connected',
   meta?: { cellCount?: number; durationSec?: number; mockMode?: boolean }
 ) {
   return call('stats', { action, meta })

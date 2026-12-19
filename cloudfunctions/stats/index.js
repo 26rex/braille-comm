@@ -86,7 +86,7 @@ function reply(viaHttp, out, statusCode = 200) {
   return viaHttp ? httpReply(statusCode, out) : out
 }
 
-const ALLOWED = ['call_start', 'call_end', 'asr_to_braille', 'braille_to_speech', 'quick_reply', 'ble_connected']
+const ALLOWED = ['call_start', 'call_end', 'asr_to_braille', 'text_to_braille', 'edit_to_braille', 'braille_to_speech', 'quick_reply', 'ble_connected']
 
 exports.main = async (event = {}) => {
   const http = isHttpEvent(event)

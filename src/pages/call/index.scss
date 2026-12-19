@@ -140,12 +140,31 @@
   gap: var(--sp-2);
 }
 
+.listen-para-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+}
+
 .listen-para {
+  flex: 1;
+  min-width: 0;
   display: block;
   font-size: var(--fs-lead);
   line-height: 1.65;
   color: var(--c-text);
   word-break: break-word;
+}
+
+/* 識別錯字修改：每段右側的小按鈕 */
+.listen-para-edit {
+  flex-shrink: 0;
+  font-size: var(--fs-caption);
+  color: var(--c-accent);
+  padding: 6rpx 16rpx;
+  border: 1rpx solid var(--c-line);
+  border-radius: var(--r-pill);
+  background: var(--c-surface);
 }
 
 /* 即時識別文字：邊說邊刷新，獨立成醒目區塊（原本只是灰色斜體，很容易被忽略） */
@@ -595,6 +614,77 @@
   padding: var(--sp-2);
 }
 
+/* 修改識別文字彈層（複用 zoom 的遮罩／面板視覺） */
+.edit-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(24, 51, 46, 0.72);
+  z-index: 410;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--sp-3);
+}
+
+.edit-panel {
+  width: 100%;
+  background: var(--c-surface);
+  border-top: 2rpx solid var(--c-metal);
+  border-radius: var(--r-lg);
+  padding: var(--sp-3);
+  box-sizing: border-box;
+}
+
+.edit-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--sp-2);
+
+  .edit-title {
+    font-size: var(--fs-body);
+    font-weight: 500;
+    color: var(--c-text);
+  }
+
+  .edit-close {
+    font-size: var(--fs-caption);
+    color: var(--c-muted);
+    padding: 8rpx 18rpx;
+  }
+}
+
+.edit-input {
+  width: 100%;
+  min-height: 160rpx;
+  font-size: var(--fs-lead);
+  line-height: 1.5;
+  color: var(--c-text);
+  background: var(--c-cell);
+  border: 1rpx solid var(--c-accent);
+  border-radius: var(--r-md);
+  padding: var(--sp-2);
+  box-sizing: border-box;
+}
+
+.edit-hint {
+  display: block;
+  font-size: var(--fs-caption);
+  color: var(--c-muted);
+  line-height: 1.5;
+  margin-top: var(--sp-2);
+}
+
+.edit-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+  margin-top: var(--sp-3);
+}
+
 /* 輸入方式切換（語音／鍵盤打字） */
 .input-switch {
   display: flex;
@@ -617,6 +707,12 @@
     border-color: var(--c-accent);
     color: var(--c-on-accent);
   }
+}
+
+/* 鍵盤打字 chip：未選中時也用實心邊框突出，讓人一望就知可以唔用語音 */
+.input-chip--text {
+  border-color: var(--c-accent);
+  font-weight: 500;
 }
 
 .input-switch-hint {

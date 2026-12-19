@@ -165,6 +165,9 @@ export default function CallPage() {
   const [inputMode, setInputMode] = useState<'voice' | 'text'>('voice')
   const [textDraft, setTextDraft] = useState('')
   const [textFocused, setTextFocused] = useState(false)
+  /** 正在修改的識別段落索引（null = 沒有編輯中）；修改錯字用 */
+  const [editingIndex, setEditingIndex] = useState<number | null>(null)
+  const [editDraft, setEditDraft] = useState('')
   /** 硬件顯示模式：整段／一次一字／一次一詞（預設一次一詞） */
   const [hwMode, setHwMode] = useState<HwDisplayMode>(() => getHwDisplayMode())
   /** 硬件播放進度（播放中才有值） */
@@ -834,6 +837,50 @@ export default function CallPage() {
     setTextDraft('')
   }, [textDraft, processText, stopCapture])
 
+  /** 打開「修改識別文字」：停止錄音，把該段原文放進編輯框 */
+  const openEdit = useCallback((index: number) => {
+    const original = paragraphs[index]
+    if (original === undefined) return
+    stopCapture()
+    setEditingIndex(index)
+    setEditDraft(original)
+  }, [paragraphs, stopCapture])
+
+  /**
+   * 儲存修改：更新段落 → 重新清洗／編碼 → 重畫盲文、重送點顯機。
+   * 與 processText 不同的地方是不再 append 新段落，而是原地覆蓋。
+   */
+  const saveEdit = useCallback(() => {
+    if (editingIndex === null) return
+    const text = editDraft.trim()
+    if (!text) {
+      Taro.showToast({ title: '文字不能為空', icon: 'none' })
+      return
+    }
+    const cleaned = cleanText(text) || text
+    setParagraphs(prev => prev.map((p, i) => i === editingIndex ? cleaned : p))
+    addLog(`修改第 ${editingIndex + 1} 段：${text}${cleaned !== text ? ` → ${cleaned}` : ''}`)
+    setEditingIndex(null)
+    setEditDraft('')
+
+    const detail = encodeFullDetail(cleaned)
+    if (detail.cells.length === 0) {
+      const missing = findMissingChars(cleaned)
+      addLog(`⚠ 修改後無可編碼內容${missing.length ? ': ' + missing.join(' ') : ''}`)
+      return
+    }
+    const missing = findMissingChars(cleaned)
+    if (missing.length > 0) addLog(`⚠ 修改後未收錄字: ${missing.join(' ')}`)
+    displayAndSend(detail.cells, '修改後', detail.words)
+    recordUsage('edit_to_braille', { cellCount: detail.cells.length })
+  }, [editingIndex, editDraft, addLog, displayAndSend])
+
+  /** 關閉編輯框（不儲存） */
+  const cancelEdit = useCallback(() => {
+    setEditingIndex(null)
+    setEditDraft('')
+  }, [])
+
   /**
    * 清空本次畫面：轉寫文字、盲文點陣、草稿與最近回覆。
    * 與「結束」不同——不寫入歷史、不傳雲端，只把現場歸零，方便重新開始一段對話。
@@ -1063,9 +1110,19 @@ export default function CallPage() {
             </Text>
           ) : (
             <View className='listen-paras'>
-              {visibleParagraphs.map((p, i) => (
-                <Text key={i} className='listen-para'>{p}</Text>
-              ))}
+              {visibleParagraphs.map((p, i) => {
+                // visibleParagraphs 是末尾兩段，換算回 paragraphs 的真實索引才能正確修改
+                const realIndex = paragraphs.length - visibleParagraphs.length + i
+                return (
+                  <View key={realIndex} className='listen-para-row'>
+                    <Text className='listen-para'>{p}</Text>
+                    <Text
+                      className='listen-para-edit'
+                      onClick={() => openEdit(realIndex)}
+                    >✎ 修改</Text>
+                  </View>
+                )
+              })}
             </View>
           )}
           {/* 即時文字獨立成醒目區塊：邊說邊刷新，不再只是不起眼的灰色斜體 */}
@@ -1084,13 +1141,13 @@ export default function CallPage() {
           <Text
             className={`input-chip ${inputMode === 'voice' ? 'is-on' : ''}`}
             onClick={() => { setInputMode('voice'); setTextFocused(false) }}
-          >語音輸入</Text>
+          >🎤 語音輸入</Text>
           <Text
-            className={`input-chip ${inputMode === 'text' ? 'is-on' : ''}`}
+            className={`input-chip input-chip--text ${inputMode === 'text' ? 'is-on' : ''}`}
             onClick={() => { setInputMode('text'); setTextFocused(true) }}
-          >鍵盤打字</Text>
+          >⌨️ 鍵盤打字</Text>
           <Text className='input-switch-hint'>
-            {isTextMode ? '送出後同樣轉盲文、送點顯機' : '沒有麥克風時可用鍵盤輸入'}
+            {isTextMode ? '送出後同樣轉盲文、送點顯機' : '唔想講嘢？直接打字，一樣轉盲文'}
           </Text>
         </View>
         {isTextMode && (
@@ -1214,6 +1271,32 @@ export default function CallPage() {
           <Text className='drawer-text'>六點鍵盤 · 點此展開回話</Text>
         </View>
       </View>
+
+      {/* 修改識別文字：改錯字後重新轉盲文、重送點顯機 */}
+      {editingIndex !== null && (
+        <View className='edit-mask' onClick={cancelEdit}>
+          <View className='edit-panel' onClick={(e) => e.stopPropagation()}>
+            <View className='edit-head'>
+              <Text className='edit-title'>修改第 {editingIndex + 1} 段文字</Text>
+              <Text className='edit-close' onClick={cancelEdit}>取消</Text>
+            </View>
+            <Textarea
+              className='edit-input'
+              value={editDraft}
+              focus
+              autoHeight
+              maxlength={500}
+              placeholder='在這裡改正識別錯的字'
+              onInput={(e) => setEditDraft(e.detail.value)}
+            />
+            <Text className='edit-hint'>改好後按「儲存」，文字會重新轉成盲文並更新點顯機</Text>
+            <View className='edit-actions'>
+              <Text className='tool-btn' onClick={cancelEdit}>取消</Text>
+              <Text className='tool-btn tool-btn--primary' onClick={saveEdit}>儲存並轉盲文</Text>
+            </View>
+          </View>
+        </View>
+      )}
 
       {/* 放大閱讀模式 */}
       {zoomOpen && (
