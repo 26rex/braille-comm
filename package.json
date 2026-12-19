@@ -16,7 +16,8 @@
     "build:weapp:si": "ENABLE_WECHAT_SI=1 taro build --type weapp",
     "dev:weapp:si": "ENABLE_WECHAT_SI=1 taro build --type weapp --watch",
     "serve:h5": "node scripts/serve-h5.mjs",
-    "mic-bridge": "node scripts/mic-bridge.mjs"
+    "mic-bridge": "node scripts/mic-bridge.mjs",
+    "mic-bridge:win": "node scripts/mic-bridge-win.mjs"
   },
   "browserslist": [
     "last 3 versions",
