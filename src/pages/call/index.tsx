@@ -13,6 +13,8 @@ import {
   startRecording,
   stopRecording,
   ensureRecordReady,
+  openRecordSetting,
+  micIssueFromMessage,
   startStreamingAsr,
   stopStreamingAsr,
   cancelAllRecording,
@@ -26,6 +28,7 @@ import {
   probeAsr,
   speakText
 } from '../../services/asr'
+import type { MicIssue } from '../../services/asr'
 import {
   startLiveAsr,
   stopLiveAsr,
@@ -89,6 +92,27 @@ const formatElapsed = (sec: number) =>
  * 技術診斷、歷史、雲同步、BLE、反饋已全部搬到 pages/settings，本頁只做溝通。
  * ASR／BLE／TTS 的業務邏輯沿用原實作，未改動 services。
  */
+/** 麥克風引導彈窗狀態（權限未開／裝置問題時顯示） */
+interface MicGuideState {
+  issue: MicIssue
+  title: string
+  lines: string[]
+  primary: string
+  secondary?: string
+}
+
+/** 瀏覽器麥克風權限的引導文案（依瀏覽器） */
+function browserMicSteps(): string {
+  try {
+    const ua = typeof navigator !== 'undefined' ? navigator.userAgent : ''
+    if (/Edg\//.test(ua)) return 'Edge：網址列左邊的「鎖」圖示 → 網站權限 → 麥克風 → 允許'
+    if (/Firefox\//.test(ua)) return 'Firefox：網址列左邊的「鎖」圖示 → 清除「已封鎖麥克風」'
+    if (/Chrome\//.test(ua)) return 'Chrome：網址列左邊的圖示 → 網站設定 → 麥克風 → 允許'
+    if (/Safari\//.test(ua)) return 'Safari：選單 Safari → 設定 → 網站 → 麥克風 → 允許'
+  } catch (e) { /* ignore */ }
+  return '在瀏覽器網址列的權限設定中允許麥克風'
+}
+
 export default function CallPage() {
   /** live = WebSocket 逐字流式（優先）；失敗時自動降級 stream */
   const [mode, setMode] = useState<CallMode>(() =>
@@ -125,6 +149,8 @@ export default function CallPage() {
   const [inspectIndex, setInspectIndex] = useState<number | null>(null)
   /** 放大閱讀模式 */
   const [zoomOpen, setZoomOpen] = useState(false)
+  /** 麥克風權限／裝置引導彈窗（未開權限時提示並帶領開啟） */
+  const [micGuide, setMicGuide] = useState<MicGuideState | null>(null)
   /**
    * 說話中的草稿盲方：由灰色即時文字同步編碼而來。
    * 只畫在讀區供預覽，不進 paragraphs、不發 BLE——中間結果會被改寫，
@@ -159,6 +185,9 @@ export default function CallPage() {
   const sessionRef = useRef(false)
   /** 本次掛載已降級過：不再反覆嘗試連線，避免每按一次都先失敗一輪 */
   const liveFailedRef = useRef(false)
+  /** 主鍵 onClick 的最新版本（引導彈窗按「重試」時用） */
+  const toggleRecordRef = useRef<() => void>(() => {})
+  const micGuideRetryRef = useRef<(() => void) | null>(null)
 
   const streamingReady = isStreamingSupported() && cloudStatus !== 'fail'
   const totalScreens = Math.max(Math.ceil(allCells.length / WINDOW_SIZE), 1)
@@ -505,6 +534,93 @@ export default function CallPage() {
     }
   }, [addLog, processText])
 
+  /** 顯示麥克風引導彈窗；retry 預設會重新按一次主鍵（重跑權限檢查→開始錄音） */
+  const showMicGuide = (issue: MicIssue, retry?: () => void) => {
+    const isWeb = Taro.getEnv() === 'WEB'
+    micGuideRetryRef.current = retry || (() => { setTimeout(() => { toggleRecordRef.current() }, 60) })
+    let g: MicGuideState
+    switch (issue) {
+      case 'scope-denied':
+        g = isWeb
+          ? { issue, title: '瀏覽器封鎖了麥克風', lines: ['麥克風權限被瀏覽器擋住了。', browserMicSteps(), '改好之後按「重試」就會重新開始。'], primary: '重試', secondary: '關閉' }
+          : { issue, title: '麥克風權限未開啟', lines: ['語音輸入需要使用麥克風。', '按「去設定」→ 打開「麥克風」開關 → 返回後會自動開始錄音。'], primary: '去設定', secondary: '關閉' }
+        break
+      case 'privacy-denied':
+        g = { issue, title: '需要同意私隱保護指引', lines: ['語音輸入需要你同意小程序的《用戶私隱保護指引》（麥克風用途）。', '按「再試一次」會再彈出授權視窗，選「同意」即可。'], primary: '再試一次', secondary: '關閉' }
+        break
+      case 'system-denied':
+        g = { issue, title: '系統未允許使用麥克風', lines: ['請到手機的系統設定開啟權限：', 'iPhone：設定 → 微信 → 麥克風 → 開啟', 'Android：設定 → 應用程式 → 微信 → 權限 → 麥克風 → 允許', '開好後按「重試」。'], primary: '重試', secondary: '關閉' }
+        break
+      case 'no-device':
+        g = { issue, title: '找不到麥克風', lines: ['沒有偵測到麥克風裝置。', '接上麥克風或檢查藍牙耳機連線後，按「重試」。'], primary: '重試', secondary: '關閉' }
+        break
+      case 'busy':
+        g = { issue, title: '麥克風被佔用了', lines: ['有其他程式正在使用麥克風（通話、會議軟件…）。', '把它關掉之後按「重試」。'], primary: '重試', secondary: '關閉' }
+        break
+      case 'insecure':
+        g = { issue, title: '需要用 https 或 localhost 開啟', lines: ['瀏覽器只會在 https:// 或 http://localhost 允許使用麥克風。', '請用 http://localhost:10086 開啟（npm run serve:h5），或部署到 https 後再試。'], primary: '知道了', secondary: '用鍵盤打字' }
+        break
+      case 'bridge-off':
+        g = { issue, title: '開發者工具要用電腦麥克風', lines: ['模擬器不會自己收音，要先開本機麥克風橋接：', '1）在專案資料夾的終端機執行：npm run mic-bridge', '2）按「重試」，就會用這台電腦的麥克風。', '（不想用語音，可以先按「用鍵盤打字」）'], primary: '重試', secondary: '用鍵盤打字' }
+        break
+      default:
+        g = { issue, title: '麥克風暫時用不了', lines: ['請檢查麥克風權限／裝置後再試一次。'], primary: '重試', secondary: '關閉' }
+    }
+    setMicGuide(g)
+    // 瀏覽器：用戶去網址列改完權限（permission 變 granted）就自動關掉並重試
+    if (isWeb && issue === 'scope-denied') {
+      try {
+        const nav: any = navigator
+        if (nav.permissions?.query) {
+          nav.permissions.query({ name: 'microphone' }).then((st: any) => {
+            st.onchange = () => {
+              if (st.state === 'granted') {
+                setMicGuide(null)
+                const r = micGuideRetryRef.current
+                micGuideRetryRef.current = null
+                if (r) r()
+              }
+            }
+          }).catch(() => { /* ignore */ })
+        }
+      } catch (e) { /* ignore */ }
+    }
+  }
+
+  /** 引導彈窗主鍵：weapp 權限未開 → 開設定頁；其他 → 重試 */
+  const onMicGuidePrimary = async () => {
+    const g = micGuide
+    if (!g) return
+    const retry = micGuideRetryRef.current
+    if (g.issue === 'scope-denied' && Taro.getEnv() === 'WEAPP' && !isDevtoolsSimulator()) {
+      const granted = await openRecordSetting()
+      if (granted) {
+        setMicGuide(null)
+        micGuideRetryRef.current = null
+        addLog('✅ 麥克風權限已開啟，繼續語音輸入')
+        if (retry) retry()
+      } else {
+        setMicGuide({ ...g, lines: g.lines.concat(['⚠ 麥克風開關仍然是關的，請打開它（綠色）再返回。']) })
+      }
+      return
+    }
+    setMicGuide(null)
+    micGuideRetryRef.current = null
+    if (g.primary === '知道了') return
+    if (retry) retry()
+  }
+
+  /** 引導彈窗次鍵：關閉；「用鍵盤打字」就切去鍵盤 */
+  const onMicGuideSecondary = () => {
+    const g = micGuide
+    setMicGuide(null)
+    micGuideRetryRef.current = null
+    if (g && g.secondary === '用鍵盤打字') {
+      setInputMode('text')
+      addLog('已切換到鍵盤打字')
+    }
+  }
+
   /** 主鍵：一顆按鈕完成開始／停止，移除原本「開始語音溝通 → 開始錄音」兩段式 */
   const toggleRecord = () => {
     // 啟動／收尾／識別中一律忽略連點，避免重複啟動錄音或狀態互相覆蓋
@@ -516,6 +632,13 @@ export default function CallPage() {
       else if (mode === 'stream') stopStreamingAsr()
       else if (mode === 'realtime') { stopRealtimeRecognition(); setRecording(false); setStopping(false) }
       else stopRecording()
+      return
+    }
+
+    // 瀏覽器非安全來源（非 https／localhost）：getUserMedia 不存在，先清楚提示要用 https/localhost
+    if (Taro.getEnv() === 'WEB' && !(typeof navigator !== 'undefined' && (navigator as any).mediaDevices?.getUserMedia)) {
+      addLog('⚠ 瀏覽器需要 https 或 localhost 才能用麥克風')
+      showMicGuide('insecure')
       return
     }
 
@@ -566,6 +689,11 @@ export default function CallPage() {
             addLog(`⚠ 即時識別失敗: ${msg}`)
             const hint = explainCloudError(msg)
             if (hint) addLog(`💡 ${hint.replace(/\n/g, ' ')}`)
+            const micIssue = micIssueFromMessage(msg)
+            if (micIssue) {
+              showMicGuide(micIssue)
+              return
+            }
             if (/沒有識別到語音|收不到麥克風|麥克風音訊|麥克風權限/.test(msg)) {
               Taro.showToast({ title: msg.slice(0, 26), icon: 'none', duration: 3000 })
             }
@@ -655,21 +783,26 @@ export default function CallPage() {
           setStopping(false)
           setRecording(false)
           addLog(`⚠ ${msg}`)
+          const micIssue = micIssueFromMessage(msg)
+          if (micIssue) showMicGuide(micIssue)
         }
       })
     }
 
     // 先確認麥克風權限（weapp：微信私隱＋scope.record；H5：由瀏覽器彈授權），通過才開始
     void ensureRecordReady().then((perm) => {
-      if (!perm.ok) {
-        addLog(`⚠ ${perm.msg || '麥克風不可用'}`)
-        Taro.showModal({ title: '麥克風不可用', content: perm.msg || '請允許使用麥克風', showCancel: false, confirmText: '知道了' })
+      if (perm.ok) {
+        proceed()
         return
       }
-      proceed()
+      const issue: MicIssue = perm.issue || micIssueFromMessage(perm.msg || '') || 'unknown'
+      addLog(`⚠ ${perm.msg || '麥克風不可用'}`)
+      showMicGuide(issue)
     })
 
   }
+
+  toggleRecordRef.current = toggleRecord
 
   /** 畫面上是否還有可清的內容（決定「清空」按鈕是否啟用） */
   const hasContent =
@@ -1099,6 +1232,28 @@ export default function CallPage() {
         </View>
       )}
 
+      {/* 麥克風權限／裝置引導彈窗 */}
+      {micGuide && (
+        <View className='mic-mask' onClick={onMicGuideSecondary}>
+          <View className='mic-modal' onClick={(e) => e.stopPropagation()}>
+            <Text className='mic-kicker'>麥克風</Text>
+            <Text className='mic-title'>{micGuide.title}</Text>
+            {micGuide.lines.map((l, i) => (
+              <Text key={i} className='mic-line'>{l}</Text>
+            ))}
+            <View className='mic-actions'>
+              {micGuide.secondary && (
+                <View className='mic-btn mic-btn-ghost' onClick={onMicGuideSecondary}>
+                  <Text className='mic-btn-text'>{micGuide.secondary}</Text>
+                </View>
+              )}
+              <View className='mic-btn mic-btn-primary' onClick={onMicGuidePrimary}>
+                <Text className='mic-btn-text mic-btn-text-primary'>{micGuide.primary}</Text>
+              </View>
+            </View>
+          </View>
+        </View>
+      )}
       <BrailleKeyboard
         visible={showKeyboard}
         onClose={() => setShowKeyboard(false)}

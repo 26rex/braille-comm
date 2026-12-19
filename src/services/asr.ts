@@ -760,24 +760,34 @@ export function isStreamingSupported(): boolean {
   return (env === 'WEAPP' || env === 'WEB') && getAsrChannel() === 'http'
 }
 
-export interface RecordPermResult { ok: boolean; msg?: string }
+export type MicIssue =
+  | 'scope-denied'   // 微信麥克風權限（scope.record）未開啟
+  | 'privacy-denied' // 未同意微信「用戶私隱保護指引」
+  | 'system-denied'  // 系統層麥克風權限被關／裝置層阻擋
+  | 'no-device'      // 找不到麥克風裝置
+  | 'busy'           // 麥克風被其他程式佔用
+  | 'insecure'       // 非 https／localhost，或瀏覽器不支援
+  | 'bridge-off'     // 開發者工具的本機麥克風橋接未啟動
+  | 'unknown'
+
+export interface RecordPermResult { ok: boolean; msg?: string; issue?: MicIssue }
 
 /**
  * 錄音前確認麥克風權限：
  *   - weapp（手機／電腦微信）：先過微信「用戶私隱保護指引」授權（若基礎庫有），
- *     再檢查 scope.record；被拒就彈設定頁引導開啟。
+ *     再檢查 scope.record；未授權時回傳 issue，由頁面彈引導視窗（去設定／再試一次）。
  *   - H5（電腦／手機瀏覽器）：檢查 getUserMedia 是否可用，實際授權由瀏覽器彈。
  */
 export async function ensureRecordReady(): Promise<RecordPermResult> {
   const env = Taro.getEnv()
   if (env === 'WEB') {
     if (!h5MicSupported()) {
-      return { ok: false, msg: '此瀏覽器不支援麥克風；請用 Chrome／Safari，並以 https 或 localhost 開啟' }
+      return { ok: false, issue: 'insecure', msg: '此瀏覽器不支援麥克風；請用 Chrome／Safari，並以 https 或 localhost 開啟' }
     }
     return { ok: true }
   }
-  if (env !== 'WEAPP') return { ok: false, msg: '此環境不支持錄音' }
-  // 開發者工具模擬器：沒有真實麥克風授權流程（authorize 會失敗），直接放行讓流程走到「模擬器不採集麥克風」提示
+  if (env !== 'WEAPP') return { ok: false, issue: 'unknown', msg: '此環境不支持錄音' }
+  // 開發者工具模擬器：沒有真實麥克風授權流程（authorize 會失敗），直接放行讓流程走到橋接判斷
   if (isDevtoolsSimulator()) return { ok: true }
   const anyTaro = Taro as any
   // 一、微信私隱授權（基礎庫 ≥ 2.32.3 且小程序已配置私隱保護指引時才需要）
@@ -789,32 +799,56 @@ export async function ensureRecordReady(): Promise<RecordPermResult> {
       }
     }
   } catch (e: any) {
-    return { ok: false, msg: '需要先同意小程序的私隱保護指引（麥克風）才能錄音' }
+    return { ok: false, issue: 'privacy-denied', msg: '需要先同意小程序的私隱保護指引（麥克風）才能錄音' }
   }
   // 二、scope.record 麥克風授權
   try {
     const st: any = await Taro.getSetting()
     const auth = st?.authSetting?.['scope.record']
     if (auth === false) {
-      const modal: any = await Taro.showModal({
-        title: '需要麥克風權限',
-        content: '語音識別需要使用麥克風，請在接下來打開的設定頁開啟「麥克風」',
-        confirmText: '去設定',
-        cancelText: '取消'
-      })
-      if (modal?.confirm) {
-        const os: any = await Taro.openSetting()
-        if (os?.authSetting?.['scope.record']) return { ok: true }
-      }
-      return { ok: false, msg: '麥克風權限未開啟，無法錄音' }
+      return { ok: false, issue: 'scope-denied', msg: '麥克風權限未開啟' }
     }
     if (auth === undefined) {
-      await Taro.authorize({ scope: 'scope.record' })
+      try {
+        await Taro.authorize({ scope: 'scope.record' })
+      } catch (e2: any) {
+        const em = String(e2?.errMsg || e2?.message || '')
+        if (/system|未授權系統|系统|not allowed/i.test(em)) {
+          return { ok: false, issue: 'system-denied', msg: '系統未允許微信使用麥克風' }
+        }
+        return { ok: false, issue: 'scope-denied', msg: '麥克風權限被拒' }
+      }
     }
     return { ok: true }
   } catch (e: any) {
-    return { ok: false, msg: '麥克風權限被拒：請在設定中允許使用麥克風' }
+    return { ok: false, issue: 'scope-denied', msg: '麥克風權限被拒：請在設定中允許使用麥克風' }
   }
+}
+
+/** 打開微信設定頁讓用戶開啟麥克風（要由用戶點擊觸發）；回傳是否已授權 */
+export async function openRecordSetting(): Promise<boolean> {
+  try {
+    const os: any = await Taro.openSetting()
+    return !!(os?.authSetting?.['scope.record'])
+  } catch (e) {
+    return false
+  }
+}
+
+/** 把錯誤訊息歸類成麥克風引導類型（唔係麥克風問題就回 null） */
+export function micIssueFromMessage(msg: string): MicIssue | null {
+  const m = String(msg || '')
+  if (!m) return null
+  // 「收不到音訊／沒有識別到語音」是收音問題，不是權限問題：唔彈權限引導
+  if (/沒有識別到語音|收不到麥克風|麥克風音訊/.test(m)) return null
+  if (/橋接|mic-bridge|本機麥克風/i.test(m)) return 'bridge-off'
+  if (/NotAllowed|權限被拒|权限被拒|auth deny|authorize:fail|Permission denied|Permission/i.test(m)) return 'scope-denied'
+  if (/NotFound|找不到麥克風|DevicesNotFound/i.test(m)) return 'no-device'
+  if (/NotReadable|佔用|占用|busy/i.test(m)) return 'busy'
+  if (/https|localhost|不支援麥克風|不支持麥克風|Web Audio|環境不支持|环境不支持/i.test(m)) return 'insecure'
+  if (/系統|系统|system/i.test(m) && /麥克風|麦克风|microphone|權限|权限/i.test(m)) return 'system-denied'
+  if (/沒有識別到語音|收不到麥克風|麥克風音訊|麥克風權限/.test(m) === false && /麥克風|麦克风|microphone/i.test(m)) return 'unknown'
+  return null
 }
 
 // ---------- H5（瀏覽器）麥克風：電腦／手機瀏覽器 ----------

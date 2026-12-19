@@ -360,6 +360,22 @@ node scripts/check-dist.mjs
 | 開發者工具模擬器 | ✅ 經「本機麥克風橋接」用電腦麥克風 | 另開終端機 `npm run mic-bridge`，再在模擬器按「開始說話」 |
 | 開發者工具模擬器（未開橋接） | ❌ 模擬器本身不採集麥克風（官方限制） | 會提示去啟動橋接；或先用「鍵盤打字」 |
 
+### 麥克風權限／裝置引導彈窗（未開權限時自動提示）
+
+按下語音鍵前後，遇到麥克風不可用會彈自訂引導視窗（`src/pages/call` 的 `micGuide`，由 `ensureRecordReady()`／`micIssueFromMessage()` 分類）：
+
+| 情況 | 視窗內容 | 主鍵 |
+| --- | --- | --- |
+| 微信 `scope.record` 未開 | 「麥克風權限未開啟」說明 | **去設定** → `wx.openSetting()`；開了返回會自動繼續錄音，未開就留在視窗再提示 |
+| 未同意微信私隱保護指引 | 「需要同意私隱保護指引」 | **再試一次** → 重走 `requirePrivacyAuthorize()` |
+| 系統層未允許（iPhone／Android） | 系統設定路徑步驟（iPhone：設定 → 微信 → 麥克風；Android：應用程式 → 微信 → 權限） | **重試** |
+| 瀏覽器封鎖麥克風（H5） | 依瀏覽器顯示步驟（Chrome／Safari／Firefox／Edge） | **重試**；另外監聽 `navigator.permissions` 的 `microphone`，用戶改回允許即自動關掉並重新開始 |
+| 非 https／localhost（H5） | 「需要用 https 或 localhost 開啟」 | **知道了**（次鍵：用鍵盤打字） |
+| 找不到麥克風／被佔用 | 裝置提示 | **重試**（次鍵：關閉） |
+| 開發者工具橋接未開 | 顯示 `npm run mic-bridge` 指令 | **重試**（次鍵：用鍵盤打字） |
+
+「收不到音訊／沒有識別到語音」屬收音問題，不會彈權限視窗（只出 toast／自動收尾），避免誤導。
+
 ### 開發者工具模擬器的電腦麥克風（本機麥克風橋接）
 
 ```

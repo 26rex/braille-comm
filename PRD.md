@@ -202,6 +202,7 @@
 | FR-31 | 阿拉伯數字與拉丁字母盲文：數號 (3,4,5,6)＋a~j 數字方、大小寫字母號 (6)／(5,6)、全形數字轉半形、數字與漢字間補空方、日期連接號、一次一字每數字步帶數號 | `braille-dict.ts`、`braille.ts`、`hwSteps.ts`、`braille-decode.ts` | P1 | ✅ 76 項單元測試＋開發者工具實測 |
 | FR-32 | 語音識別速度與防卡：近實時刷新速度三檔（快／標準／省額度，設定頁可切）、中間輪 5 秒逾時不阻塞、逐字流式連線 6 秒逾時即降級、停止等待縮短（2.0s／0.8s）、錄音開始後 4 秒無音訊幀或（模擬器 5 秒／真機 15 秒）無文字自動收尾、收尾清掉「正在辨識…」、模擬器收音提示 | `asr.ts`、`asrStream.ts`、設定頁、通話頁 | P1 | ✅ 開發者工具實測：模擬器按鍵約 6 秒自動結束並提示 |
 | FR-33 | 跨環境麥克風輸入：①手機微信 weapp 走 `wx.getRecorderManager`，開始前先過微信私隱保護指引授權＋`scope.record`（被拒引導 `openSetting`）；②電腦／手機瀏覽器用 H5 網頁版 `getUserMedia`（Web Audio → 16k/16bit/單聲道 WAV → `/asr`，雲函數依 RIFF 檔頭自動切 `VoiceFormat: 'wav'`；H5 近實時＝週期重送 WAV，15 秒無文字收尾、最長 60 秒）；③開發者工具模擬器：本機麥克風橋接 `npm run mic-bridge`（ffmpeg avfoundation 錄 Mac 麥克風 → WAV → /asr；小程序輪詢 127.0.0.1:8765 的 /text；未啟動時明確提示）；模擬器本身的 recorder 仍不採集麥克風（官方限制） | `h5Mic.ts`、`asr.ts`、`call/index.tsx`、`cloudfunctions/asr`、`scripts/serve-h5.mjs`、`package.json`（build:h5→dist-h5、serve:h5） | P1 | ✅ Chrome（macOS 真麥克風）＋開發者工具模擬器（麥克風橋接）端到端實測；weapp 真機待測 |
+| FR-34 | 麥克風不可用引導：語音前檢查微信 `scope.record`／私隱授權／系統權限；未開時彈自訂引導視窗（去設定→`openSetting`→開了自動續錄；私隱→再試一次；系統→設定路徑步驟）；H5 依瀏覽器顯示允許麥克風步驟、監聽 `navigator.permissions` 自動續錄、非 https/localhost 提示；找不到裝置／被佔用／橋接未開各自提示；收音類錯誤不誤彈權限視窗 | `asr.ts`（`ensureRecordReady`／`openRecordSetting`／`micIssueFromMessage`）、`pages/call`（micGuide 彈窗）、`index.scss` | P1 | ✅ 開發者工具（橋接未開／重試／用鍵盤打字）＋Chrome headless（瀏覽器封鎖／授權後自動續錄／非安全來源）實測；weapp 真機授權待測 |
 
 ### 6.1 FR-01 逐字流式識別
 
