@@ -70,7 +70,7 @@ export default function SettingsPage() {
   const [probeDetail, setProbeDetail] = useState('')
   const [streamingEnabled, setStreamingEnabled] = useState(true)
   const [flushSpeed, setFlushSpeedState] = useState<FlushSpeed>('standard')
-  const [language, setLanguageState] = useState<AsrLanguage>('zh')
+  const [language, setLanguageState] = useState<AsrLanguage>(() => getAsrLanguage())
   const [liveEnabled, setLiveEnabled] = useState(true)
   const [appId, setAppId] = useState('')
   const [liveSignStatus, setLiveSignStatus] = useState('尚未檢測')

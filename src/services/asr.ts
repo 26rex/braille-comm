@@ -90,13 +90,18 @@ export const ASR_LANGUAGES: Record<AsrLanguage, AsrLanguageOption> = {
 
 const STORAGE_KEY_LANG = 'asrLanguage'
 
-/** 識別語言優先序：本機設定 > 預設普通話 */
+/**
+ * 識別語言優先序：本機設定 > 預設多方言。
+ * 預設用多方言（16k_zh_dialect）：普通話＋粵語通吃，開箱即用，
+ * 不用使用者自己鑽進設定頁切換——舊預設普通話會把粵語當普通話聽，
+ * 講「我想食蛋糕」只聽出一個「我」字。
+ */
 export function getAsrLanguage(): AsrLanguage {
   try {
     const v = Taro.getStorageSync(STORAGE_KEY_LANG)
     if (v === 'zh' || v === 'yue' || v === 'dialect') return v
   } catch (e) { /* ignore */ }
-  return 'zh'
+  return 'dialect'
 }
 
 export function setAsrLanguage(lang: AsrLanguage): void {
