@@ -1,0 +1,408 @@
+// ============================================================================
+// SOL-48  盲文点显机 —— 5V 微型推拉电磁铁版（8 格 x 6 点 = 48 通道）
+// ----------------------------------------------------------------------------
+// 相对 SG90 版 (cad/braille_display_48.scad) 的三项根本改动：
+//   1. 执行器改为 48 颗 5V 微型推拉电磁铁，竖直单层排列，取消三层凸轮托盘
+//   2. 用 PTFE 软管 + 琴钢线 (Bowden) 做扇形汇聚，柔性传动不再要求
+//      「执行器坐标 == 面板点位坐标」
+//   3. 点高 0.5mm 不再靠凸轮升程，改由「顶针帽 + 限位板 + 面板底面」
+//      的硬限位保证；电磁铁 2mm 行程的多余量由串联压簧吸收
+//
+// ⚠️ 电磁铁本体尺寸 SOL_W/SOL_D/SOL_H 是采购前的假设值，
+//    必须先买 1~2 颗实物量测，改这 3 个常数后重新导出 STL。
+//    见 docs/hardware-bom-solenoid.md 第 9 节「实物量测清单」。
+//
+// 用法：
+//   openscad -D 'PART="panel"' -o stl/panel.stl braille_display_solenoid.scad
+//   或 bash export_stls.sh
+// ============================================================================
+
+PART = "assembly"; // [assembly,cutaway,internals,exploded,bowden,panel,pins,solenoid_card,guide_fan,stop_plate,case_base,case_lid]
+
+$fn = (PART == "assembly" || PART == "cutaway" || PART == "internals" ||
+       PART == "exploded" || PART == "bowden") ? 8 : 12;
+
+EPS = 0.02;
+
+// ---------------------------------------------------------------------------
+// A. 盲文几何 —— GB/T 15720-2008（沿用 SG90 版已通过审查的参数）
+// ---------------------------------------------------------------------------
+N_CELLS    = 8;
+N_DOTS     = N_CELLS * 6;   // 48
+DOT_D      = 1.5;           // 点径 φ1.0~1.6
+DOT_H      = 0.5;           // 点高 0.2~0.5
+DOT_PITCH  = 2.5;           // 点距 2.2~2.8
+CELL_PITCH = 6.0;           // 方中心距 = 点距 2.5 + 方距 3.5（标准下限）
+
+PANEL_W = 68.5;
+PANEL_D = 28;
+PANEL_T = 3;
+PX0 = 12;                   // 第 1 格左列点中心（面板局部坐标）
+PY0 = 11;                   // 第 1 行点中心
+HOLE_D      = 1.5;          // 面板导孔
+STOP_HOLE_D = 1.4;          // 限位板导孔
+
+// ---------------------------------------------------------------------------
+// B. 电磁铁与排列（假设值，待量测）
+// ---------------------------------------------------------------------------
+SOL_W      = 8.3;           // 本体宽 (X)
+SOL_D      = 10;            // 本体深 (Y)
+SOL_H      = 21;            // 本体高 (Z)，含推杆行程方向
+SOL_STROKE = 2;             // 推杆行程
+SOL_ROD_D  = 2;             // 推杆直径
+
+N_COL  = 16;                // 8 格 x 2 列点位
+N_ROW  = 3;                 // 每列 3 行点位
+GRID_X = 9.0;               // 列距：8.3 + 0.7 间隙
+GRID_Y = 11.0;              // 行距：10  + 1.0 间隙
+
+CARD_W = 152;
+CARD_D = 42;
+CARD_T = 3;
+CARD_X0 = 8.5;              // 第 0 列中心（卡座局部坐标）
+CARD_Y0 = 9.5;              // 第 0 行中心
+CARD_SLOT_D = 1;            // 定位浅槽深度
+FAN_T   = 2;                // 软管起点导引板厚度
+FAN_HOLE_D = 1.8;           // PTFE 软管外径定位孔
+
+// ---------------------------------------------------------------------------
+// C. 机箱
+// ---------------------------------------------------------------------------
+CASE_W = 160;
+CASE_D = 50;
+CASE_H = 45.5;
+WALL   = 2;
+BASE_T = 3;
+LID_T  = 3;
+
+CARD_X  = (CASE_W - CARD_W) / 2;    // 4
+CARD_Y  = (CASE_D - CARD_D) / 2;    // 4
+PANEL_X = (CASE_W - PANEL_W) / 2;   // 45.75
+PANEL_Y = (CASE_D - PANEL_D) / 2;   // 11
+
+// ---------------------------------------------------------------------------
+// D. Z 尺寸链 —— 所有 z 由这一节推导，check_dimensions.py 会逐项验算
+// ---------------------------------------------------------------------------
+Z_BASE    = 0;
+Z_CARD    = Z_BASE  + BASE_T;                 // 3
+Z_SOL     = Z_CARD  + CARD_T;                 // 6
+Z_FAN     = Z_SOL   + SOL_H;                  // 27  电磁铁顶面 / 推杆出口
+Z_FAN_TOP = Z_FAN   + FAN_T;                  // 29  软管导引板顶面
+FAN_H     = 12;                               // 27..39 软管走线空间
+Z_STOP    = Z_FAN   + FAN_H;                  // 39
+Z_COLLAR  = Z_STOP  + 2;                      // 41  顶针帽回落位置底面
+COLLAR_T  = 1;
+TRAVEL    = DOT_H;                            // 0.5  帽顶到面板底面 = 点高
+Z_PANEL   = Z_COLLAR + COLLAR_T + TRAVEL;     // 42.5
+Z_LID     = Z_PANEL;                          // 42.5 上盖与面板齐平
+TOTAL_H   = Z_PANEL + PANEL_T;                // 45.5
+
+PIN_D     = 1.2;
+COLLAR_D  = 2.2;
+PIN_LEN   = TOTAL_H - Z_STOP;                 // 6.5
+
+// ---------------------------------------------------------------------------
+// E. 坐标映射函数
+//    i = 0..47,  i = cell*6 + dot
+//    dot 0,1,2 -> 左列 (side=0), row=0,1,2
+//    dot 3,4,5 -> 右列 (side=1), row=0,1,2
+// ---------------------------------------------------------------------------
+function cell_of(i)  = floor(i / 6);
+function bit_of(i)   = i % 6;
+function side_of(i)  = (bit_of(i) < 3) ? 0 : 1;
+function row_of(i)   = (bit_of(i) < 3) ? bit_of(i) : bit_of(i) - 3;
+function col_of(i)   = cell_of(i) * 2 + side_of(i);
+
+// 面板点位（全局坐标）
+function dot_x(i) = PANEL_X + PX0 + cell_of(i) * CELL_PITCH + side_of(i) * DOT_PITCH;
+function dot_y(i) = PANEL_Y + PY0 + row_of(i) * DOT_PITCH;
+
+// 电磁铁中心（全局坐标）
+function sol_x(i) = CARD_X + CARD_X0 + col_of(i) * GRID_X;
+function sol_y(i) = CARD_Y + CARD_Y0 + row_of(i) * GRID_Y;
+
+// ---------------------------------------------------------------------------
+// F. 配色
+// ---------------------------------------------------------------------------
+C_CASE  = [0.20, 0.22, 0.28];
+C_PANEL = [0.58, 0.52, 0.78];
+C_CARD  = [0.90, 0.86, 0.72];
+C_STOP  = [0.44, 0.39, 0.60];
+C_SOL   = [0.25, 0.35, 0.55];
+C_PIN   = [0.85, 0.87, 0.90];
+C_TUBE  = [0.35, 0.72, 0.68];
+C_PCB   = [0.16, 0.45, 0.30];
+
+// ---------------------------------------------------------------------------
+// G. 打印零件
+// ---------------------------------------------------------------------------
+
+/** 触摸面板：48 个一体式锥孔，倒角朝上便于顶针导入 */
+module panel() {
+    difference() {
+        cube([PANEL_W, PANEL_D, PANEL_T]);
+        for (i = [0 : N_DOTS - 1]) {
+            translate([dot_x(i) - PANEL_X, dot_y(i) - PANEL_Y, -EPS])
+                cylinder(r1 = HOLE_D / 2,
+                         r2 = HOLE_D / 2 + 0.35,
+                         h  = PANEL_T + 2 * EPS);
+        }
+    }
+}
+
+/**
+ * 单根顶针：φ1.2 杆 + φ2.2 帽（帽被限位板与面板夹住，行程 = 点高）
+ * 用「全局坐标」，装配视图可直接调用；单件导出时由 pins_plate() 平移回局部。
+ */
+module pin(i) {
+    x = dot_x(i);
+    y = dot_y(i);
+    translate([x, y, Z_STOP])
+        cylinder(r = PIN_D / 2, h = PIN_LEN);
+    translate([x, y, Z_COLLAR])
+        cylinder(r = COLLAR_D / 2, h = COLLAR_T);
+}
+
+/** 48 根顶针 + 0.4mm 连料板（一次打印，装配前剪断连料）
+ *  输出统一为局部坐标，XY 原点与 panel.stl 对齐，Z 从 0 起便于切片。 */
+module pins_plate() {
+    translate([-PANEL_X, -PANEL_Y, -(Z_STOP - 0.4)]) {
+        for (i = [0 : N_DOTS - 1]) pin(i);
+        color(C_PIN)
+            translate([PANEL_X + PX0 - 3, PANEL_Y + PY0 - 3, Z_STOP - 0.4])
+                cube([(N_CELLS - 1) * CELL_PITCH + DOT_PITCH + 6,
+                      2 * DOT_PITCH + 6,
+                      0.4]);
+    }
+}
+
+/**
+ * 限位板：孔位 = 面板点位坐标（不是电磁铁坐标）
+ * 这是与 SG90 版 guide_comb 的关键差别：
+ * 柔性 Bowden 传动负责扇形汇聚，限位板只负责顶针的垂直导向与上限位
+ */
+module stop_plate() {
+    difference() {
+        cube([PANEL_W, PANEL_D, 2]);
+        for (i = [0 : N_DOTS - 1]) {
+            translate([dot_x(i) - PANEL_X, dot_y(i) - PANEL_Y, -EPS])
+                cylinder(r = STOP_HOLE_D / 2, h = 2 + 2 * EPS);
+        }
+    }
+}
+
+/**
+ * 电磁铁卡座：16 列 x 3 行定位浅槽 + 中心出线孔 + 四角 M3 固定孔
+ * 浅槽只做定位，本体用扎带/热熔胶固定；实物量测后再决定是否加卡爪
+ */
+module solenoid_card() {
+    difference() {
+        cube([CARD_W, CARD_D, CARD_T]);
+        for (i = [0 : N_DOTS - 1]) {
+            cx = sol_x(i) - CARD_X;
+            cy = sol_y(i) - CARD_Y;
+            // 1mm 深定位浅槽（顶面）
+            translate([cx - (SOL_W + 0.2) / 2,
+                       cy - (SOL_D + 0.2) / 2,
+                       CARD_T - CARD_SLOT_D])
+                cube([SOL_W + 0.2, SOL_D + 0.2, CARD_SLOT_D + EPS]);
+            // 中心出线 / 推杆让位孔
+            translate([cx, cy, -EPS])
+                cylinder(r = 1.3, h = CARD_T + 2 * EPS);
+        }
+        for (x = [2.5, CARD_W - 2.5])
+            for (y = [2.5, CARD_D - 2.5])
+                translate([x, y, -EPS])
+                    cylinder(r = 1.6, h = CARD_T + 2 * EPS);
+    }
+}
+
+/** 软管起点导引板：48 个 φ1.8 孔，按电磁铁坐标（扇形展开的起点） */
+module guide_fan() {
+    difference() {
+        cube([CARD_W, CARD_D, FAN_T]);
+        for (i = [0 : N_DOTS - 1]) {
+            translate([sol_x(i) - CARD_X, sol_y(i) - CARD_Y, -EPS])
+                cylinder(r = FAN_HOLE_D / 2, h = FAN_T + 2 * EPS);
+        }
+        for (x = [2.5, CARD_W - 2.5])
+            for (y = [2.5, CARD_D - 2.5])
+                translate([x, y, -EPS])
+                    cylinder(r = 1.6, h = FAN_T + 2 * EPS);
+    }
+}
+
+/** 机箱底座：2mm 壁 + 3mm 底 + 前面电源/USB 开孔 */
+module case_base() {
+    difference() {
+        cube([CASE_W, CASE_D, CASE_H]);
+        translate([WALL, WALL, BASE_T])
+            cube([CASE_W - 2 * WALL, CASE_D - 2 * WALL, CASE_H - BASE_T + EPS]);
+        // 前面板：DC 电源插座 + ESP32 USB 出线
+        translate([CASE_W / 2 - 9, -EPS, 12])
+            cube([18, WALL + 2 * EPS, 9]);
+        // 四角 M3 通孔（与卡座对齐）
+        for (x = [CARD_X + 2.5, CARD_X + CARD_W - 2.5])
+            for (y = [CARD_Y + 2.5, CARD_Y + CARD_D - 2.5])
+                translate([x, y, -EPS])
+                    cylinder(r = 1.6, h = BASE_T + 2 * EPS);
+    }
+}
+
+/** 上盖围框：开窗嵌入面板，上盖顶面与面板顶面齐平，盲点不被遮挡 */
+module case_lid() {
+    difference() {
+        cube([CASE_W, CASE_D, LID_T]);
+        translate([PANEL_X - 0.4, PANEL_Y - 0.4, -EPS])
+            cube([PANEL_W + 0.8, PANEL_D + 0.8, LID_T + 2 * EPS]);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// H. 非打印件（仅用于预览 / 装配说明）
+// ---------------------------------------------------------------------------
+
+/** 单颗电磁铁示意：本体 + 推杆 */
+module solenoid(i) {
+    translate([sol_x(i) - SOL_W / 2, sol_y(i) - SOL_D / 2, Z_SOL]) {
+        color(C_SOL) cube([SOL_W, SOL_D, SOL_H - SOL_STROKE]);
+        color([0.75, 0.78, 0.82])
+            translate([SOL_W / 2, SOL_D / 2, SOL_H - SOL_STROKE])
+                cylinder(r = SOL_ROD_D / 2, h = SOL_STROKE);
+    }
+}
+
+/** 两点之间的圆柱（把 +Z 对齐到 p2-p1） */
+module rod(p1, p2, r) {
+    d  = p2 - p1;
+    L  = norm(d);
+    az = atan2(d[1], d[0]);
+    el = atan2(sqrt(d[0] * d[0] + d[1] * d[1]), d[2]);
+    translate(p1)
+        rotate([0, 0, az])
+            rotate([0, el, 0])
+                cylinder(r = r, h = L);
+}
+
+/**
+ * 单路 Bowden 示意：竖直出管 -> 斜向汇聚 -> 竖直进限位板
+ * ⚠️ 示意用直线段；实装必须用平滑弯曲，最小弯曲半径 >= 15mm
+ */
+module bowden(i) {
+    p0 = [sol_x(i), sol_y(i), Z_FAN_TOP];
+    p1 = [sol_x(i), sol_y(i), Z_FAN_TOP + 3];
+    p2 = [dot_x(i), dot_y(i), Z_STOP - 1.5];
+    p3 = [dot_x(i), dot_y(i), Z_STOP];
+    color(C_TUBE, 0.75) {
+        rod(p0, p1, 0.8);
+        rod(p1, p2, 0.8);
+        rod(p2, p3, 0.8);
+    }
+    // 串联压簧座（吸收 2mm 行程中多出的 1.5mm）
+    color([0.85, 0.65, 0.30])
+        translate([dot_x(i), dot_y(i), Z_STOP - 2.5])
+            cylinder(r = 1.2, h = 1.0);
+}
+
+module solenoid_bank() {
+    for (i = [0 : N_DOTS - 1]) solenoid(i);
+}
+
+module pcb_layer() {
+    color(C_PCB)
+        translate([10, 6, 0])
+            cube([46, 32, 1.6]);
+    color([0.85, 0.85, 0.85])
+        translate([14, 10, 1.6])
+            cube([20, 18, 3]);
+}
+
+// ---------------------------------------------------------------------------
+// I. 组合视图
+// ---------------------------------------------------------------------------
+module assembly(cut = 0.0, with_case = true) {
+    if (with_case) {
+        if (cut > 0)
+            color([C_CASE[0], C_CASE[1], C_CASE[2], cut]) case_base();
+        else
+            color(C_CASE) case_base();
+    }
+
+    translate([CARD_X, CARD_Y, Z_CARD])
+        color(C_CARD) solenoid_card();
+
+    solenoid_bank();
+
+    translate([CARD_X, CARD_Y, Z_FAN])
+        color([0.55, 0.60, 0.68]) guide_fan();
+
+    translate([PANEL_X, PANEL_Y, Z_STOP])
+        color(C_STOP) stop_plate();
+
+    for (i = [0 : N_DOTS - 1]) color(C_PIN) pin(i);
+
+    translate([PANEL_X, PANEL_Y, Z_PANEL])
+        color(C_PANEL) panel();
+
+    if (with_case) {
+        if (cut > 0)
+            translate([0, 0, Z_LID])
+                color([C_CASE[0], C_CASE[1], C_CASE[2], cut]) case_lid();
+        else
+            translate([0, 0, Z_LID])
+                color(C_CASE) case_lid();
+    }
+}
+
+/** 软管走线视图：不画外壳，突出 48 路扇形汇聚 */
+module bowden_view() {
+    translate([CARD_X, CARD_Y, Z_CARD])
+        color(C_CARD) solenoid_card();
+    solenoid_bank();
+    translate([CARD_X, CARD_Y, Z_FAN])
+        color([0.55, 0.60, 0.68]) guide_fan();
+    for (i = [0 : N_DOTS - 1]) bowden(i);
+    translate([PANEL_X, PANEL_Y, Z_STOP])
+        color(C_STOP, 0.65) stop_plate();
+    for (i = [0 : N_DOTS - 1]) color(C_PIN) pin(i);
+    translate([PANEL_X, PANEL_Y, Z_PANEL])
+        color(C_PANEL, 0.45) panel();
+}
+
+/** 爆炸图：沿 Z 拉开 9 层 */
+module exploded() {
+    EX = 470;
+    color([0.80, 0.80, 0.80, 0.30])
+        for (x = [CARD_X + 2.5, CARD_X + CARD_W - 2.5])
+            for (y = [CARD_Y + 2.5, CARD_Y + CARD_D - 2.5])
+                translate([x, y, 0]) cylinder(r = 0.8, h = EX);
+
+    color(C_CASE) case_base();
+    translate([0, 0, 55]) pcb_layer();
+    translate([CARD_X, CARD_Y, 95])  color(C_CARD) solenoid_card();
+    translate([0, 0, 140])           solenoid_bank();
+    translate([CARD_X, CARD_Y, 205]) color([0.55, 0.60, 0.68]) guide_fan();
+    translate([0, 0, 250])
+        for (i = [0 : N_DOTS - 1]) bowden(i);
+    translate([PANEL_X, PANEL_Y, 320]) color(C_STOP) stop_plate();
+    translate([0, 0, 360])
+        for (i = [0 : N_DOTS - 1]) color(C_PIN) pin(i);
+    translate([PANEL_X, PANEL_Y, 400]) color(C_PANEL) panel();
+    translate([0, 0, 440])            color(C_CASE) case_lid();
+}
+
+// ---------------------------------------------------------------------------
+// J. 输出分支
+// ---------------------------------------------------------------------------
+if      (PART == "assembly")       assembly();
+else if (PART == "cutaway")        assembly(0.18);
+else if (PART == "internals")      assembly(0, false);
+else if (PART == "bowden")         bowden_view();
+else if (PART == "exploded")       exploded();
+else if (PART == "panel")          panel();
+else if (PART == "pins")           pins_plate();
+else if (PART == "solenoid_card")  solenoid_card();
+else if (PART == "guide_fan")      guide_fan();
+else if (PART == "stop_plate")     stop_plate();
+else if (PART == "case_base")      case_base();
+else if (PART == "case_lid")       case_lid();

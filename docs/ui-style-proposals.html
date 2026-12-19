@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>盲文溝通 · 介面風格提案（四案平行比較）</title>
+<style>
+:root{
+  --page:#F3F1EC; --paper:#FBF9F4; --ink:#1B1A17; --muted:#6F6A61;
+  --rule:#DAD5CA; --rule-soft:#E8E3D9; --tag:#E7E1D5;
+  --sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+  --serif:Georgia,"Songti SC","Noto Serif CJK SC","Source Han Serif SC",serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+.wrap{max-width:1480px;margin:0 auto;padding:56px 44px 96px}
+.eyebrow{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted)}
+.masthead{display:flex;align-items:flex-end;justify-content:space-between;gap:32px;border-bottom:1px solid var(--rule);padding-bottom:28px;margin-bottom:32px}
+.masthead h1{font:500 44px/1.12 var(--serif);letter-spacing:-.02em;margin:10px 0 8px}
+.masthead p{margin:0;font-size:14px;line-height:1.7;color:var(--muted);max-width:620px}
+.stamp{text-align:right;font-size:12px;line-height:1.9;color:var(--muted);white-space:nowrap}
+.stamp b{display:block;font:500 15px var(--serif);color:var(--ink);letter-spacing:.04em}
+
+.baseline{display:flex;flex-wrap:wrap;align-items:center;gap:16px;padding:16px 20px;border:1px solid var(--rule);background:var(--paper);margin-bottom:34px}
+.baseline .label{font-size:12px;color:var(--muted);letter-spacing:.06em}
+.sw{display:inline-flex;align-items:center;gap:7px;font-size:11px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted)}
+.sw i{width:14px;height:14px;border-radius:3px;border:1px solid rgba(0,0,0,.08)}
+.baseline .note{font-size:12px;color:var(--muted);margin-left:auto}
+
+.spec{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);margin-bottom:44px}
+.spec div{background:var(--paper);padding:18px 18px 20px}
+.spec h3{margin:0 0 8px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:500}
+.spec p{margin:0;font-size:12.5px;line-height:1.7}
+
+.section-head{display:flex;align-items:baseline;gap:14px;margin-bottom:22px}
+.section-head h2{font:500 24px var(--serif);margin:0;letter-spacing:-.01em}
+.section-head span{font-size:12px;color:var(--muted)}
+
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+.case{background:var(--paper);border:1px solid var(--rule);display:flex;flex-direction:column;min-width:0}
+.case-head{padding:22px 20px 18px;border-bottom:1px solid var(--rule-soft)}
+.case-no{font:500 12px var(--serif);letter-spacing:.16em;color:var(--muted)}
+.case-head h3{font:500 25px/1.2 var(--serif);margin:8px 0 4px;letter-spacing:-.01em}
+.case-dir{font-size:11px;letter-spacing:.08em;color:var(--muted);text-transform:uppercase}
+.case-line{font-size:12.5px;line-height:1.7;color:var(--muted);margin:12px 0 0}
+
+.stage{padding:24px 16px 22px;background:#EAE6DC;border-bottom:1px solid var(--rule-soft);display:flex;justify-content:center}
+.phone{width:100%;max-width:290px;border:7px solid var(--frame);border-radius:28px;background:var(--bg);color:var(--text);overflow:hidden;box-shadow:0 16px 34px rgba(28,25,20,.16)}
+.ph-status{height:24px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;font-size:9px;letter-spacing:.04em;color:var(--muted);font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.ph-signal{display:flex;align-items:center;gap:3px}
+.ph-signal i{display:block;width:3px;background:var(--muted);border-radius:1px}
+.ph-signal i:nth-child(1){height:4px}.ph-signal i:nth-child(2){height:6px}.ph-signal i:nth-child(3){height:8px}.ph-signal i:nth-child(4){height:10px}
+.ph-batt{width:14px;height:7px;border:1px solid var(--muted);border-radius:2px;position:relative}
+.ph-batt::after{content:"";position:absolute;left:1px;top:1px;bottom:1px;width:8px;background:var(--muted)}
+.ph-nav{height:34px;display:flex;align-items:center;justify-content:center;position:relative;border-bottom:1px solid var(--line)}
+.ph-nav b{font-size:12px;font-weight:500;letter-spacing:.06em}
+.ph-nav span{position:absolute;right:12px;font-size:10px;color:var(--muted)}
+.ph-body{padding:12px 12px 10px}
+
+.ph-voice{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 10px 10px;text-align:center}
+.wave{display:flex;align-items:center;justify-content:center;gap:4px;height:62px}
+.wave i{display:block;width:5px;height:12px;border-radius:3px;background:var(--accent);opacity:.42}
+.wave i:nth-child(4n+2){height:22px}.wave i:nth-child(4n+3){height:32px}.wave i:nth-child(4n+4){height:17px}
+.wave.live i{opacity:1;animation:pulse 1.05s ease-in-out infinite;animation-delay:calc(var(--i) * 55ms)}
+@keyframes pulse{0%,100%{transform:scaleY(.55)}50%{transform:scaleY(1.35)}}
+@media (prefers-reduced-motion:reduce){.wave.live i{animation:none;opacity:.85}}
+.ph-hint{font-size:9.5px;line-height:1.6;color:var(--muted);display:block;margin-top:2px}
+.ph-rec{display:inline-flex;align-items:center;gap:5px;font-size:9px;letter-spacing:.1em;color:var(--accent);margin-bottom:6px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.ph-rec i{width:6px;height:6px;border-radius:50%;background:var(--accent)}
+
+.ph-row{display:flex;align-items:center;gap:6px;padding:10px 2px;font-size:9.5px;color:var(--muted)}
+.ph-row .dot{width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.ph-row .dev{margin-left:auto;display:flex;align-items:center;gap:4px;color:var(--accent)}
+.ph-row .dev i{width:5px;height:5px;border:1px solid var(--accent);border-radius:1px}
+.ph-actions{display:flex;gap:8px;margin-bottom:12px}
+.ph-btn{flex:1;padding:9px 4px;border-radius:var(--rb);font-size:10.5px;text-align:center;letter-spacing:.04em;border:1px solid var(--line)}
+.ph-btn.primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:500}
+.ph-btn.ghost{color:var(--text);background:transparent}
+
+.ph-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:10px;margin-bottom:10px}
+.ph-title{display:flex;align-items:center;justify-content:space-between;font-size:9.5px;letter-spacing:.08em;color:var(--muted);margin-bottom:8px}
+.ph-title em{font-style:normal;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.ph-para{font-size:10.5px;line-height:1.75;margin:0 0 5px}
+.ph-interim{font-size:10.5px;line-height:1.75;color:var(--muted);font-style:italic}
+
+.cells{display:flex;gap:4px;justify-content:space-between}
+.cell{width:26px;height:36px;border:1px solid var(--line);border-radius:3px;background:var(--cell-bg);display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,1fr);place-items:center;padding:3px}
+.cell i{width:6px;height:6px;border-radius:50%;display:block;border:1px solid var(--dot-off)}
+.cell i.on{background:var(--dot-on);border-color:var(--dot-on);box-shadow:0 1px 2px rgba(0,0,0,.22)}
+.ph-foot{font-size:8.5px;color:var(--muted);text-align:center;margin-top:7px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.ph-quick{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px}
+.ph-chip{font-size:9px;padding:5px 9px;border:1px solid var(--line);border-radius:20px;color:var(--text);background:var(--surface)}
+.ph-tab{display:flex;border-top:1px solid var(--line);padding:8px 0 10px;margin-top:2px}
+.ph-tab div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:8px;color:var(--muted)}
+.ph-tab div.on{color:var(--accent)}
+.ph-tab s{width:9px;height:9px;border:1px solid currentColor;border-radius:2px;display:block;text-decoration:none}
+.ph-tab div.on s{background:currentColor}
+
+.case-a{--bg:#10161A;--surface:#182127;--soft:#222C33;--text:#F2EDE3;--muted:#A8B2B4;--accent:#E8A33D;--on-accent:#10161A;--line:#2C3840;--frame:#080C0F;--r:4px;--rb:3px;--cell-bg:#0D1317;--dot-on:#E8A33D;--dot-off:#3A464E}
+.case-b{--bg:#F4EFE4;--surface:#FBF8F1;--soft:#EDE5D6;--text:#1E1B16;--muted:#6B6255;--accent:#A83A2B;--on-accent:#FBF8F1;--line:#D8CEBB;--frame:#E0D6C3;--r:0px;--rb:0px;--cell-bg:#FFFDF7;--dot-on:#1E1B16;--dot-off:#CFC4AF}
+.case-c{--bg:#EDF1EC;--surface:#F8FAF7;--soft:#E1E9E2;--text:#18332E;--muted:#5B6F68;--accent:#1F5B4E;--on-accent:#F8FAF7;--line:#CBD8D0;--frame:#DCE5DD;--r:14px;--rb:22px;--cell-bg:#F2F6F1;--dot-on:#1F5B4E;--dot-off:#B9C9BF}
+.case-d{--bg:#EEF1F2;--surface:#F9FAFB;--soft:#E3E8EA;--text:#1C2429;--muted:#5C686E;--accent:#145C8A;--on-accent:#FFFFFF;--line:#CFD8DC;--frame:#D5DDE0;--r:2px;--rb:2px;--cell-bg:#FFFFFF;--dot-on:#145C8A;--dot-off:#B8C4CA}
+
+.case-a .ph-voice{border-left:2px solid var(--accent)}
+.case-a .wave i{width:3px;border-radius:1px}
+.case-b .ph-voice{border-top:2px solid var(--accent);border-bottom:1px solid var(--line)}
+.case-b .wave i{width:2px;background:var(--text);opacity:.55;border-radius:0}
+.case-b .wave.live i{opacity:.9}
+.case-b .ph-btn.primary{background:var(--accent);letter-spacing:.14em}
+.case-b .ph-card{border-top:1px solid var(--line);border-left:0;border-right:0;border-bottom:0;border-radius:0;padding:10px 2px 8px;background:transparent}
+.case-c .ph-voice{box-shadow:inset 0 1px 0 rgba(255,255,255,.8)}
+.case-c .wave i{width:6px;border-radius:6px}
+.case-c .cell{border-radius:8px}
+.case-d .wave i{border-radius:0;width:4px}
+.case-d .ph-voice{background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:16px 16px}
+.case-d .ph-btn{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.08em}
+.case-d .cell i{border-radius:0}
+
+.meta{padding:18px 20px 20px;display:flex;flex-direction:column;gap:12px;flex:1}
+.tokens{display:flex;gap:5px;flex-wrap:wrap}
+.tok{width:30px;height:30px;border-radius:3px;border:1px solid rgba(0,0,0,.1);position:relative}
+.tok span{position:absolute;top:34px;left:-2px;font:9px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted);white-space:nowrap}
+.tokens-wrap{padding-bottom:18px}
+.kv{display:grid;grid-template-columns:56px 1fr;gap:6px 10px;font-size:11.5px;line-height:1.65}
+.kv dt{color:var(--muted);letter-spacing:.04em}
+.kv dd{margin:0}
+.contrast{font:10.5px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted);border-top:1px dashed var(--rule);padding-top:10px}
+.contrast b{color:var(--ink);font-weight:500}
+.risk{font-size:11.5px;line-height:1.7;padding:10px 12px;background:#F1ECE2;border-left:2px solid #B08D57}
+
+.matrix{width:100%;border-collapse:collapse;margin-top:6px;font-size:12.5px}
+.matrix th,.matrix td{text-align:left;padding:13px 14px;border-bottom:1px solid var(--rule-soft);vertical-align:top;line-height:1.65}
+.matrix thead th{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:500;border-bottom:1px solid var(--rule)}
+.matrix tbody th{font:500 14px var(--serif);white-space:nowrap}
+.matrix td:nth-child(3){color:var(--muted)}
+.pick{display:inline-block;font-size:10px;letter-spacing:.08em;padding:3px 8px;border:1px solid var(--rule);color:var(--muted)}
+
+.notes{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:44px;border-top:1px solid var(--rule);padding-top:30px}
+.notes h2{font:500 20px var(--serif);margin:0 0 14px}
+.notes ul{margin:0;padding-left:18px;font-size:12.5px;line-height:1.9;color:var(--muted)}
+.notes li b{color:var(--ink);font-weight:500}
+.files{font:11.5px/1.9 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted);background:var(--paper);border:1px solid var(--rule);padding:14px 18px;margin-top:12px}
+footer{margin-top:52px;padding-top:20px;border-top:1px solid var(--rule);display:flex;justify-content:space-between;gap:20px;font-size:11.5px;color:var(--muted);line-height:1.7}
+@media(max-width:1180px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.spec{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:680px){.wrap{padding:32px 18px 64px}.grid{grid-template-columns:1fr}.spec{grid-template-columns:1fr}.notes{grid-template-columns:1fr}.masthead{flex-direction:column;align-items:flex-start}.stamp{text-align:left}.baseline .note{margin-left:0}.masthead h1{font-size:34px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="masthead">
+    <div>
+      <div class="eyebrow">Braille comm · interface directions · v1</div>
+      <h1>介面風格提案</h1>
+      <p>四案平行比較。同樣的通話頁內容、同樣的元件結構，只換設計語言——方便直接看配色、字階、波形與盲文點陣的差異。目前<b>尚未修改任何專案樣式</b>。</p>
+      <p style="margin:10px 0 0;font-size:12.5px;line-height:1.7;color:#A83A2B">⚠ 本檔只處理<b>視覺風格</b>。版面與功能分佈的重設計另見 <a href="ui-layout-redesign.html" style="color:#A83A2B">ui-layout-redesign.html</a>——先定結構，再套風格。</p>
+    </div>
+    <div class="stamp">
+      <b>2026 / 11 / 18</b>
+      通話頁 = Operate surface<br>
+      科普頁 = Read surface<br>
+      狀態：待選定
+    </div>
+  </div>
+
+  <div class="baseline">
+    <span class="label">現況 baseline（要換掉的對象）</span>
+    <span class="sw"><i style="background:#409eff"></i>#409eff</span>
+    <span class="sw"><i style="background:#67c23a"></i>#67c23a</span>
+    <span class="sw"><i style="background:#f56c6c"></i>#f56c6c</span>
+    <span class="sw"><i style="background:#f5f7fa"></i>#f5f7fa</span>
+    <span class="note">Element-UI 預設色 + 灰底圓角卡片，正是「AI 味／廉價感」的來源；四案都會整組替換。</span>
+  </div>
+
+  <div class="spec">
+    <div><h3>0 · Scene</h3><p>通話頁 Operate：可預測、穩定密度、不破格；科普頁 Read：線性閱讀路徑。</p></div>
+    <div><h3>1 · Purpose</h3><p>聾盲人士與一般使用者的雙向觸覺溝通。狀態不可只靠顏色，觸控區與對比度是硬需求。</p></div>
+    <div><h3>2 · Direction</h3><p>每案只鎖定一個極端調性，不混搭；禁用紫／藍紫漸層、禁用 emoji 圖示。</p></div>
+    <div><h3>3 · Typography</h3><p>明確覆寫「禁用系統字體」：小程序不能外鏈 Web 字體，改靠宋體／等寬／黑體字族差異 + 字階、字重、字距。</p></div>
+    <div><h3>4 · Layout</h3><p>單一 750rpx 設計寬；間距 8/16/24/40/64rpx；主色 60 / 輔助 30 / 強調 10。</p></div>
+  </div>
+
+  <div class="section-head"><h2>四款方向</h2><span>畫面為「錄音中」狀態示意；待機時波形完全靜止（沿用你上次的要求）</span></div>
+
+  <div class="grid">
+
+    <article class="case case-a">
+      <div class="case-head">
+        <div class="case-no">DIRECTION A</div>
+        <h3>墨夜 · 觸感</h3>
+        <div class="case-dir">Brutally minimal + Industrial</div>
+        <p class="case-line">把介面當成一塊觸讀板：暗底、暖白大字，唯一銳利色留給正在發聲的那一刻。</p>
+      </div>
+      <div class="stage">
+        <div class="phone">
+          <div class="ph-status"><span>9:41</span><span class="ph-signal"><i></i><i></i><i></i><i></i><span class="ph-batt"></span></span></div>
+          <div class="ph-nav"><b>語音溝通</b><span>設定</span></div>
+          <div class="ph-body">
+            <div class="ph-voice">
+              <div class="ph-rec"><i></i>REC 00:08</div>
+              <div class="wave live"></div>
+              <span class="ph-hint">正在聆聽…文字會陸續出現，按「停止並定稿」</span>
+            </div>
+            <div class="ph-row"><span class="dot"></span><span>即時識別</span><span class="dev"><i></i>盲文設備已連接</span></div>
+            <div class="ph-actions"><span class="ph-btn primary">停止並定稿</span><span class="ph-btn ghost">結束</span></div>
+            <div class="ph-card">
+              <div class="ph-title"><span>實時轉寫</span><em>02 / 02</em></div>
+              <p class="ph-para">你好，我想確認今天下午的課堂安排。</p>
+              <p class="ph-para">好的，我們三點在電腦室見。</p>
+              <span class="ph-interim">還是改到四點比較方便…</span>
+            </div>
+            <div class="ph-card">
+              <div class="ph-title"><span>盲文點陣</span><em>08 / 14</em></div>
+              <div class="cells"></div>
+              <div class="ph-foot">共 2 屏 · 第 1 屏顯示中</div>
+            </div>
+            <div class="ph-quick"><span class="ph-chip">好</span><span class="ph-chip">謝謝</span><span class="ph-chip">請再說一次</span></div>
+            <div class="ph-tab"><div class="on"><s></s>通話</div><div><s></s>盲文</div><div><s></s>輸入</div><div><s></s>科普</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="meta">
+        <div class="tokens-wrap"><div class="tokens">
+          <span class="tok" style="background:#10161A"><span>底</span></span>
+          <span class="tok" style="background:#182127"><span>面</span></span>
+          <span class="tok" style="background:#F2EDE3"><span>字</span></span>
+          <span class="tok" style="background:#A8B2B4"><span>次</span></span>
+          <span class="tok" style="background:#E8A33D"><span>強</span></span>
+        </div></div>
+        <dl class="kv">
+          <dt>記憶點</dt><dd>盲文凸點以琥珀實體化，點陣視窗像一塊會發光的觸讀板</dd>
+          <dt>字階</dt><dd>標題 40rpx／正文 30rpx／輔助 24rpx，字距 −0.02em</dd>
+          <dt>動效</dt><dd>波形 1.05s 錯峰 55ms；入場 3 組、每組 80ms</dd>
+          <dt>改動量</dt><dd>大（暗色主題要連科普頁、輸入頁一起換）</dd>
+        </dl>
+        <div class="risk">代價：戶外強光下暗底可讀性較差；OLED 省電，但要另外驗證色彩辨識。</div>
+        <div class="contrast">實測對比 <b>正文 15.63:1</b> · 次要 8.42:1 · 強調 8.45:1 · 全數 ≥ 4.5:1</div>
+      </div>
+    </article>
+
+    <article class="case case-b">
+      <div class="case-head">
+        <div class="case-no">DIRECTION B</div>
+        <h3>紙感 · 校園</h3>
+        <div class="case-dir">Editorial / magazine</div>
+        <p class="case-line">像一頁印得很好的教材：米白紙、墨黑正文、朱紅只有「定稿」那一刻出現。</p>
+      </div>
+      <div class="stage">
+        <div class="phone">
+          <div class="ph-status"><span>9:41</span><span class="ph-signal"><i></i><i></i><i></i><i></i><span class="ph-batt"></span></span></div>
+          <div class="ph-nav"><b>語音溝通</b><span>設定</span></div>
+          <div class="ph-body">
+            <div class="ph-voice">
+              <div class="ph-rec"><i></i>REC 00:08</div>
+              <div class="wave live"></div>
+              <span class="ph-hint">正在聆聽…文字會陸續出現，按「停止並定稿」</span>
+            </div>
+            <div class="ph-row"><span class="dot"></span><span>即時識別</span><span class="dev"><i></i>盲文設備已連接</span></div>
+            <div class="ph-actions"><span class="ph-btn primary">停止並定稿</span><span class="ph-btn ghost">結束</span></div>
+            <div class="ph-card">
+              <div class="ph-title"><span>實時轉寫</span><em>02 / 02</em></div>
+              <p class="ph-para">你好，我想確認今天下午的課堂安排。</p>
+              <p class="ph-para">好的，我們三點在電腦室見。</p>
+              <span class="ph-interim">還是改到四點比較方便…</span>
+            </div>
+            <div class="ph-card">
+              <div class="ph-title"><span>盲文點陣</span><em>08 / 14</em></div>
+              <div class="cells"></div>
+              <div class="ph-foot">共 2 屏 · 第 1 屏顯示中</div>
+            </div>
+            <div class="ph-quick"><span class="ph-chip">好</span><span class="ph-chip">謝謝</span><span class="ph-chip">請再說一次</span></div>
+            <div class="ph-tab"><div class="on"><s></s>通話</div><div><s></s>盲文</div><div><s></s>輸入</div><div><s></s>科普</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="meta">
+        <div class="tokens-wrap"><div class="tokens">
+          <span class="tok" style="background:#F4EFE4"><span>底</span></span>
+          <span class="tok" style="background:#FBF8F1"><span>面</span></span>
+          <span class="tok" style="background:#1E1B16"><span>字</span></span>
+          <span class="tok" style="background:#6B6255"><span>次</span></span>
+          <span class="tok" style="background:#A83A2B"><span>強</span></span>
+        </div></div>
+        <dl class="kv">
+          <dt>記憶點</dt><dd>朱紅印章式「定稿」按鈕 + 髮絲規則線，段落像排版過的講義</dd>
+          <dt>字階</dt><dd>宋體標題 42rpx／正文 30rpx、行高 1.75、字距 0.02em</dd>
+          <dt>動效</dt><dd>近乎不動；只有定稿時一條規則線由左掃過 320ms</dd>
+          <dt>改動量</dt><dd>中（去圓角、去陰影、換字族，結構完全不动）</dd>
+        </dl>
+        <div class="risk">代價：淺底在戶外反光；宋體在部分 Android 機型會回退，需準備黑體後備。</div>
+        <div class="contrast">實測對比 <b>正文 14.97:1</b> · 次要 5.23:1 · 強調 5.54:1 · 全數 ≥ 4.5:1</div>
+      </div>
+    </article>
+
+    <article class="case case-c">
+      <div class="case-head">
+        <div class="case-no">DIRECTION C</div>
+        <h3>青瓷 · 靜謐</h3>
+        <div class="case-dir">Luxury / refined + Organic</div>
+        <p class="case-line">最「貴氣」的一款：青瓷釉面、深松綠、銅金只做髮絲線，大留白撐起質感。</p>
+      </div>
+      <div class="stage">
+        <div class="phone">
+          <div class="ph-status"><span>9:41</span><span class="ph-signal"><i></i><i></i><i></i><i></i><span class="ph-batt"></span></span></div>
+          <div class="ph-nav"><b>語音溝通</b><span>設定</span></div>
+          <div class="ph-body">
+            <div class="ph-voice">
+              <div class="ph-rec"><i></i>REC 00:08</div>
+              <div class="wave live"></div>
+              <span class="ph-hint">正在聆聽…文字會陸續出現，按「停止並定稿」</span>
+            </div>
+            <div class="ph-row"><span class="dot"></span><span>即時識別</span><span class="dev"><i></i>盲文設備已連接</span></div>
+            <div class="ph-actions"><span class="ph-btn primary">停止並定稿</span><span class="ph-btn ghost">結束</span></div>
+            <div class="ph-card">
+              <div class="ph-title"><span>實時轉寫</span><em>02 / 02</em></div>
+              <p class="ph-para">你好，我想確認今天下午的課堂安排。</p>
+              <p class="ph-para">好的，我們三點在電腦室見。</p>
+              <span class="ph-interim">還是改到四點比較方便…</span>
+            </div>
+            <div class="ph-card">
+              <div class="ph-title"><span>盲文點陣</span><em>08 / 14</em></div>
+              <div class="cells"></div>
+              <div class="ph-foot">共 2 屏 · 第 1 屏顯示中</div>
+            </div>
+            <div class="ph-quick"><span class="ph-chip">好</span><span class="ph-chip">謝謝</span><span class="ph-chip">請再說一次</span></div>
+            <div class="ph-tab"><div class="on"><s></s>通話</div><div><s></s>盲文</div><div><s></s>輸入</div><div><s></s>科普</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="meta">
+        <div class="tokens-wrap"><div class="tokens">
+          <span class="tok" style="background:#EDF1EC"><span>底</span></span>
+          <span class="tok" style="background:#F8FAF7"><span>面</span></span>
+          <span class="tok" style="background:#18332E"><span>字</span></span>
+          <span class="tok" style="background:#B08D57"><span>金</span></span>
+          <span class="tok" style="background:#1F5B4E"><span>強</span></span>
+        </div></div>
+        <dl class="kv">
+          <dt>記憶點</dt><dd>點陣視窗做成一枚圓潤硯台，銅金髮絲線只出現在分隔處</dd>
+          <dt>字階</dt><dd>標題 38rpx／正文 30rpx／輔助 24rpx，圓角 28rpx 起</dd>
+          <dt>動效</dt><dd>波形 1.2s 柔和呼吸；按鈕按壓 180ms 回彈</dd>
+          <dt>改動量</dt><dd>中（圓角與間距體系要重設）</dd>
+        </dl>
+        <div class="risk">代價：綠色語義容易和舊版 #67c23a 混在一起，狀態色必須整組換掉，不能只改底色。</div>
+        <div class="contrast">實測對比 <b>正文 11.85:1</b> · 次要 4.69:1 · 白字／強調 7.88:1 · 全數 ≥ 4.5:1</div>
+      </div>
+    </article>
+
+    <article class="case case-d">
+      <div class="case-head">
+        <div class="case-no">DIRECTION D</div>
+        <h3>儀器 · 精密</h3>
+        <div class="case-dir">Industrial / utilitarian</div>
+        <p class="case-line">把六點位當工程圖看：等寬計時、網格底、1–6 標註，像一台真正的點顯機面板。</p>
+      </div>
+      <div class="stage">
+        <div class="phone">
+          <div class="ph-status"><span>9:41</span><span class="ph-signal"><i></i><i></i><i></i><i></i><span class="ph-batt"></span></span></div>
+          <div class="ph-nav"><b>語音溝通</b><span>設定</span></div>
+          <div class="ph-body">
+            <div class="ph-voice">
+              <div class="ph-rec"><i></i>REC 00:08</div>
+              <div class="wave live"></div>
+              <span class="ph-hint">正在聆聽…文字會陸續出現，按「停止並定稿」</span>
+            </div>
+            <div class="ph-row"><span class="dot"></span><span>即時識別</span><span class="dev"><i></i>盲文設備已連接</span></div>
+            <div class="ph-actions"><span class="ph-btn primary">停止並定稿</span><span class="ph-btn ghost">結束</span></div>
+            <div class="ph-card">
+              <div class="ph-title"><span>實時轉寫</span><em>02 / 02</em></div>
+              <p class="ph-para">你好，我想確認今天下午的課堂安排。</p>
+              <p class="ph-para">好的，我們三點在電腦室見。</p>
+              <span class="ph-interim">還是改到四點比較方便…</span>
+            </div>
+            <div class="ph-card">
+              <div class="ph-title"><span>盲文點陣</span><em>08 / 14</em></div>
+              <div class="cells"></div>
+              <div class="ph-foot">共 2 屏 · 第 1 屏顯示中</div>
+            </div>
+            <div class="ph-quick"><span class="ph-chip">好</span><span class="ph-chip">謝謝</span><span class="ph-chip">請再說一次</span></div>
+            <div class="ph-tab"><div class="on"><s></s>通話</div><div><s></s>盲文</div><div><s></s>輸入</div><div><s></s>科普</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="meta">
+        <div class="tokens-wrap"><div class="tokens">
+          <span class="tok" style="background:#EEF1F2"><span>底</span></span>
+          <span class="tok" style="background:#F9FAFB"><span>面</span></span>
+          <span class="tok" style="background:#1C2429"><span>字</span></span>
+          <span class="tok" style="background:#5C686E"><span>次</span></span>
+          <span class="tok" style="background:#145C8A"><span>強</span></span>
+        </div></div>
+        <dl class="kv">
+          <dt>記憶點</dt><dd>點位 1–6 工程標註 + 等寬 REC 計時 + 16rpx 座標網格</dd>
+          <dt>字階</dt><dd>等寬數字 26rpx／正文 30rpx／標題 34rpx，tabular-nums</dd>
+          <dt>動效</dt><dd>波形階梯式跳動 900ms；無淡入、無彈簧</dd>
+          <dt>改動量</dt><dd>中（要加網格底與點位標註，其餘沿用）</dd>
+        </dl>
+        <div class="risk">代價：儀器感對家長／學生偏冷，科普頁要另外軟化，否則整套會像後台。</div>
+        <div class="contrast">實測對比 <b>正文 13.87:1</b> · 次要 5.05:1 · 白字／強調 7.17:1 · 全數 ≥ 4.5:1</div>
+      </div>
+    </article>
+
+  </div>
+
+  <div class="section-head" style="margin-top:52px"><h2>對照矩陣</h2><span>依「看起來高大上」＋「視障可用性」＋「落地成本」三軸評</span></div>
+  <table class="matrix">
+    <thead><tr><th>方向</th><th>最適合的情境</th><th>氣質</th><th>視障可用性</th><th>落地成本</th><th>建議</th></tr></thead>
+    <tbody>
+      <tr><th>A 墨夜觸感</th><td>展示、比賽演示、低光課室</td><td>冷靜、專業、有記憶點</td><td>對比最強，但強光下較弱</td><td>高：全站暗色</td><td><span class="pick">演示首選</span></td></tr>
+      <tr><th>B 紙感校園</th><td>日常教學、教材、科普頁</td><td>書卷氣、克制、耐看</td><td>對比高，紙底反光</td><td>低：只換色彩與字族</td><td><span class="pick">最穩妥</span></td></tr>
+      <tr><th>C 青瓷靜謐</th><td>對外匯報、家長日、成果展</td><td>貴氣、柔和、最上檔次</td><td>達標但次要色僅 4.69:1</td><td>中：狀態色要整組換</td><td><span class="pick">最貼「高大上」</span></td></tr>
+      <tr><th>D 儀器精密</th><td>硬件聯調、科展、技術簡報</td><td>精準、工程、可信</td><td>等寬數字清楚，氣氛偏冷</td><td>中：加網格與標註</td><td><span class="pick">技術展示首選</span></td></tr>
+    </tbody>
+  </table>
+
+  <div class="notes">
+    <div>
+      <h2>落地時我會幫你轉譯的部分</h2>
+      <ul>
+        <li><b>單位</b>：提案的 px 全部換算成 rpx（750rpx 設計寬），間距走 8/16/24/40/64rpx。</li>
+        <li><b>字體</b>：不引外鏈 Web 字體、不引 Tailwind／FontAwesome；用裝置字族差異 + 字階、字重、字距做出辨識度。</li>
+        <li><b>圖示</b>：不用 emoji，沿用 TabBar 既有的純 CSS 圖形做法；狀態同時給文字與形狀，不靠顏色單獨表意。</li>
+        <li><b>氛圍</b>：WXSS 不支援 gradient mesh／noise／backdrop-filter，改用 linear-gradient、純色層與髮絲線達成同等質感。</li>
+        <li><b>動效</b>：只動 transform／opacity；小程序沒有可靠的 prefers-reduced-motion，改在「設定」提供「減少動態效果」開關。</li>
+        <li><b>不變</b>：錄音、近實時分片識別、盲文編碼、BLE、TTS 的 TSX 邏輯一行都不改；只動樣式。</li>
+      </ul>
+    </div>
+    <div>
+      <h2>選定後會改的檔案</h2>
+      <ul>
+        <li><b>全域</b>：<code>src/app.scss</code> 建立色彩／字階／間距 token。</li>
+        <li><b>主頁</b>：<code>src/pages/call/index.scss</code> 是改動主體。</li>
+        <li><b>元件</b>：<code>src/components/BrailleCell/index.scss</code>（點陣重繪）、<code>TabBar/index.scss</code>、<code>GuideModal/index.scss</code>。</li>
+        <li><b>其他頁</b>：<code>pages/intro</code>、<code>braille</code>、<code>input</code>、<code>device</code> 共用 token，自動跟著換。</li>
+        <li><b>驗證</b>：<code>node scripts/check-dist.mjs</code> + 重新編譯 weapp + 38 項核心測試，確認樣式不影響功能。</li>
+      </ul>
+      <div class="files">docs/ui-style-proposals.html ← 本提案（唯讀比較用）<br>選定前：不改動任何 src/ 或 dist/ 檔案</div>
+    </div>
+  </div>
+
+  <footer>
+    <span>技能依據：本機「前端设计」frontend-design ＋ CloudBase 內建 ui-design（設計規格與自審流程）。沒有安裝任何新 Skill。</span>
+    <span>四案對比度均以 WCAG 相對亮度實測，非目測。</span>
+  </footer>
+
+</div>
+<script>
+var waves = '';
+for (var i = 0; i < 16; i++) { waves += '<i style="--i:' + i + '"></i>'; }
+Array.prototype.forEach.call(document.querySelectorAll('.wave'), function (el) { el.innerHTML = waves; });
+var patterns = ['110000','100100','011000','101010','010100','111000','001100','100010'];
+var cells = patterns.map(function (p) {
+  return '<span class="cell">' + p.split('').map(function (v) {
+    return '<i class="d' + (v === '1' ? ' on' : '') + '"></i>';
+  }).join('') + '</span>';
+}).join('');
+Array.prototype.forEach.call(document.querySelectorAll('.cells'), function (el) { el.innerHTML = cells; });
+</script>
+</body>
+</html>

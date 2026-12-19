@@ -1,0 +1,65 @@
+{
+  "envId": "kyminip2627-d3gtxt01mb781d9b8",
+  "region": "ap-singapore",
+  "version": "2.0",
+  "framework": {
+    "name": "braille-comm",
+    "plugins": {}
+  },
+  "functions": [
+    {
+      "name": "asr",
+      "dir": "cloudfunctions/asr",
+      "handler": "index.main",
+      "runtime": "Nodejs18.15",
+      "timeout": 20,
+      "memorySize": 256,
+      "installDependency": true
+    },
+    {
+      "name": "tts",
+      "dir": "cloudfunctions/tts",
+      "handler": "index.main",
+      "runtime": "Nodejs18.15",
+      "timeout": 20,
+      "memorySize": 256,
+      "installDependency": true
+    },
+    {
+      "name": "asr-sign",
+      "dir": "cloudfunctions/asr-sign",
+      "handler": "index.main",
+      "runtime": "Nodejs18.15",
+      "timeout": 10,
+      "memorySize": 128,
+      "installDependency": true
+    },
+    {
+      "name": "stats",
+      "dir": "cloudfunctions/stats",
+      "handler": "index.main",
+      "runtime": "Nodejs18.15",
+      "timeout": 10,
+      "memorySize": 128,
+      "installDependency": true
+    },
+    {
+      "name": "feedback",
+      "dir": "cloudfunctions/feedback",
+      "handler": "index.main",
+      "runtime": "Nodejs18.15",
+      "timeout": 10,
+      "memorySize": 128,
+      "installDependency": true
+    },
+    {
+      "name": "history",
+      "dir": "cloudfunctions/history",
+      "handler": "index.main",
+      "runtime": "Nodejs18.15",
+      "timeout": 10,
+      "memorySize": 128,
+      "installDependency": true
+    }
+  ]
+}

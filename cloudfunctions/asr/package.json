@@ -1,0 +1,10 @@
+{
+  "name": "asr",
+  "version": "1.0.0",
+  "description": "錄音 → 騰訊雲一句話識別，支援 wx.cloud fileID 與 HTTP 網關二進位兩種入口",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3",
+    "tencentcloud-sdk-nodejs-asr": "^4.0.900"
+  }
+}

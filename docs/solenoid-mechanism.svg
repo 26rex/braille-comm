@@ -1,0 +1,200 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="820" viewBox="0 0 1400 820">
+<defs>
+  <style>
+    .t  { font-family:"PingFang SC","Helvetica Neue",Arial,sans-serif; fill:#242a33; }
+    .h  { font-size:26px; font-weight:700; }
+    .s  { font-size:15px; fill:#6a7280; }
+    .lbl{ font-size:16px; font-weight:600; }
+    .sm { font-size:13.5px; }
+    .xs { font-size:12px; }
+    .num{ font-family:"SF Mono",Menlo,Consolas,monospace; font-size:12px; }
+    .dim{ stroke:#b3402f; stroke-width:1.4; fill:none; }
+  </style>
+  <marker id="a" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <path d="M0,0 L9,3.5 L0,7 z" fill="#59616e"/>
+  </marker>
+</defs>
+
+<rect width="1400" height="820" fill="#f6f7f4"/>
+<text class="t h" x="44" y="48">SOL-48 機構剖面 · 點高靠硬限位，行程靠壓簧吸收</text>
+<text class="t s" x="44" y="74">這是與 SG90 凸輪版最大的差別：不再需要 1:3.2 減行程槓桿，也不再要求電磁鐵行程精度</text>
+<line x1="44" y1="90" x2="1356" y2="90" stroke="#d8dce2" stroke-width="1.5"/>
+
+<!-- ================= 左：整机剖面 ================= -->
+<text class="t lbl" x="60" y="118">① 縱向剖面（3 路示意，實際 48 路）</text>
+<text class="t xs" x="60" y="138" fill="#8a919c">上 ↓ 下為 Z 軸，比例 1 mm = 8 px</text>
+
+<!-- 上盖（两侧） -->
+<rect x="120" y="160" width="150" height="24" fill="#3a414d"/>
+<rect x="410" y="160" width="150" height="24" fill="#3a414d"/>
+<text class="t xs" x="128" y="176" fill="#ffffff">上蓋（與面板齊平）</text>
+
+<!-- 面板 -->
+<rect x="270" y="160" width="140" height="24" fill="#8f80c7"/>
+<text class="t xs" x="286" y="176" fill="#ffffff">觸摸面板 3mm</text>
+<!-- 面板导孔 3 个 -->
+<rect x="298" y="160" width="7" height="24" fill="#f6f7f4"/>
+<rect x="318" y="160" width="7" height="24" fill="#f6f7f4"/>
+<rect x="338" y="160" width="7" height="24" fill="#f6f7f4"/>
+
+<!-- 顶针（回落状态：杆顶与面板顶齐平） -->
+<g fill="#c9ced8" stroke="#7d8694" stroke-width="1">
+  <rect x="299" y="160" width="5" height="52"/>
+  <rect x="319" y="160" width="5" height="52"/>
+  <rect x="339" y="160" width="5" height="52"/>
+</g>
+<!-- 顶针帽 φ2.2（回落时贴限位板顶） -->
+<g fill="#a9b1bf" stroke="#6c7583" stroke-width="1">
+  <rect x="294" y="184" width="15" height="8" rx="1"/>
+  <rect x="314" y="184" width="15" height="8" rx="1"/>
+  <rect x="334" y="184" width="15" height="8" rx="1"/>
+</g>
+<text class="t xs" x="352" y="190" fill="#6a7280">頂針帽 φ2.2</text>
+
+<!-- 行程空间 0.5mm -->
+<rect x="270" y="184" width="140" height="4" fill="#fde8d5"/>
+<text class="t xs" x="416" y="188" fill="#b3402f">0.5mm 活動間隙 = 點高</text>
+
+<!-- 限位板 -->
+<rect x="270" y="192" width="140" height="16" fill="#70639a"/>
+<text class="t xs" x="286" y="204" fill="#ffffff">限位板 2mm（φ1.4 導孔）</text>
+
+<!-- 走线空间 + 压簧 + 软管 -->
+<rect x="120" y="208" width="440" height="80" fill="#eef3f1"/>
+<text class="t xs" x="128" y="224" fill="#6a7280">PTFE 軟管走線空間 10mm（最小彎曲半徑 ≥ 15mm）</text>
+
+<!-- 串联压簧（3 个） -->
+<g stroke="#d09a3c" stroke-width="2" fill="none">
+  <path d="M301,224 l6,-4 l-6,-4 l6,-4 l-6,-4"/>
+  <path d="M321,224 l6,-4 l-6,-4 l6,-4 l-6,-4"/>
+  <path d="M341,224 l6,-4 l-6,-4 l6,-4 l-6,-4"/>
+</g>
+<text class="t xs" x="360" y="216" fill="#a5792a">串聯壓簧（吸收多餘 1.5mm 行程）</text>
+
+<!-- Bowden 软管：从电磁铁出口平滑弯到顶针底 -->
+<path d="M198,288 C198,258 240,258 301,226" stroke="#4d9c92" stroke-width="3" fill="none" opacity="0.85"/>
+<path d="M270,288 C270,258 290,252 321,226" stroke="#4d9c92" stroke-width="3" fill="none" opacity="0.85"/>
+<path d="M342,288 C342,262 340,248 341,226" stroke="#4d9c92" stroke-width="3" fill="none" opacity="0.85"/>
+<text class="t xs" x="128" y="278" fill="#3d7f6e">φ1.6 PTFE 軟管 + φ0.6 琴鋼線</text>
+
+<!-- 软管导引板 -->
+<rect x="120" y="288" width="440" height="16" fill="#8c96a6"/>
+<text class="t xs" x="128" y="300" fill="#ffffff">軟管起點導引板 2mm（48 個 φ1.8 孔，按電磁鐵座標）</text>
+
+<!-- 电磁铁 3 颗（列距 9mm = 72px） -->
+<g fill="#5a7bb0" stroke="#3d5a88" stroke-width="1.2">
+  <rect x="170" y="304" width="56" height="168" rx="3"/>
+  <rect x="242" y="304" width="56" height="168" rx="3"/>
+  <rect x="314" y="304" width="56" height="168" rx="3"/>
+</g>
+<g fill="#d9dfe8">
+  <rect x="194" y="298" width="8" height="8"/>
+  <rect x="266" y="298" width="8" height="8"/>
+  <rect x="338" y="298" width="8" height="8"/>
+</g>
+<text class="t xs" x="176" y="392" fill="#ffffff">5V</text>
+<text class="t xs" x="176" y="408" fill="#ffffff">電磁鐵</text>
+<text class="t xs" x="248" y="392" fill="#ffffff">5V</text>
+<text class="t xs" x="248" y="408" fill="#ffffff">電磁鐵</text>
+<text class="t xs" x="320" y="392" fill="#ffffff">5V</text>
+<text class="t xs" x="320" y="408" fill="#ffffff">電磁鐵</text>
+<text class="t xs" x="386" y="392" fill="#6a7280">列距 9.0mm</text>
+<text class="t xs" x="386" y="408" fill="#6a7280">本體 8.3 × 10 × 21mm</text>
+
+<!-- 卡座 + 底板 -->
+<rect x="120" y="472" width="440" height="24" fill="#e6dcc0"/>
+<text class="t xs" x="128" y="488" fill="#6a5a34">電磁鐵卡座 3mm（16 列 × 3 行定位淺槽）</text>
+<rect x="120" y="496" width="440" height="24" fill="#3a414d"/>
+<text class="t xs" x="128" y="512" fill="#ffffff">機箱底板 3mm</text>
+
+<!-- Z 尺寸标尺 -->
+<path class="dim" d="M92,160 L92,520"/>
+<g class="t num" fill="#b3402f">
+  <text x="46" y="176">Z 45.5</text>
+  <text x="46" y="200">Z 42.5</text>
+  <text x="46" y="212">Z 42.0</text>
+  <text x="46" y="232">Z 39.0</text>
+  <text x="46" y="306">Z 27.0</text>
+  <text x="46" y="490">Z 3.0</text>
+  <text x="46" y="516">Z 0</text>
+</g>
+<g stroke="#b3402f" stroke-width="1">
+  <line x1="86" y1="160" x2="98" y2="160"/>
+  <line x1="86" y1="184" x2="98" y2="184"/>
+  <line x1="86" y1="192" x2="98" y2="192"/>
+  <line x1="86" y1="208" x2="98" y2="208"/>
+  <line x1="86" y1="288" x2="98" y2="288"/>
+  <line x1="86" y1="472" x2="98" y2="472"/>
+  <line x1="86" y1="520" x2="98" y2="520"/>
+</g>
+
+<!-- ================= 右：两态对比 ================= -->
+<text class="t lbl" x="640" y="118">② 同一路頂針：斷電 vs 通電</text>
+
+<!-- 断电态 -->
+<rect x="640" y="140" width="320" height="220" rx="8" fill="#ffffff" stroke="#cfd4dc" stroke-width="1.5"/>
+<text class="t lbl" x="658" y="166">斷電（彈簧復位）</text>
+<rect x="700" y="186" width="200" height="24" fill="#8f80c7"/>
+<rect x="782" y="186" width="9" height="24" fill="#f6f7f4"/>
+<rect x="783" y="186" width="7" height="52" fill="#c9ced8" stroke="#7d8694"/>
+<rect x="775" y="210" width="23" height="8" rx="1" fill="#a9b1bf" stroke="#6c7583"/>
+<rect x="700" y="218" width="200" height="16" fill="#70639a"/>
+<path d="M786,238 l9,-5 l-9,-5 l9,-5 l-9,-5" stroke="#d09a3c" stroke-width="2" fill="none"/>
+<text class="t sm" x="658" y="272">頂針頂與面板齊平 → 摸不到點</text>
+<text class="t xs" x="658" y="294" fill="#6a7280">帽底貼限位板頂面（下限位）</text>
+<text class="t xs" x="658" y="314" fill="#6a7280">壓簧處於自由長度</text>
+<text class="t xs" x="658" y="340" fill="#3d7f6e">TPIC 輸出關閉，不耗電</text>
+
+<!-- 通电态 -->
+<rect x="990" y="140" width="366" height="220" rx="8" fill="#ffffff" stroke="#cfd4dc" stroke-width="1.5"/>
+<text class="t lbl" x="1008" y="166">通電（吸合）</text>
+<rect x="1050" y="186" width="200" height="24" fill="#8f80c7"/>
+<rect x="1132" y="186" width="9" height="24" fill="#f6f7f4"/>
+<rect x="1133" y="182" width="7" height="56" fill="#c9ced8" stroke="#7d8694"/>
+<!-- 凸出的盲点 -->
+<path d="M1130,182 a6,4 0 0 1 12,0 z" fill="#b3402f"/>
+<rect x="1125" y="206" width="23" height="8" rx="1" fill="#a9b1bf" stroke="#6c7583"/>
+<rect x="1050" y="218" width="200" height="16" fill="#70639a"/>
+<path d="M1136,238 l5,-5 l-5,-5 l5,-5 l-5,-5" stroke="#d09a3c" stroke-width="2" fill="none"/>
+<text class="t sm" x="1008" y="272">頂針凸出 <tspan fill="#b3402f" font-weight="700">0.5 mm</tspan>，GB/T 15720 上限</text>
+<text class="t xs" x="1008" y="294" fill="#6a7280">帽頂碰到面板底面 → 硬限位停止</text>
+<text class="t xs" x="1008" y="314" fill="#6a7280">電磁鐵剩餘 1.5 mm 行程由壓簧吸收</text>
+<text class="t xs" x="1008" y="340" fill="#b3402f">TPIC 輸出導通，0.1 A 保持（30 秒自動回落）</text>
+
+<!-- 点高标注 -->
+<path class="dim" d="M1258,182 L1272,182 M1258,186 L1272,186 M1265,182 L1265,186"/>
+<text class="t xs" x="1278" y="190" fill="#b3402f">0.5 mm</text>
+
+<!-- ================= 三个关键数字 ================= -->
+<text class="t lbl" x="640" y="392">③ 為什麼這個機構不需要減行程槓桿</text>
+<rect x="640" y="408" width="716" height="132" rx="8" fill="#eef1f7" stroke="#cfd4dc" stroke-width="1.5"/>
+<text class="t sm" x="658" y="436">• 電磁鐵行程 2 mm ≫ 點高 0.5 mm：多出的 1.5 mm 不靠槓桿縮減，而是由串聯壓簧「吃掉」。</text>
+<text class="t sm" x="658" y="462">• 點高由「頂針帽 ↔ 限位板 ↔ 面板底面」三件打印件的機械間隙決定，列印公差直接等於點高公差。</text>
+<text class="t sm" x="658" y="488">• 壓簧同時提供恆定頂力：手指按壓時會讓位，不會硬頂傷手，也能自動吸收各路裝配誤差。</text>
+<text class="t sm" x="658" y="514" fill="#3d7f6e">• 扇形匯聚交給柔性 Bowden 軟管，限位板孔位直接照抄面板點位座標即可 — 這正是 SG90 版 FAIL 的根因。</text>
+
+<!-- ================= 底部：尺寸链 ================= -->
+<text class="t lbl" x="60" y="578">④ Z 尺寸鏈（由 cad/solenoid/check_dimensions.py 自動驗算，PASS 28 / FAIL 0）</text>
+<rect x="60" y="594" width="1296" height="196" rx="8" fill="#ffffff" stroke="#cfd4dc" stroke-width="1.5"/>
+
+<g class="t num" fill="#3a424e">
+  <text x="80" y="622">0.0 – 3.0</text><text x="190" y="622">機箱底板 3 mm</text>
+  <text x="360" y="622">3.0 – 6.0</text><text x="470" y="622">電磁鐵卡座 3 mm</text>
+  <text x="700" y="622">6.0 – 27.0</text><text x="810" y="622">電磁鐵本體 21 mm</text>
+  <text x="1050" y="622">27.0 – 29.0</text><text x="1160" y="622">軟管導引板 2 mm</text>
+
+  <text x="80" y="650">29.0 – 39.0</text><text x="190" y="650">Bowden 走線 10 mm</text>
+  <text x="360" y="650">39.0 – 41.0</text><text x="470" y="650">限位板 2 mm</text>
+  <text x="700" y="650">41.0 – 42.0</text><text x="810" y="650">頂針帽回落 1 mm</text>
+  <text x="1050" y="650">42.0 – 42.5</text><text x="1160" y="650">帽行程 = 點高 0.5 mm</text>
+
+  <text x="80" y="678">42.5 – 45.5</text><text x="190" y="678">觸摸面板 3 mm</text>
+  <text x="360" y="678">42.5 – 45.5</text><text x="470" y="678">上蓋圍框 3 mm（齊平）</text>
+  <text x="700" y="678">整機 160 × 50 × 45.5 mm</text>
+  <text x="1050" y="678">SG90 版為 152 × 84 × 112 mm</text>
+</g>
+<line x1="80" y1="696" x2="1336" y2="696" stroke="#d8dce2"/>
+<text class="t sm" x="80" y="722">盲文尺寸：點徑 φ1.5 · 點高 0.5 · 點距 2.5 · 方距 3.5 · 方中心距 6.0 mm（GB/T 15720-2008 合規）</text>
+<text class="t sm" x="80" y="746">最遠一路橫向偏移 46.0 mm、可用爬升 10 mm → 軟管裁長建議 60~80 mm，平滑彎曲 R ≥ 15 mm，先做單路樣板驗證</text>
+<text class="t sm" x="80" y="770" fill="#b3402f">⚠️ 電磁鐵 8.3 × 10 × 21 mm 與 2 mm 行程為採購前假設值；必須先買 1~2 顆實物量測，改 SOL_W / SOL_D / SOL_H 後重新匯出 STL。</text>
+</svg>

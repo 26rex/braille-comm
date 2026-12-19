@@ -1,0 +1,213 @@
+<svg viewBox="0 0 680 1140" width="680" height="1140" role="img" xmlns="http://www.w3.org/2000/svg" font-family="system-ui, sans-serif">
+<title>盲文點顯機組裝爆炸圖</title>
+<desc>完整版 8 格 48 點盲文點顯機，由上而下的九層零件爆炸圖，含零件編號、數量、組裝順序與未畫入主軸的另件清單。</desc>
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+<path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+</marker>
+<g id="cell6">
+<circle cx="0" cy="0" r="1.9"/>
+<circle cx="6" cy="0" r="1.9"/>
+<circle cx="0" cy="5" r="1.9"/>
+<circle cx="6" cy="5" r="1.9"/>
+<circle cx="0" cy="10" r="1.9"/>
+<circle cx="6" cy="10" r="1.9"/>
+</g>
+<g id="dots48">
+<use href="#cell6" x="0" y="0"/>
+<use href="#cell6" x="26" y="0"/>
+<use href="#cell6" x="52" y="0"/>
+<use href="#cell6" x="78" y="0"/>
+<use href="#cell6" x="104" y="0"/>
+<use href="#cell6" x="130" y="0"/>
+<use href="#cell6" x="156" y="0"/>
+<use href="#cell6" x="182" y="0"/>
+</g>
+<g id="servos16">
+<rect x="0" y="0" width="26" height="4" rx="1"/>
+<rect x="62" y="0" width="26" height="4" rx="1"/>
+<rect x="124" y="0" width="26" height="4" rx="1"/>
+<rect x="186" y="0" width="26" height="4" rx="1"/>
+<rect x="0" y="5" width="26" height="4" rx="1"/>
+<rect x="62" y="5" width="26" height="4" rx="1"/>
+<rect x="124" y="5" width="26" height="4" rx="1"/>
+<rect x="186" y="5" width="26" height="4" rx="1"/>
+<rect x="0" y="10" width="26" height="4" rx="1"/>
+<rect x="62" y="10" width="26" height="4" rx="1"/>
+<rect x="124" y="10" width="26" height="4" rx="1"/>
+<rect x="186" y="10" width="26" height="4" rx="1"/>
+<rect x="0" y="15" width="26" height="4" rx="1"/>
+<rect x="62" y="15" width="26" height="4" rx="1"/>
+<rect x="124" y="15" width="26" height="4" rx="1"/>
+<rect x="186" y="15" width="26" height="4" rx="1"/>
+</g>
+</defs>
+<rect x="0" y="0" width="680" height="1140" fill="#14161E"/>
+<text x="40" y="44" font-size="15" font-weight="500" fill="#EDEAF6">盲文點顯機 · 組裝爆炸圖</text>
+<text x="40" y="64" font-size="12" fill="#A9A7B8">完整版 8 格 × 6 點 = 48 通道　·　由上而下組裝　·　爆炸間距非實際比例</text>
+
+<text x="40" y="100" font-size="11" fill="#888780">組裝方向</text>
+<path d="M46 108 V858" fill="none" stroke="#55586A" stroke-width="1" stroke-dasharray="4 5" marker-end="url(#arrow)"/>
+
+<path d="M205 105 V858" fill="none" stroke="#4A4D5C" stroke-width="0.5" stroke-dasharray="3 5"/>
+<path d="M475 105 V858" fill="none" stroke="#4A4D5C" stroke-width="0.5" stroke-dasharray="3 5"/>
+
+<polygon points="190,110 470,110 482,130 202,130" fill="#2C3040" stroke="#6B7080" stroke-width="0.5"/>
+<polygon points="202,130 482,130 482,136 202,136" fill="#1E2130" stroke="#6B7080" stroke-width="0.5"/>
+<polygon points="470,110 482,130 482,136 470,116" fill="#181B28" stroke="#6B7080" stroke-width="0.5"/>
+<g transform="matrix(1,0,0.6,1,190,110)">
+<rect x="70" y="4" width="140" height="12" rx="1.5" fill="#14161E" stroke="#7F77DD" stroke-width="0.8"/>
+<circle cx="6" cy="3" r="1.6" fill="none" stroke="#6B7080" stroke-width="0.8"/>
+<circle cx="274" cy="3" r="1.6" fill="none" stroke="#6B7080" stroke-width="0.8"/>
+<circle cx="6" cy="17" r="1.6" fill="none" stroke="#6B7080" stroke-width="0.8"/>
+<circle cx="274" cy="17" r="1.6" fill="none" stroke="#6B7080" stroke-width="0.8"/>
+</g>
+
+<polygon points="190,195 470,195 482,215 202,215" fill="#3C3489" stroke="#AFA9EC" stroke-width="0.5"/>
+<polygon points="202,215 482,215 482,221 202,221" fill="#26215C" stroke="#AFA9EC" stroke-width="0.5"/>
+<polygon points="470,195 482,215 482,221 470,201" fill="#1E1B45" stroke="#AFA9EC" stroke-width="0.5"/>
+<g transform="matrix(1,0,0.6,1,190,195)" fill="#CECBF6" stroke="none">
+<use href="#dots48" x="24" y="3"/>
+</g>
+<g transform="matrix(1,0,0.6,1,190,195)" fill="#FAC775" stroke="none">
+<use href="#cell6" x="24" y="3"/>
+<use href="#cell6" x="128" y="3"/>
+</g>
+
+<polygon points="190,280 470,280 482,300 202,300" fill="#26215C" stroke="#7F77DD" stroke-width="0.5"/>
+<polygon points="202,300 482,300 482,306 202,306" fill="#1E1B45" stroke="#7F77DD" stroke-width="0.5"/>
+<polygon points="470,280 482,300 482,306 470,286" fill="#181540" stroke="#7F77DD" stroke-width="0.5"/>
+<g transform="matrix(1,0,0.6,1,190,280)" fill="#FAC775" stroke="none">
+<use href="#dots48" x="24" y="3"/>
+</g>
+
+<polygon points="190,365 470,365 482,385 202,385" fill="#26215C" stroke="#7F77DD" stroke-width="0.5"/>
+<polygon points="202,385 482,385 482,391 202,391" fill="#1E1B45" stroke="#7F77DD" stroke-width="0.5"/>
+<polygon points="470,365 482,385 482,391 470,371" fill="#181540" stroke="#7F77DD" stroke-width="0.5"/>
+<g transform="matrix(1,0,0.6,1,190,365)" fill="none" stroke="#AFA9EC" stroke-width="0.8">
+<use href="#dots48" x="24" y="3"/>
+</g>
+
+<polygon points="190,450 470,450 482,470 202,470" fill="#3C3489" stroke="#AFA9EC" stroke-width="0.5"/>
+<polygon points="202,470 482,470 482,476 202,476" fill="#26215C" stroke="#AFA9EC" stroke-width="0.5"/>
+<polygon points="470,450 482,470 482,476 470,456" fill="#1E1B45" stroke="#AFA9EC" stroke-width="0.5"/>
+<g transform="matrix(1,0,0.6,1,190,450)" fill="#185FA5" stroke="#85B7EB" stroke-width="0.5">
+<use href="#servos16" x="24" y="2"/>
+</g>
+
+<polygon points="190,535 470,535 482,555 202,555" fill="#3C3489" stroke="#AFA9EC" stroke-width="0.5"/>
+<polygon points="202,555 482,555 482,561 202,561" fill="#26215C" stroke="#AFA9EC" stroke-width="0.5"/>
+<polygon points="470,535 482,555 482,561 470,541" fill="#1E1B45" stroke="#AFA9EC" stroke-width="0.5"/>
+<g transform="matrix(1,0,0.6,1,190,535)" fill="#185FA5" stroke="#85B7EB" stroke-width="0.5">
+<use href="#servos16" x="24" y="2"/>
+</g>
+
+<polygon points="190,620 470,620 482,640 202,640" fill="#3C3489" stroke="#AFA9EC" stroke-width="0.5"/>
+<polygon points="202,640 482,640 482,646 202,646" fill="#26215C" stroke="#AFA9EC" stroke-width="0.5"/>
+<polygon points="470,620 482,640 482,646 470,626" fill="#1E1B45" stroke="#AFA9EC" stroke-width="0.5"/>
+<g transform="matrix(1,0,0.6,1,190,620)" fill="#185FA5" stroke="#85B7EB" stroke-width="0.5">
+<use href="#servos16" x="24" y="2"/>
+</g>
+
+<polygon points="190,705 470,705 482,725 202,725" fill="#2C3040" stroke="#5DCAA5" stroke-width="0.5"/>
+<polygon points="202,725 482,725 482,731 202,731" fill="#1E2130" stroke="#5DCAA5" stroke-width="0.5"/>
+<polygon points="470,705 482,725 482,731 470,711" fill="#181B28" stroke="#5DCAA5" stroke-width="0.5"/>
+<g transform="matrix(1,0,0.6,1,190,705)" fill="#0F6E56" stroke="#5DCAA5" stroke-width="0.6">
+<rect x="20" y="2" width="110" height="8" rx="1"/>
+<rect x="150" y="2" width="110" height="8" rx="1"/>
+<rect x="20" y="12" width="110" height="8" rx="1"/>
+<rect x="150" y="12" width="80" height="8" rx="1"/>
+</g>
+
+<polygon points="190,790 470,790 482,810 202,810" fill="#2C3040" stroke="#6B7080" stroke-width="0.5"/>
+<polygon points="202,810 482,810 482,840 202,840" fill="#1E2130" stroke="#6B7080" stroke-width="0.5"/>
+<polygon points="470,790 482,810 482,840 470,820" fill="#181B28" stroke="#6B7080" stroke-width="0.5"/>
+<g transform="matrix(1,0,0.6,1,190,790)">
+<rect x="30" y="3" width="220" height="14" rx="2" fill="#14161E" stroke="#6B7080" stroke-width="0.8"/>
+</g>
+
+<path d="M336 142 V187" fill="none" stroke="#888780" stroke-width="1" marker-end="url(#arrow)"/>
+<path d="M336 227 V272" fill="none" stroke="#888780" stroke-width="1" marker-end="url(#arrow)"/>
+<path d="M336 312 V357" fill="none" stroke="#888780" stroke-width="1" marker-end="url(#arrow)"/>
+<path d="M336 397 V442" fill="none" stroke="#888780" stroke-width="1" marker-end="url(#arrow)"/>
+<path d="M336 482 V527" fill="none" stroke="#888780" stroke-width="1" marker-end="url(#arrow)"/>
+<path d="M336 567 V612" fill="none" stroke="#888780" stroke-width="1" marker-end="url(#arrow)"/>
+<path d="M336 652 V697" fill="none" stroke="#888780" stroke-width="1" marker-end="url(#arrow)"/>
+<path d="M336 737 V782" fill="none" stroke="#888780" stroke-width="1" marker-end="url(#arrow)"/>
+
+<circle cx="100" cy="122" r="13" fill="#26215C" stroke="#AFA9EC" stroke-width="0.5"/>
+<text x="100" y="126" font-size="12" font-weight="500" fill="#CECBF6" text-anchor="middle">1</text>
+<path d="M113 122 H185" fill="none" stroke="#55586A" stroke-width="0.5" stroke-dasharray="3 3"/>
+<text x="510" y="118" font-size="12" font-weight="500" fill="#D3D1C7">上蓋　case_lid.stl</text>
+<text x="510" y="134" font-size="11" fill="#888780">×1 · 面板沉台＋點陣窗口</text>
+
+<circle cx="100" cy="207" r="13" fill="#26215C" stroke="#AFA9EC" stroke-width="0.5"/>
+<text x="100" y="211" font-size="12" font-weight="500" fill="#CECBF6" text-anchor="middle">2</text>
+<path d="M113 207 H185" fill="none" stroke="#55586A" stroke-width="0.5" stroke-dasharray="3 3"/>
+<text x="510" y="203" font-size="12" font-weight="500" fill="#D3D1C7">觸摸面板　panel.stl</text>
+<text x="510" y="219" font-size="11" fill="#888780">×1 · 48 個 Ø1.75 錐形導孔</text>
+
+<circle cx="100" cy="292" r="13" fill="#26215C" stroke="#AFA9EC" stroke-width="0.5"/>
+<text x="100" y="296" font-size="12" font-weight="500" fill="#CECBF6" text-anchor="middle">3</text>
+<path d="M113 292 H185" fill="none" stroke="#55586A" stroke-width="0.5" stroke-dasharray="3 3"/>
+<text x="510" y="288" font-size="12" font-weight="500" fill="#D3D1C7">頂針組　pins.stl</text>
+<text x="510" y="304" font-size="11" fill="#888780">×48 · 由下方穿入面板導孔</text>
+
+<circle cx="100" cy="377" r="13" fill="#26215C" stroke="#AFA9EC" stroke-width="0.5"/>
+<text x="100" y="381" font-size="12" font-weight="500" fill="#CECBF6" text-anchor="middle">4</text>
+<path d="M113 377 H185" fill="none" stroke="#55586A" stroke-width="0.5" stroke-dasharray="3 3"/>
+<text x="510" y="373" font-size="12" font-weight="500" fill="#D3D1C7">走線梳　guide_comb.stl</text>
+<text x="510" y="389" font-size="11" fill="#888780">×1 · 48 孔定位傳動套管</text>
+
+<circle cx="100" cy="462" r="13" fill="#26215C" stroke="#AFA9EC" stroke-width="0.5"/>
+<text x="100" y="466" font-size="12" font-weight="500" fill="#CECBF6" text-anchor="middle">5</text>
+<path d="M113 462 H185" fill="none" stroke="#55586A" stroke-width="0.5" stroke-dasharray="3 3"/>
+<text x="510" y="458" font-size="12" font-weight="500" fill="#D3D1C7">舵機托盤　第 1 層</text>
+<text x="510" y="474" font-size="11" fill="#888780">SG90 ×16 · 凸輪 ×16</text>
+
+<circle cx="100" cy="547" r="13" fill="#26215C" stroke="#AFA9EC" stroke-width="0.5"/>
+<text x="100" y="551" font-size="12" font-weight="500" fill="#CECBF6" text-anchor="middle">6</text>
+<path d="M113 547 H185" fill="none" stroke="#55586A" stroke-width="0.5" stroke-dasharray="3 3"/>
+<text x="510" y="543" font-size="12" font-weight="500" fill="#D3D1C7">舵機托盤　第 2 層</text>
+<text x="510" y="559" font-size="11" fill="#888780">SG90 ×16 · 凸輪 ×16</text>
+
+<circle cx="100" cy="632" r="13" fill="#26215C" stroke="#AFA9EC" stroke-width="0.5"/>
+<text x="100" y="636" font-size="12" font-weight="500" fill="#CECBF6" text-anchor="middle">7</text>
+<path d="M113 632 H185" fill="none" stroke="#55586A" stroke-width="0.5" stroke-dasharray="3 3"/>
+<text x="510" y="628" font-size="12" font-weight="500" fill="#D3D1C7">舵機托盤　第 3 層</text>
+<text x="510" y="644" font-size="11" fill="#888780">SG90 ×16 · 凸輪 ×16</text>
+
+<circle cx="100" cy="717" r="13" fill="#26215C" stroke="#AFA9EC" stroke-width="0.5"/>
+<text x="100" y="721" font-size="12" font-weight="500" fill="#CECBF6" text-anchor="middle">8</text>
+<path d="M113 717 H185" fill="none" stroke="#55586A" stroke-width="0.5" stroke-dasharray="3 3"/>
+<text x="510" y="713" font-size="12" font-weight="500" fill="#D3D1C7">電路板層</text>
+<text x="510" y="729" font-size="11" fill="#888780">PCA9685 ×3 + ESP32 ×1</text>
+
+<circle cx="100" cy="802" r="13" fill="#26215C" stroke="#AFA9EC" stroke-width="0.5"/>
+<text x="100" y="806" font-size="12" font-weight="500" fill="#CECBF6" text-anchor="middle">9</text>
+<path d="M113 802 H185" fill="none" stroke="#55586A" stroke-width="0.5" stroke-dasharray="3 3"/>
+<text x="510" y="798" font-size="12" font-weight="500" fill="#D3D1C7">機箱底座　case_base.stl</text>
+<text x="510" y="814" font-size="11" fill="#888780">×1 · 含 PCB 銅柱與背板開孔</text>
+
+<rect x="40" y="890" width="290" height="200" rx="12" fill="none" stroke="#3A3A46" stroke-width="0.5"/>
+<text x="56" y="914" font-size="13" font-weight="500" fill="#D3D1C7">組裝順序</text>
+<text x="56" y="940" font-size="11" fill="#B4B2A9">① 底座銅柱上鎖 3 片 PCA9685 + ESP32</text>
+<text x="56" y="960" font-size="11" fill="#B4B2A9">② 三層托盤由下而上疊，層距 28 mm</text>
+<text x="56" y="980" font-size="11" fill="#B4B2A9">③ 每層 16 顆 SG90 就位、裝偏心凸輪</text>
+<text x="56" y="1000" font-size="11" fill="#B4B2A9">④ 走線梳定位 → 穿 48 條傳動線</text>
+<text x="56" y="1020" font-size="11" fill="#B4B2A9">⑤ 面板 → 48 根頂針 + 彈簧 → 上蓋</text>
+<text x="56" y="1040" font-size="11" fill="#B4B2A9">⑥ 接線：舵機 5V 走配電排，全部共地</text>
+<text x="56" y="1066" font-size="11" fill="#F09595">勿用 ESP32 3.3V 供舵機</text>
+
+<rect x="350" y="890" width="290" height="200" rx="12" fill="none" stroke="#3A3A46" stroke-width="0.5"/>
+<text x="366" y="914" font-size="13" font-weight="500" fill="#D3D1C7">另件（未畫入爆炸主軸）</text>
+<text x="366" y="940" font-size="11" fill="#B4B2A9">凸輪 ×48　復位彈簧 ×48</text>
+<text x="366" y="960" font-size="11" fill="#B4B2A9">PTFE 套管 + Ø0.4 鋼線 ×48</text>
+<text x="366" y="980" font-size="11" fill="#B4B2A9">M2／M3 螺絲、3P 舵機線束 ×48</text>
+<text x="366" y="1000" font-size="11" fill="#B4B2A9">5V 20A 電源 + 配電排 + 5A 保險 ×3</text>
+<text x="366" y="1020" font-size="11" fill="#B4B2A9">2200µF 電容 ×3、1000µF ×1</text>
+<text x="366" y="1046" font-size="11" fill="#888780">PCA9685 地址 0x40 / 0x41 / 0x42</text>
+<text x="366" y="1066" font-size="11" fill="#888780">I2C：GPIO21 SDA ／ GPIO22 SCL</text>
+
+<text x="40" y="1116" font-size="11" fill="#888780">爆炸間距為示意，非實際比例　·　零件檔：cad/stl/　·　完整 BOM：docs/hardware-bom-full.md</text>
+</svg>

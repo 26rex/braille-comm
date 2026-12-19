@@ -1,0 +1,211 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1180" viewBox="0 0 1400 1180">
+<defs>
+  <style>
+    .t  { font-family:"PingFang SC","Helvetica Neue",Arial,sans-serif; fill:#242a33; }
+    .h  { font-size:26px; font-weight:700; }
+    .s  { font-size:15px; fill:#6a7280; }
+    .lbl{ font-size:16px; font-weight:600; }
+    .sm { font-size:13.5px; }
+    .xs { font-size:12px; }
+    .num{ font-family:"SF Mono",Menlo,Consolas,monospace; font-size:12px; }
+    .dim{ stroke:#b3402f; stroke-width:1.4; fill:none; }
+    .lne{ stroke:#8a919c; stroke-width:1.2; fill:none; }
+  </style>
+  <marker id="a" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <path d="M0,0 L9,3.5 L0,7 z" fill="#59616e"/>
+  </marker>
+  <marker id="b" markerWidth="9" markerHeight="7" refX="1" refY="3.5" orient="auto">
+    <path d="M9,0 L0,3.5 L9,7 z" fill="#59616e"/>
+  </marker>
+</defs>
+<rect width="1400" height="1180" fill="#f6f7f4"/>
+<text class="t h" x="44" y="48">SOL-48 v3 機構圖 · 三層走線 + 硬限位行程</text>
+<text class="t s" x="44" y="74">v1 壓簧版 → v2 去壓簧 + 面板合併 → v3 點行分層走線 → v3.1 導向孔 φ1.4→φ1.7（頂針原本卡死）</text>
+<line x1="44" y1="90" x2="1356" y2="90" stroke="#d8dce2" stroke-width="1.5"/>
+<text class="t lbl" x="70" y="128">B. 縱剖面（YZ，比例 1 mm = 6 px）</text>
+<text class="t xs" x="70" y="146" fill="#8a919c">右為機箱前方（面板側），左為後方（卡座側）</text>
+<rect x="70.0" y="447.0" width="432.0" height="-297.0" fill="#e7e9e4" stroke="#59616e" stroke-width="1.2" opacity="1.0"/>
+<rect x="70.0" y="150.0" width="432.0" height="297.0" fill="none" stroke="#59616e" stroke-width="1.6"/>
+<rect x="100.0" y="186.0" width="234.0" height="-18.0" fill="#e5d9b8" stroke="#59616e" stroke-width="1.2" opacity="1.0"/>
+<rect x="358.0" y="426.0" width="78.0" height="-18.0" fill="#cfc7ee" stroke="#59616e" stroke-width="1.2" opacity="1.0"/>
+<rect x="100.0" y="324.0" width="336.0" height="-12.0" fill="#d7dce4" stroke="#59616e" stroke-width="1.2" opacity="1.0"/>
+<text class="t xs" x="298.0" y="181.0" text-anchor="start">電磁鐵卡座</text>
+<text class="t xs" x="412.0" y="322.0" text-anchor="start">走線甲板（兼面板支柱承座）</text>
+<text class="t xs" x="88.0" y="420.0" text-anchor="start" fill="#59616e">機箱</text>
+<rect x="247.0" y="312.0" width="60.0" height="-126.0" fill="#8fa8c9" stroke="#59616e" stroke-width="1.2" opacity="1.0"/>
+<text class="t xs" x="277.0" y="249.0" text-anchor="middle" fill="#2f3d55">電磁鐵 0</text>
+<rect x="181.0" y="312.0" width="60.0" height="-126.0" fill="#8fa8c9" stroke="#59616e" stroke-width="1.2" opacity="1.0"/>
+<text class="t xs" x="211.0" y="249.0" text-anchor="middle" fill="#2f3d55">電磁鐵 1</text>
+<rect x="115.0" y="312.0" width="60.0" height="-126.0" fill="#8fa8c9" stroke="#59616e" stroke-width="1.2" opacity="1.0"/>
+<text class="t xs" x="145.0" y="249.0" text-anchor="middle" fill="#2f3d55">電磁鐵 2</text>
+<line x1="277.0" y1="312.0" x2="277.0" y2="336.0" stroke="#2f8f7a" stroke-width="2"/>
+<line x1="277.0" y1="336.0" x2="391.0" y2="336.0" stroke="#2f8f7a" stroke-width="2"/>
+<circle cx="391.0" cy="336.0" r="3.2" fill="#2f8f7a"/>
+<line x1="391.0" y1="336.0" x2="412.0" y2="336.0" stroke="#2f8f7a" stroke-width="2"/>
+<line x1="412.0" y1="336.0" x2="412.0" y2="396.0" stroke="#2f8f7a" stroke-width="2"/>
+<line x1="412.0" y1="396.0" x2="412.0" y2="421.5" stroke="#7d8593" stroke-width="2.4"/>
+<circle cx="412.0" cy="421.5" r="4.5" fill="#d98324"/>
+<text class="t xs" x="421.0" y="327.6" text-anchor="middle" fill="#2f8f7a">走線層 0  z=31</text>
+<line x1="211.0" y1="312.0" x2="211.0" y2="360.0" stroke="#c98b2e" stroke-width="2"/>
+<line x1="211.0" y1="360.0" x2="337.0" y2="360.0" stroke="#c98b2e" stroke-width="2"/>
+<circle cx="337.0" cy="360.0" r="3.2" fill="#c98b2e"/>
+<line x1="337.0" y1="360.0" x2="397.0" y2="360.0" stroke="#c98b2e" stroke-width="2"/>
+<line x1="397.0" y1="360.0" x2="397.0" y2="396.0" stroke="#c98b2e" stroke-width="2"/>
+<line x1="397.0" y1="396.0" x2="397.0" y2="421.5" stroke="#7d8593" stroke-width="2.4"/>
+<circle cx="397.0" cy="421.5" r="4.5" fill="#d98324"/>
+<text class="t xs" x="406.0" y="351.6" text-anchor="middle" fill="#c98b2e">走線層 1  z=35</text>
+<line x1="145.0" y1="312.0" x2="145.0" y2="384.0" stroke="#a85a8e" stroke-width="2"/>
+<line x1="145.0" y1="384.0" x2="283.0" y2="384.0" stroke="#a85a8e" stroke-width="2"/>
+<circle cx="283.0" cy="384.0" r="3.2" fill="#a85a8e"/>
+<line x1="283.0" y1="384.0" x2="382.0" y2="384.0" stroke="#a85a8e" stroke-width="2"/>
+<line x1="382.0" y1="384.0" x2="382.0" y2="396.0" stroke="#a85a8e" stroke-width="2"/>
+<line x1="382.0" y1="396.0" x2="382.0" y2="421.5" stroke="#7d8593" stroke-width="2.4"/>
+<circle cx="382.0" cy="421.5" r="4.5" fill="#d98324"/>
+<text class="t xs" x="391.0" y="375.6" text-anchor="middle" fill="#a85a8e">走線層 2  z=39</text>
+<text class="t xs" x="109.0" y="318.0" text-anchor="start" fill="#6a7280">甲板 27~29</text>
+<text class="t xs" x="88.0" y="186.0" text-anchor="start" fill="#6a7280">底板 0~3</text>
+<text class="t xs" x="397.0" y="441.6" text-anchor="middle" fill="#7a5aa8">↑ 限位細部見 B2</text>
+<text class="t lbl" x="70" y="474">B2. 面板限位細部（縱剖 ×3；比例 1 mm = 18 px）</text>
+<text class="t xs" x="70" y="492" fill="#8a919c">實線 = 收下限位（建模位置，點未凸出）；虛線 = 滿行程（上升 0.5，點凸出 0.5）</text>
+<rect x="106.0" y="566.0" width="234.0" height="54.0" fill="#d8d2f0" stroke="#8f86c4" stroke-width="1.2" opacity="1.0"/>
+<rect x="199.6" y="566.0" width="46.8" height="18.0" fill="#f6f7f4" stroke="none" stroke-width="0" opacity="1.0"/>
+<rect x="207.7" y="584.0" width="30.6" height="36.0" fill="#f6f7f4" stroke="none" stroke-width="0" opacity="1.0"/>
+<rect x="208.6" y="512.0" width="28.8" height="18.0" fill="#bfe0d8" stroke="#3d8f80" stroke-width="1.0" opacity="1.0"/>
+<rect x="212.2" y="530.0" width="21.6" height="63.0" fill="#b9c0cb" stroke="#6a7280" stroke-width="1.0" opacity="1.0"/>
+<rect x="201.4" y="566.0" width="43.2" height="9.0" fill="#9aa3b0" stroke="#4b5563" stroke-width="1.0" opacity="1.0"/>
+<circle cx="223.0" cy="593.0" r="13.5" fill="#c8ced8" stroke="#4b5563" stroke-width="1.2"/>
+<rect x="212.2" y="539.0" width="21.6" height="63.0" fill="none" stroke="#2f8f7a" stroke-width="1.1" opacity="0.75" stroke-dasharray="4,3"/>
+<rect x="201.4" y="575.0" width="43.2" height="9.0" fill="none" stroke="#2f8f7a" stroke-width="1.1" opacity="0.75" stroke-dasharray="4,3"/>
+<circle cx="223.0" cy="602.0" r="13.5" fill="none" stroke="#2f8f7a" stroke-width="1.2" stroke-dasharray="4,3"/>
+<line x1="376.0" y1="620.0" x2="70.0" y2="620.0" stroke="#b3402f" stroke-width="1.0" opacity="0.55" stroke-dasharray="3,3"/>
+<line x1="376.0" y1="584.0" x2="70.0" y2="584.0" stroke="#7a5aa8" stroke-width="1.0" opacity="0.55" stroke-dasharray="3,3"/>
+<line x1="376.0" y1="566.0" x2="70.0" y2="566.0" stroke="#7a5aa8" stroke-width="1.0" opacity="0.55" stroke-dasharray="3,3"/>
+<line x1="295.0" y1="629.0" x2="151.0" y2="629.0" stroke="#2f8f7a" stroke-width="1.1" opacity="0.8" stroke-dasharray="4,3"/>
+<circle cx="223.0" cy="566.0" r="2.0" fill="#7a5aa8"/>
+<path d="M223.0,566.0 L380.0,524.0 L388.0,524.0" fill="none" stroke="#7a5aa8" stroke-width="1.0" opacity="0.85"/>
+<text class="t xs" x="392.0" y="528.0" fill="#7a5aa8">肩座面 z=43 ＝ 下限位（肩坐此面）</text>
+<circle cx="223.0" cy="584.0" r="2.0" fill="#7a5aa8"/>
+<path d="M223.0,584.0 L380.0,545.0 L388.0,545.0" fill="none" stroke="#7a5aa8" stroke-width="1.0" opacity="0.85"/>
+<text class="t xs" x="392.0" y="549.0" fill="#7a5aa8">沉台頂 z=44 ＝ 上限位（肩撞此面）</text>
+<circle cx="269.8" cy="575.0" r="2.0" fill="#7a5aa8"/>
+<path d="M269.8,575.0 L380.0,566.0 L388.0,566.0" fill="none" stroke="#7a5aa8" stroke-width="1.0" opacity="0.85"/>
+<text class="t xs" x="392.0" y="570.0" fill="#7a5aa8">沉台深 1.0 ＝ 肩高 0.5 ＋ 有效行程 0.5</text>
+<circle cx="223.0" cy="593.0" r="2.0" fill="#4b5563"/>
+<path d="M223.0,593.0 L380.0,587.0 L388.0,587.0" fill="none" stroke="#4b5563" stroke-width="1.0" opacity="0.85"/>
+<text class="t xs" x="392.0" y="591.0" fill="#4b5563">球頭 φ1.5，中心 z=45.25（滿行程時升到 45.75）</text>
+<circle cx="223.0" cy="620.0" r="2.0" fill="#b3402f"/>
+<path d="M223.0,620.0 L380.0,608.0 L388.0,608.0" fill="none" stroke="#b3402f" stroke-width="1.0" opacity="0.85"/>
+<text class="t xs" x="392.0" y="612.0" fill="#b3402f">觸摸面 z=46（收下限位時球頂齊平此面）</text>
+<circle cx="223.0" cy="629.0" r="2.0" fill="#2f8f7a"/>
+<path d="M223.0,629.0 L380.0,629.0 L388.0,629.0" fill="none" stroke="#2f8f7a" stroke-width="1.0" opacity="0.85"/>
+<text class="t xs" x="392.0" y="633.0" fill="#2f8f7a">點頂 z=46.5（滿行程，凸出 0.5 = GB/T 上限）</text>
+<circle cx="269.8" cy="593.0" r="2.0" fill="#8a919c"/>
+<path d="M269.8,593.0 L380.0,650.0 L388.0,650.0" fill="none" stroke="#8a919c" stroke-width="1.0" opacity="0.85"/>
+<text class="t xs" x="392.0" y="654.0" fill="#8a919c">導向孔 φ1.7（桿 φ1.2，球頭 φ1.5 需整段通過）</text>
+<text class="t lbl" x="620" y="128">C. 關鍵數據（由 check_dimensions.py 產出）</text>
+<text class="t lbl" x="620" y="150" fill="#3a414d">行程鏈</text>
+<text class="t sm" x="634" y="173">  電磁鐵行程（假設）</text>
+<text class="t num" x="870" y="173">2.00 mm</text>
+<text class="t sm" x="634" y="193">  機構有效行程（= 點高）</text>
+<text class="t num" x="870" y="193">0.50 mm</text>
+<text class="t sm" x="634" y="213">  沉台深 = 肩高 + 行程</text>
+<text class="t num" x="870" y="213">1.00 = 0.50 + 0.50 mm</text>
+<text class="t sm" x="634" y="233">  傳動比 4:1 ⚠ 缺口未吸收</text>
+<text class="t num" x="870" y="233">1.50 mm（見 README）</text>
+<text class="t lbl" x="620" y="253" fill="#3a414d">力學鏈</text>
+<text class="t sm" x="634" y="276">  電磁鐵推力 @0.5mm</text>
+<text class="t num" x="870" y="276">0.490 N</text>
+<text class="t sm" x="634" y="296">  − Bowden 折角摩擦</text>
+<text class="t num" x="870" y="296">0.019 N</text>
+<text class="t sm" x="634" y="316">  − 導向孔摩擦</text>
+<text class="t num" x="870" y="316">0.027 N</text>
+<text class="t sm" x="634" y="336">  = 淨頂力</text>
+<text class="t num" x="870" y="336">0.444 N</text>
+<text class="t sm" x="634" y="356">  指尖閱讀力</text>
+<text class="t num" x="870" y="356">0.20 N  → 安全係數 2.22</text>
+<text class="t lbl" x="620" y="376" fill="#3a414d">幾何干涉（48 線 × 6 段 = 288 段）</text>
+<text class="t sm" x="634" y="399">  兩兩比對</text>
+<text class="t num" x="870" y="399">40608 對</text>
+<text class="t sm" x="634" y="419">  最小中心距</text>
+<text class="t num" x="870" y="419">2.000 mm（φ1.6 + 淨距 0.4）</text>
+<text class="t sm" x="634" y="439">  同一線彎折淨距</text>
+<text class="t num" x="870" y="439">1.825 mm</text>
+<text class="t sm" x="634" y="459">  球頭／導向孔徑向間隙</text>
+<text class="t num" x="870" y="459">0.100 mm（v3.1 修正）</text>
+<text class="t sm" x="634" y="479">通道（點行 0）</text>
+<text class="t num" x="870" y="479">前段 0..7 遞增 18.5→32.5 / 後段 8..15 遞減 31.5→17.5</text>
+<text class="t sm" x="620" y="515" fill="#8a919c">盲文標準 GB/T 15720-2008：點徑 φ1.5 / 點高 0.5 / 點距 2.5 / 方距 3.5</text>
+<text class="t sm" x="620" y="535" fill="#8a919c">機箱 158.2 × 72 × 49.5 mm</text>
+<text class="t lbl" x="70" y="676">A. 走線層俯視（XY，點行 0 的一層；比例 1 mm = 5.6 px）</text>
+<text class="t xs" x="70" y="694" fill="#8a919c">16 條通道 + 來源端 Y 對位 + 點位端 Y 對位；前段（來源在左）遞增，後段（來源在右）遞減</text>
+<rect x="70.0" y="700.0" width="885.6" height="403.2" fill="#eceee9" stroke="#8a919c" stroke-width="1.4" opacity="1.0"/>
+<rect x="92.4" y="856.8" width="840.8" height="218.4" fill="#eee7d2" stroke="#b9a97e" stroke-width="1.0" opacity="1.0"/>
+<rect x="321.0" y="761.6" width="383.6" height="72.8" fill="#d8d2f0" stroke="#8f86c4" stroke-width="1.2" opacity="1.0"/>
+<path d="M140.0,910.0 L140.0,803.6 L388.2,803.6 L388.2,784.0" fill="none" stroke="#2f8f7a" stroke-width="1.8"/>
+<circle cx="140.0" cy="910.0" r="2.6" fill="#59616e"/>
+<circle cx="388.2" cy="784.0" r="3.6" fill="#d98324"/>
+<path d="M190.4,910.0 L190.4,814.8 L402.2,814.8 L402.2,784.0" fill="none" stroke="#2f8f7a" stroke-width="1.8"/>
+<circle cx="190.4" cy="910.0" r="2.6" fill="#59616e"/>
+<circle cx="402.2" cy="784.0" r="3.6" fill="#d98324"/>
+<path d="M240.8,910.0 L240.8,826.0 L421.8,826.0 L421.8,784.0" fill="none" stroke="#2f8f7a" stroke-width="1.8"/>
+<circle cx="240.8" cy="910.0" r="2.6" fill="#59616e"/>
+<circle cx="421.8" cy="784.0" r="3.6" fill="#d98324"/>
+<path d="M291.2,910.0 L291.2,837.2 L435.8,837.2 L435.8,784.0" fill="none" stroke="#2f8f7a" stroke-width="1.8"/>
+<circle cx="291.2" cy="910.0" r="2.6" fill="#59616e"/>
+<circle cx="435.8" cy="784.0" r="3.6" fill="#d98324"/>
+<path d="M341.6,910.0 L341.6,848.4 L455.4,848.4 L455.4,784.0" fill="none" stroke="#2f8f7a" stroke-width="1.8"/>
+<circle cx="341.6" cy="910.0" r="2.6" fill="#59616e"/>
+<circle cx="455.4" cy="784.0" r="3.6" fill="#d98324"/>
+<path d="M392.0,910.0 L392.0,859.6 L469.4,859.6 L469.4,784.0" fill="none" stroke="#2f8f7a" stroke-width="1.8"/>
+<circle cx="392.0" cy="910.0" r="2.6" fill="#59616e"/>
+<circle cx="469.4" cy="784.0" r="3.6" fill="#d98324"/>
+<path d="M442.4,910.0 L442.4,870.8 L489.0,870.8 L489.0,784.0" fill="none" stroke="#2f8f7a" stroke-width="1.8"/>
+<circle cx="442.4" cy="910.0" r="2.6" fill="#59616e"/>
+<circle cx="489.0" cy="784.0" r="3.6" fill="#d98324"/>
+<path d="M492.8,910.0 L492.8,882.0 L503.0,882.0 L503.0,784.0" fill="none" stroke="#2f8f7a" stroke-width="1.8"/>
+<circle cx="492.8" cy="910.0" r="2.6" fill="#59616e"/>
+<circle cx="503.0" cy="784.0" r="3.6" fill="#d98324"/>
+<path d="M543.2,910.0 L543.2,876.4 L522.6,876.4 L522.6,784.0" fill="none" stroke="#c98b2e" stroke-width="1.8"/>
+<circle cx="543.2" cy="910.0" r="2.6" fill="#59616e"/>
+<circle cx="522.6" cy="784.0" r="3.6" fill="#d98324"/>
+<path d="M593.6,910.0 L593.6,865.2 L536.6,865.2 L536.6,784.0" fill="none" stroke="#c98b2e" stroke-width="1.8"/>
+<circle cx="593.6" cy="910.0" r="2.6" fill="#59616e"/>
+<circle cx="536.6" cy="784.0" r="3.6" fill="#d98324"/>
+<path d="M644.0,910.0 L644.0,854.0 L556.2,854.0 L556.2,784.0" fill="none" stroke="#c98b2e" stroke-width="1.8"/>
+<circle cx="644.0" cy="910.0" r="2.6" fill="#59616e"/>
+<circle cx="556.2" cy="784.0" r="3.6" fill="#d98324"/>
+<path d="M694.4,910.0 L694.4,842.8 L570.2,842.8 L570.2,784.0" fill="none" stroke="#c98b2e" stroke-width="1.8"/>
+<circle cx="694.4" cy="910.0" r="2.6" fill="#59616e"/>
+<circle cx="570.2" cy="784.0" r="3.6" fill="#d98324"/>
+<path d="M744.8,910.0 L744.8,831.6 L589.8,831.6 L589.8,784.0" fill="none" stroke="#c98b2e" stroke-width="1.8"/>
+<circle cx="744.8" cy="910.0" r="2.6" fill="#59616e"/>
+<circle cx="589.8" cy="784.0" r="3.6" fill="#d98324"/>
+<path d="M795.2,910.0 L795.2,820.4 L603.8,820.4 L603.8,784.0" fill="none" stroke="#c98b2e" stroke-width="1.8"/>
+<circle cx="795.2" cy="910.0" r="2.6" fill="#59616e"/>
+<circle cx="603.8" cy="784.0" r="3.6" fill="#d98324"/>
+<path d="M845.6,910.0 L845.6,809.2 L623.4,809.2 L623.4,784.0" fill="none" stroke="#c98b2e" stroke-width="1.8"/>
+<circle cx="845.6" cy="910.0" r="2.6" fill="#59616e"/>
+<circle cx="623.4" cy="784.0" r="3.6" fill="#d98324"/>
+<path d="M896.0,910.0 L896.0,798.0 L637.4,798.0 L637.4,784.0" fill="none" stroke="#c98b2e" stroke-width="1.8"/>
+<circle cx="896.0" cy="910.0" r="2.6" fill="#59616e"/>
+<circle cx="637.4" cy="784.0" r="3.6" fill="#d98324"/>
+<text class="t num" x="140.0" y="799.6" text-anchor="middle" fill="#3a414d">18.5</text>
+<text class="t num" x="190.4" y="810.8" text-anchor="middle" fill="#3a414d">20.5</text>
+<text class="t num" x="240.8" y="822.0" text-anchor="middle" fill="#3a414d">22.5</text>
+<text class="t num" x="291.2" y="833.2" text-anchor="middle" fill="#3a414d">24.5</text>
+<text class="t num" x="341.6" y="844.4" text-anchor="middle" fill="#3a414d">26.5</text>
+<text class="t num" x="392.0" y="855.6" text-anchor="middle" fill="#3a414d">28.5</text>
+<text class="t num" x="442.4" y="866.8" text-anchor="middle" fill="#3a414d">30.5</text>
+<text class="t num" x="492.8" y="878.0" text-anchor="middle" fill="#3a414d">32.5</text>
+<text class="t num" x="543.2" y="872.4" text-anchor="middle" fill="#3a414d">31.5</text>
+<text class="t num" x="593.6" y="861.2" text-anchor="middle" fill="#3a414d">29.5</text>
+<text class="t num" x="644.0" y="850.0" text-anchor="middle" fill="#3a414d">27.5</text>
+<text class="t num" x="694.4" y="838.8" text-anchor="middle" fill="#3a414d">25.5</text>
+<text class="t num" x="744.8" y="827.6" text-anchor="middle" fill="#3a414d">23.5</text>
+<text class="t num" x="795.2" y="816.4" text-anchor="middle" fill="#3a414d">21.5</text>
+<text class="t num" x="845.6" y="805.2" text-anchor="middle" fill="#3a414d">19.5</text>
+<text class="t num" x="896.0" y="794.0" text-anchor="middle" fill="#3a414d">17.5</text>
+<text class="t xs" x="70" y="1106.8" fill="#2f8f7a">■ 前段 col 0..7：來源在點位左側 → 通道 Y 隨列遞增</text>
+<text class="t xs" x="430" y="1106.8" fill="#c98b2e">■ 後段 col 8..15：來源在點位右側 → 通道 Y 隨列遞減</text>
+<text class="t xs" x="70" y="1126.8" fill="#8a919c">灰點 = 48 個電磁鐵位置（3 行 × 16 列）；橘點 = 16 個點位（點行 0）</text>
+</svg>

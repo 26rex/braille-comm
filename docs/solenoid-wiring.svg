@@ -1,0 +1,237 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1060" viewBox="0 0 1400 1060">
+<defs>
+  <marker id="arr" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+    <path d="M0,0 L10,4 L0,8 z" fill="#59616e"/>
+  </marker>
+  <marker id="arrRed" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+    <path d="M0,0 L10,4 L0,8 z" fill="#b3402f"/>
+  </marker>
+  <style>
+    .t  { font-family: "PingFang SC","Helvetica Neue",Arial,sans-serif; fill:#242a33; }
+    .h  { font-size:26px; font-weight:700; }
+    .s  { font-size:15px; fill:#6a7280; }
+    .lbl{ font-size:15px; font-weight:600; }
+    .sm { font-size:12.5px; }
+    .xs { font-size:11.5px; }
+    .mono { font-family:"SF Mono",Menlo,Consolas,monospace; font-size:12.5px; }
+    .warn{ font-size:14px; fill:#a53325; }
+    .box { fill:#ffffff; stroke:#cfd4dc; stroke-width:1.5; rx:8; }
+    .wire{ stroke:#59616e; stroke-width:2; fill:none; marker-end:url(#arr); }
+    .pw  { stroke:#c06a2c; stroke-width:2.5; fill:none; }
+    .gn  { stroke:#3d7f6e; stroke-width:2; fill:none; stroke-dasharray:6 4; }
+  </style>
+</defs>
+
+<rect width="1400" height="1060" fill="#f6f7f4"/>
+
+<!-- ============ 标题 ============ -->
+<text class="t h" x="44" y="50">SOL-48 接線圖 · 5V 微型推拉電磁鐵 × 48</text>
+<text class="t s" x="44" y="76">ESP32 → 74AHCT125 電平轉換 → 6 片 TPIC6B595 級聯 → 48 路電磁鐵　｜　BLE 幀格式與 UUID 完全不變</text>
+<line x1="44" y1="92" x2="1356" y2="92" stroke="#d8dce2" stroke-width="1.5"/>
+
+<!-- ============ 区块标签 ============ -->
+<text class="t sm" x="44" y="116" fill="#8a919c">① 主控（3.3V 邏輯）</text>
+<text class="t sm" x="300" y="116" fill="#8a919c">② 電平轉換（不可省）</text>
+<text class="t sm" x="560" y="116" fill="#8a919c">③ 6 片 TPIC6B595 級聯（開漏低側驅動）</text>
+<text class="t sm" x="44" y="470" fill="#8a919c">④ 48 路電磁鐵（一端共接 +5V，另一端接晶片輸出）</text>
+
+<!-- ============ ESP32 ============ -->
+<rect class="box" x="44" y="132" width="196" height="300" fill="#eef1f7"/>
+<text class="t lbl" x="60" y="160">ESP32 DevKit</text>
+<text class="t xs" x="60" y="180" fill="#6a7280">BLE 從機 / FFE0·FFE1·FFE2</text>
+<g class="t mono">
+  <text x="60" y="216">GPIO25  SER IN</text>
+  <text x="60" y="246">GPIO26  SRCK</text>
+  <text x="60" y="276">GPIO27  RCK</text>
+  <text x="60" y="306">GPIO14  G / OE</text>
+  <text x="60" y="346">GND</text>
+  <text x="60" y="376">VIN 5V</text>
+</g>
+<circle cx="240" cy="212" r="4" fill="#59616e"/>
+<circle cx="240" cy="242" r="4" fill="#59616e"/>
+<circle cx="240" cy="272" r="4" fill="#59616e"/>
+<circle cx="240" cy="302" r="4" fill="#59616e"/>
+<circle cx="240" cy="342" r="4" fill="#3d7f6e"/>
+<circle cx="240" cy="372" r="4" fill="#c06a2c"/>
+
+<!-- ============ 74AHCT125 ============ -->
+<rect class="box" x="300" y="132" width="200" height="300" fill="#fff4e6"/>
+<text class="t lbl" x="316" y="160">74AHCT125</text>
+<text class="t xs" x="316" y="180" fill="#9a6a34">VCC = 5V，VIH 僅 2.0V</text>
+<text class="t xs" x="316" y="198" fill="#9a6a34">可靠識別 ESP32 的 3.3V</text>
+<g class="t mono">
+  <text x="316" y="226">1A → 1Y</text>
+  <text x="316" y="256">2A → 2Y</text>
+  <text x="316" y="286">3A → 3Y</text>
+  <text x="316" y="316">4A → 4Y</text>
+  <text x="316" y="352">1G~4G → GND</text>
+  <text x="316" y="382">VCC → +5V</text>
+</g>
+<circle cx="300" cy="222" r="4" fill="#59616e"/>
+<circle cx="300" cy="252" r="4" fill="#59616e"/>
+<circle cx="300" cy="282" r="4" fill="#59616e"/>
+<circle cx="300" cy="312" r="4" fill="#59616e"/>
+<circle cx="500" cy="222" r="4" fill="#59616e"/>
+<circle cx="500" cy="252" r="4" fill="#59616e"/>
+<circle cx="500" cy="282" r="4" fill="#59616e"/>
+<circle cx="500" cy="312" r="4" fill="#59616e"/>
+
+<!-- 四条信号线 -->
+<path class="wire" d="M244,212 L296,222"/>
+<path class="wire" d="M244,242 L296,252"/>
+<path class="wire" d="M244,272 L296,282"/>
+<path class="wire" d="M244,302 L296,312"/>
+<text class="t xs" x="252" y="200" fill="#8a919c">3.3V</text>
+<text class="t xs" x="505" y="206" fill="#8a919c">5V</text>
+
+<!-- ============ TPIC 级联链 ============ -->
+<rect class="box" x="560" y="132" width="796" height="300" fill="#eef5f2"/>
+<text class="t lbl" x="576" y="160">TPIC6B595 × 6　（8 路 × 6 = 48 路，150 mA / 路連續）</text>
+
+<!-- 6 片 -->
+<g id="tpic">
+  <rect class="box" x="576" y="196" width="112" height="118" fill="#ffffff"/>
+  <text class="t lbl" x="590" y="218">#1</text>
+  <text class="t xs mono" x="590" y="240">SER IN</text>
+  <text class="t xs mono" x="590" y="258">Q0…Q7</text>
+  <text class="t xs mono" x="590" y="276">SER OUT →</text>
+  <text class="t xs" x="590" y="298" fill="#6a7280">cell1 dot1…</text>
+</g>
+<g>
+  <rect class="box" x="704" y="196" width="112" height="118" fill="#ffffff"/>
+  <text class="t lbl" x="718" y="218">#2</text>
+  <text class="t xs mono" x="718" y="240">SER IN</text>
+  <text class="t xs mono" x="718" y="258">Q0…Q7</text>
+  <text class="t xs mono" x="718" y="276">SER OUT →</text>
+  <text class="t xs" x="718" y="298" fill="#6a7280">ch 8…15</text>
+</g>
+<g>
+  <rect class="box" x="832" y="196" width="112" height="118" fill="#ffffff"/>
+  <text class="t lbl" x="846" y="218">#3</text>
+  <text class="t xs mono" x="846" y="240">SER IN</text>
+  <text class="t xs mono" x="846" y="258">Q0…Q7</text>
+  <text class="t xs mono" x="846" y="276">SER OUT →</text>
+  <text class="t xs" x="846" y="298" fill="#6a7280">ch 16…23</text>
+</g>
+<g>
+  <rect class="box" x="960" y="196" width="112" height="118" fill="#ffffff"/>
+  <text class="t lbl" x="974" y="218">#4</text>
+  <text class="t xs mono" x="974" y="240">SER IN</text>
+  <text class="t xs mono" x="974" y="258">Q0…Q7</text>
+  <text class="t xs mono" x="974" y="276">SER OUT →</text>
+  <text class="t xs" x="974" y="298" fill="#6a7280">ch 24…31</text>
+</g>
+<g>
+  <rect class="box" x="1088" y="196" width="112" height="118" fill="#ffffff"/>
+  <text class="t lbl" x="1102" y="218">#5</text>
+  <text class="t xs mono" x="1102" y="240">SER IN</text>
+  <text class="t xs mono" x="1102" y="258">Q0…Q7</text>
+  <text class="t xs mono" x="1102" y="276">SER OUT →</text>
+  <text class="t xs" x="1102" y="298" fill="#6a7280">ch 32…39</text>
+</g>
+<g>
+  <rect class="box" x="1216" y="196" width="112" height="118" fill="#ffffff"/>
+  <text class="t lbl" x="1230" y="218">#6</text>
+  <text class="t xs mono" x="1230" y="240">SER IN</text>
+  <text class="t xs mono" x="1230" y="258">Q0…Q7</text>
+  <text class="t xs mono" x="1230" y="276">SER OUT</text>
+  <text class="t xs" x="1230" y="298" fill="#6a7280">ch 40…47</text>
+</g>
+
+<!-- 级联箭头 -->
+<path class="wire" d="M688,276 L700,276"/>
+<path class="wire" d="M816,276 L828,276"/>
+<path class="wire" d="M944,276 L956,276"/>
+<path class="wire" d="M1072,276 L1084,276"/>
+<path class="wire" d="M1200,276 L1212,276"/>
+
+<!-- 并联控制总线 -->
+<path class="wire" d="M504,222 L548,222 L548,182 L1336,182"/>
+<text class="t xs" x="556" y="176" fill="#6a7280">SER IN（先送 #6 的位元組，最後送 #1）</text>
+<path d="M548,182 L548,366 M576,366 L1328,366" stroke="#59616e" stroke-width="1.6" fill="none" stroke-dasharray="4 3"/>
+<path class="wire" d="M504,252 L540,252 L540,340 L576,340"/>
+<path class="wire" d="M504,282 L532,282 L532,352 L576,352"/>
+<path class="wire" d="M504,312 L524,312 L524,364 L576,364"/>
+<text class="t xs mono" x="576" y="336" fill="#6a7280">SRCK / RCK / G 六片並聯</text>
+<text class="t xs mono" x="576" y="386" fill="#3d7f6e">SRCLR → 10k 上拉 5V（不復位，軟體鎖存全 0）</text>
+<text class="t xs" x="576" y="410" fill="#6a7280">G 低有效：上電由 10k 上拉保持禁用，初始化完成才拉低使能</text>
+
+<!-- 从 74AHCT125 到 TPIC 的 SER IN 线 -->
+<path class="wire" d="M504,222 L548,222"/>
+
+<!-- ============ 电磁铁阵列 ============ -->
+<rect class="box" x="44" y="486" width="1312" height="190" fill="#fff9f2"/>
+<text class="t lbl" x="60" y="512">48 路電磁鐵　5V / 0.1A / 2 mm 行程 / 帶復位彈簧</text>
+<text class="t xs" x="60" y="532" fill="#8a6a3a">每片 TPIC 的 8 個開漏輸出各接一顆電磁鐵線圈；線圈另一端全部共接 +5V</text>
+
+<!-- +5V 母线 -->
+<path class="pw" d="M60,556 L1340,556"/>
+<text class="t xs" x="60" y="550" fill="#c06a2c">+5V 公共母線（5V 6A / 30W）</text>
+
+<g id="coilgroup">
+  <!-- 6 组，每组 8 个线圈 -->
+</g>
+<script type="text/ecmascript">
+<![CDATA[
+// 由 Chrome 渲染時動態生成 48 個線圈符號，避免手寫 48 組座標
+]]>
+</script>
+
+<!-- 手工展开 6 组 × 8 个（用 use 复用） -->
+<defs>
+  <g id="coil">
+    <rect x="-9" y="0" width="18" height="26" rx="3" fill="#ffffff" stroke="#b98a52" stroke-width="1.6"/>
+    <path d="M0,0 L0,-14" stroke="#b98a52" stroke-width="1.6"/>
+    <path d="M0,26 L0,40" stroke="#59616e" stroke-width="1.6"/>
+  </g>
+  <g id="grp">
+    <use href="#coil" x="0" y="0"/><use href="#coil" x="26" y="0"/>
+    <use href="#coil" x="52" y="0"/><use href="#coil" x="78" y="0"/>
+    <use href="#coil" x="104" y="0"/><use href="#coil" x="130" y="0"/>
+    <use href="#coil" x="156" y="0"/><use href="#coil" x="182" y="0"/>
+  </g>
+</defs>
+<use href="#grp" x="86" y="570"/>
+<use href="#grp" x="284" y="570"/>
+<use href="#grp" x="482" y="570"/>
+<use href="#grp" x="680" y="570"/>
+<use href="#grp" x="878" y="570"/>
+<use href="#grp" x="1076" y="570"/>
+<g class="t xs mono" fill="#8a6a3a">
+  <text x="86" y="646">#1 Q0..Q7</text>
+  <text x="284" y="646">#2 Q0..Q7</text>
+  <text x="482" y="646">#3 Q0..Q7</text>
+  <text x="680" y="646">#4 Q0..Q7</text>
+  <text x="878" y="646">#5 Q0..Q7</text>
+  <text x="1076" y="646">#6 Q0..Q7</text>
+</g>
+<text class="t xs" x="60" y="666" fill="#6a7280">每片旁的 100 nF 去耦電容；電源入口再加 470 µF / 10V 電解 + SMBJ5.0A TVS（48 路同時關斷的感性尖峰）</text>
+
+<!-- ============ 电源与接地 ============ -->
+<rect class="box" x="44" y="692" width="620" height="106" fill="#eef1f7"/>
+<text class="t lbl" x="60" y="718">供電與共地</text>
+<text class="t sm" x="60" y="742">5V 6A / 30W 開關電源 → 電磁鐵 +5V 母線、TPIC VCC、74AHCT125 VCC</text>
+<text class="t sm" x="60" y="764">ESP32 由同一 5V 經 VIN / USB 供電；<tspan fill="#3d7f6e" font-weight="600">所有 GND 必須共地</tspan></text>
+<text class="t sm" x="60" y="786">電流預算：48 × 0.1 A = 4.8 A ＋ ESP32／邏輯 0.5 A = 5.3 A &lt; 6 A</text>
+
+<rect class="box" x="684" y="692" width="672" height="106" fill="#eef1f7"/>
+<text class="t lbl" x="700" y="718">GPIO 腳位對照</text>
+<g class="t mono" fill="#3a424e">
+  <text x="700" y="742">SER IN  GPIO25 → 1A/1Y → #1 SER IN</text>
+  <text x="700" y="762">SRCK    GPIO26 → 2A/2Y → 6 片並聯</text>
+  <text x="700" y="782">RCK     GPIO27 → 3A/3Y → 6 片並聯</text>
+  <text x="1030" y="742">G / OE  GPIO14 → 4A/4Y → 6 片並聯</text>
+  <text x="1030" y="762">SRCLR   — 10k 上拉 5V</text>
+  <text x="1030" y="782">GND     全系統共地</text>
+</g>
+
+<!-- ============ 警示 ============ -->
+<rect x="44" y="814" width="1312" height="212" rx="8" fill="#fdf0ec" stroke="#e2b3a6" stroke-width="1.5"/>
+<text class="t lbl" x="64" y="844" fill="#a53325">四個最容易出錯的地方</text>
+<text class="t warn" x="64" y="872">① 3.3V → 5V 電平轉換不可省：TPIC6B595 的 VIH ≈ 0.85 × VCC ≈ 3.8~4.7 V，ESP32 只有 3.3 V，直連會丟位元。</text>
+<text class="t warn" x="64" y="900">② 電磁鐵 5V 必須由外部 6A 電源供應，嚴禁接 ESP32 的 3.3V／VIN；48 路全亮時達 4.8 A。</text>
+<text class="t warn" x="64" y="928">③ ESP32 與 5V 電源必須共地，否則移位訊號沒有參考電位，點陣會亂跳。</text>
+<text class="t warn" x="64" y="956">④ 上電順序：G 由上拉保持「輸出禁用」→ 軟體送 48 個 0 並鎖存 → 才拉低 G 使能，避免上電瞬間亂頂。</text>
+<text class="t s" x="64" y="990">TPIC6B595 內建 50V 感性負載鉗位，一般不需外接續流二極體；但 48 路同時關斷仍建議在 +5V 母線加 TVS 與大電容。</text>
+<text class="t s" x="64" y="1012">對應固件：firmware/braille_display_solenoid.ino　｜　BOM：docs/hardware-bom-solenoid.md　｜　BLE 協議、UUID 與 parseFrame() 與 SG90 版完全相同</text>
+</svg>

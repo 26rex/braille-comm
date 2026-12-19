@@ -1,0 +1,143 @@
+.tab-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 104rpx;
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--c-surface);
+  border-top: 1rpx solid var(--c-line);
+  display: flex;
+  z-index: 100;
+
+  .tab-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6rpx;
+    color: var(--c-muted);
+
+    .tab-icon {
+      width: 40rpx;
+      height: 32rpx;
+      position: relative;
+
+      // 溝通：三柱聲波
+      &--call {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        .wave-mini {
+          width: 6rpx;
+          height: 32rpx;
+          border-radius: 3rpx;
+          background: currentColor;
+          box-shadow: -10rpx 0 0 currentColor, 10rpx 0 0 currentColor;
+        }
+      }
+    }
+
+    &.tab-active {
+      color: var(--c-accent);
+    }
+  }
+
+  .tab-label {
+    font-size: 20rpx;
+    line-height: 1;
+  }
+
+  // 設定入口：與 tab 視覺區隔，屬工具而非導覽分頁
+  .tab-utility {
+    flex: 0 0 112rpx;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6rpx;
+    color: var(--c-muted);
+    border-left: 1rpx solid var(--c-line);
+
+    .tab-utility-label {
+      font-size: 20rpx;
+      line-height: 1;
+    }
+  }
+}
+
+// 設定圖標：外環 + 中心點，純 CSS
+.gear-mini {
+  position: relative;
+  width: 26rpx;
+  height: 26rpx;
+  border: 3rpx solid currentColor;
+  border-radius: 50%;
+
+  &::after {
+    content: '';
+    position: absolute;
+    left: 7rpx;
+    top: 7rpx;
+    width: 6rpx;
+    height: 6rpx;
+    border-radius: 50%;
+    background: currentColor;
+  }
+}
+
+// 工具圖標：6 個小點
+.braille-mini {
+  position: absolute;
+  left: 4rpx;
+  top: 0;
+  width: 32rpx;
+  height: 32rpx;
+
+  .bm-dot {
+    position: absolute;
+    width: 8rpx;
+    height: 8rpx;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .bm-1 { left: 2rpx; top: 2rpx; }
+  .bm-4 { right: 2rpx; top: 2rpx; }
+  .bm-2 { left: 2rpx; top: 12rpx; }
+  .bm-5 { right: 2rpx; top: 12rpx; }
+  .bm-3 { left: 2rpx; top: 22rpx; }
+  .bm-6 { right: 2rpx; top: 22rpx; }
+}
+
+// 科普圖標：打開的書
+.book-mini {
+  position: absolute;
+  left: 2rpx;
+  top: 4rpx;
+  width: 36rpx;
+  height: 24rpx;
+
+  .book-page {
+    position: absolute;
+    top: 0;
+    width: 17rpx;
+    height: 24rpx;
+    border: 3rpx solid currentColor;
+    box-sizing: border-box;
+
+    &--l {
+      left: 0;
+      border-radius: 6rpx 0 0 6rpx;
+      border-right: none;
+    }
+
+    &--r {
+      right: 0;
+      border-radius: 0 6rpx 6rpx 0;
+      border-left: none;
+    }
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "name": "asr-sign",
+  "version": "1.0.0",
+  "description": "為騰訊雲實時語音識別 WebSocket 產生簽名 URL（零外部依賴，僅用 Node 內建 crypto）",
+  "main": "index.js",
+  "dependencies": {}
+}

@@ -1,0 +1,19 @@
+# 依賴與產物
+node_modules/
+dist*/
+
+# 本機環境
+.DS_Store
+*.log
+
+# 雲開發密鑰（絕不進倉庫）
+.env.cloudbase
+cloudbaserc.json.bak
+
+# 沙箱救援暫存
+.deps-stage/
+
+# 工具快取／暫存
+.swc/
+.workbuddy/
+.playwright-cli/

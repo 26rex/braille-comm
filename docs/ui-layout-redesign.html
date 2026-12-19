@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>盲文溝通 · 版面與功能分佈重設計</title>
+<style>
+:root{
+  --page:#F3F1EC; --paper:#FBF9F4; --ink:#1B1A17; --muted:#6F6A61;
+  --rule:#DAD5CA; --rule-soft:#E8E3D9; --accent:#A83A2B;
+  --wire-bg:#F7F5F0; --wire-line:#CFC8B9; --wire-fill:#E9E4D9; --wire-ink:#4A453C;
+  --sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+  --serif:Georgia,"Songti SC","Noto Serif CJK SC","Source Han Serif SC",serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+.wrap{max-width:1360px;margin:0 auto;padding:56px 44px 96px}
+.eyebrow{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted)}
+.masthead{display:flex;align-items:flex-end;justify-content:space-between;gap:32px;border-bottom:1px solid var(--rule);padding-bottom:28px;margin-bottom:28px}
+.masthead h1{font:500 44px/1.12 var(--serif);letter-spacing:-.02em;margin:10px 0 8px}
+.masthead p{margin:0;font-size:14px;line-height:1.75;color:var(--muted);max-width:680px}
+.stamp{text-align:right;font-size:12px;line-height:1.9;color:var(--muted);white-space:nowrap}
+.stamp b{display:block;font:500 15px var(--serif);color:var(--ink);letter-spacing:.04em}
+
+.callout{border-left:3px solid var(--accent);background:var(--paper);padding:16px 20px;margin-bottom:40px;font-size:13px;line-height:1.8}
+.callout b{font-weight:500}
+
+h2.sec{font:500 24px var(--serif);margin:0 0 6px;letter-spacing:-.01em}
+.sec-sub{font-size:12px;color:var(--muted);margin:0 0 20px;line-height:1.7}
+.block{margin-bottom:48px}
+
+.ia{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.ia-card{background:var(--paper);border:1px solid var(--rule);padding:22px}
+.ia-card h3{font:500 17px var(--serif);margin:0 0 4px}
+.ia-card .tag{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:18px}
+.ia-card.bad h3{color:var(--accent)}
+.pages{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.page{flex:1 1 84px;min-width:84px;border:1px solid var(--wire-line);border-radius:3px;padding:10px 8px;background:var(--wire-bg);text-align:center}
+.page b{display:block;font-size:12px;font-weight:500}
+.page span{display:block;font-size:9.5px;color:var(--muted);margin-top:4px;line-height:1.5}
+.page.hot{border-color:var(--accent);background:#F6E9E5}
+.page.hot span{color:var(--accent)}
+.ia-note{font-size:11.5px;line-height:1.75;color:var(--muted);border-top:1px dashed var(--rule);padding-top:12px}
+.fn-list{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.fn{font-size:10.5px;padding:5px 9px;border:1px solid var(--wire-line);border-radius:2px;background:var(--wire-bg);color:var(--wire-ink)}
+.fn.dev{border-color:#C9A9A2;background:#F7EDEA;color:var(--accent)}
+
+.migrate{width:100%;border-collapse:collapse;font-size:12.5px;background:var(--paper);border:1px solid var(--rule)}
+.migrate th,.migrate td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--rule-soft);line-height:1.65;vertical-align:top}
+.migrate thead th{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:500;background:#F0EDE5}
+.migrate tbody tr:last-child td{border-bottom:0}
+.migrate td:first-child{font-weight:500;white-space:nowrap}
+.migrate .yes{color:#2F6B4F;font-weight:500}
+.migrate .no{color:var(--accent);font-weight:500}
+.migrate .keep{color:var(--muted)}
+.migrate code{font:11px var(--mono);color:var(--muted)}
+
+.layouts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.lay{background:var(--paper);border:1px solid var(--rule);display:flex;flex-direction:column}
+.lay-head{padding:20px 20px 16px;border-bottom:1px solid var(--rule-soft)}
+.lay-no{font:500 11px var(--serif);letter-spacing:.16em;color:var(--muted)}
+.lay-head h3{font:500 23px/1.25 var(--serif);margin:8px 0 4px}
+.lay-dir{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.lay-line{font-size:12px;line-height:1.75;color:var(--muted);margin:10px 0 0}
+.lay-stage{background:#E9E5DA;padding:22px 14px;display:flex;justify-content:center;border-bottom:1px solid var(--rule-soft)}
+
+/* 線框稿：中性灰階 + 單一標註色，不預設配色 */
+.wire{width:100%;max-width:270px;background:var(--wire-bg);border:5px solid #CDC6B7;border-radius:22px;overflow:hidden;color:var(--wire-ink);font-size:10px}
+.w-status{height:20px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font:8px var(--mono);color:#8A8376}
+.w-nav{height:30px;display:flex;align-items:center;justify-content:center;position:relative;border-bottom:1px solid var(--wire-line);font-size:11px;letter-spacing:.06em}
+.w-nav em{position:absolute;right:10px;font-style:normal;font-size:9px;color:#8A8376}
+.w-band{display:flex;align-items:center;gap:6px;padding:8px 12px;border-bottom:1px solid var(--wire-line);font-size:9px;color:#7B7467}
+.w-band i{width:6px;height:6px;border:1px solid #7B7467;border-radius:1px;display:block}
+.w-band span{margin-left:auto;font:8.5px var(--mono)}
+.w-body{padding:10px}
+.w-label{font:8.5px var(--mono);letter-spacing:.12em;color:#8A8376;text-transform:uppercase;margin-bottom:6px;display:flex;justify-content:space-between}
+.w-box{border:1px solid var(--wire-line);background:#FFFDF8;border-radius:3px;padding:9px;margin-bottom:9px}
+.w-box.tinted{border-color:var(--accent);background:#FAF1EE}
+.w-text{font-size:10px;line-height:1.7;margin:0 0 4px}
+.w-text.lg{font-size:13px;line-height:1.6}
+.w-text.mute{color:#9A9284;font-style:italic}
+.w-flow{display:flex;align-items:center;justify-content:center;gap:8px;padding:2px 0 9px;font:8.5px var(--mono);color:var(--accent);letter-spacing:.06em}
+.w-flow s{width:1px;height:16px;background:var(--accent);display:block;text-decoration:none}
+.w-cells{display:flex;gap:3px;justify-content:space-between;margin-top:4px}
+.w-cell{width:24px;height:34px;border:1px solid var(--wire-line);border-radius:2px;background:#FFFDF8;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,1fr);place-items:center;padding:3px}
+.w-cell i{width:5px;height:5px;border-radius:50%;border:1px solid #CFC8B9;display:block}
+.w-cell i.on{background:var(--wire-ink);border-color:var(--wire-ink)}
+.w-cell.big{width:29px;height:42px}
+.w-cell.big i{width:6px;height:6px}
+.w-dock{border-top:1px solid var(--wire-line);padding:9px 10px 11px;background:#F0ECE3}
+.w-mainbtn{height:34px;border-radius:18px;background:var(--wire-ink);color:#F7F5F0;display:flex;align-items:center;justify-content:center;font-size:10.5px;letter-spacing:.08em;margin-bottom:7px}
+.w-mainbtn.outline{background:transparent;color:var(--wire-ink);border:1px solid var(--wire-ink)}
+.w-chips{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:7px}
+.w-chip{font-size:8.5px;padding:4px 8px;border:1px solid var(--wire-line);border-radius:12px;background:#FFFDF8}
+.w-handle{height:18px;border:1px dashed var(--wire-line);border-radius:3px;display:flex;align-items:center;justify-content:center;font:8px var(--mono);color:#8A8376;letter-spacing:.08em}
+.w-handle::before{content:"";width:22px;height:2px;background:var(--wire-line);display:block;margin-right:6px}
+.w-tabs{display:flex;border-top:1px solid var(--wire-line);background:#F0ECE3}
+.w-tabs div{flex:1;text-align:center;padding:8px 0;font-size:8.5px;color:#8A8376}
+.w-tabs div.on{color:var(--wire-ink);border-bottom:2px solid var(--accent)}
+.w-seg{display:flex;border:1px solid var(--wire-line);border-radius:3px;margin-bottom:9px;overflow:hidden}
+.w-seg div{flex:1;text-align:center;padding:7px 0;font-size:9.5px;color:#8A8376;border-right:1px solid var(--wire-line)}
+.w-seg div:last-child{border-right:0}
+.w-seg div.on{background:var(--wire-ink);color:#F7F5F0}
+.w-ghost{border:1px dashed var(--wire-line);border-radius:3px;padding:7px;text-align:center;font:8.5px var(--mono);color:#A39B8C;margin-bottom:8px}
+.w-focus{border:1px solid var(--accent);background:#FAF1EE;border-radius:3px;padding:14px 9px;text-align:center}
+.w-focus .cap{font:8px var(--mono);letter-spacing:.12em;color:var(--accent);margin-bottom:10px}
+.w-hint{font:8.5px var(--mono);color:#8A8376;text-align:center;margin-top:6px}
+.w-card{border:1px solid var(--wire-line);border-left:2px solid var(--wire-ink);background:#FFFDF8;border-radius:2px;padding:8px;margin-bottom:8px}
+.w-card.reply{border-left-color:var(--accent);margin-left:26px}
+.w-card .who{font:8px var(--mono);letter-spacing:.1em;color:#8A8376;margin-bottom:5px}
+.w-card .mini{display:flex;gap:2px;margin-top:6px}
+.w-card .mini i{width:11px;height:15px;border:1px solid var(--wire-line);border-radius:1px;display:block;background:#F4F0E7}
+.w-card .mini i.on{border-color:var(--wire-ink)}
+.w-compose{display:flex;gap:6px;align-items:center;border-top:1px solid var(--wire-line);padding-top:8px}
+.w-compose .field{flex:1;height:26px;border:1px solid var(--wire-line);border-radius:13px;background:#FFFDF8}
+.w-compose .send{width:26px;height:26px;border-radius:50%;background:var(--wire-ink)}
+
+.lay-meta{padding:18px 20px 20px;flex:1;display:flex;flex-direction:column;gap:10px}
+.kv{display:grid;grid-template-columns:60px 1fr;gap:6px 10px;font-size:11.5px;line-height:1.65}
+.kv dt{color:var(--muted);letter-spacing:.04em}
+.kv dd{margin:0}
+.pro{font-size:11.5px;line-height:1.75;padding:10px 12px;background:#EDF2EC;border-left:2px solid #4F7A5A}
+.con{font-size:11.5px;line-height:1.75;padding:10px 12px;background:#F6EDE9;border-left:2px solid var(--accent)}
+.pick{font:10px var(--mono);letter-spacing:.1em;color:var(--muted);border-top:1px dashed var(--rule);padding-top:10px}
+
+.files{display:grid;grid-template-columns:1fr 1fr;gap:24px;border-top:1px solid var(--rule);padding-top:30px;margin-top:8px}
+.files h2{font:500 20px var(--serif);margin:0 0 12px}
+.files ul{margin:0;padding-left:18px;font-size:12.5px;line-height:1.95;color:var(--muted)}
+.files li b{color:var(--ink);font-weight:500}
+.files code{font:11px var(--mono);color:var(--accent)}
+.files .box{font:11.5px/1.95 var(--mono);color:var(--muted);background:var(--paper);border:1px solid var(--rule);padding:14px 18px;margin-top:12px}
+footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--rule);display:flex;justify-content:space-between;gap:20px;font-size:11.5px;color:var(--muted);line-height:1.75}
+@media(max-width:1100px){.layouts{grid-template-columns:1fr}.ia{grid-template-columns:1fr}.files{grid-template-columns:1fr}}
+@media(max-width:680px){.wrap{padding:32px 18px 64px}.masthead{flex-direction:column;align-items:flex-start}.stamp{text-align:left}.masthead h1{font-size:34px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="masthead">
+    <div>
+      <div class="eyebrow">Braille comm · information architecture · v1</div>
+      <h1>版面與功能分佈重設計</h1>
+      <p>這一份不談配色。談的是：<b>哪些功能該在同一屏、哪些該搬走、哪些該合併、哪些該刪</b>。三套線框稿的結構彼此不同，配色留到資訊架構定案後才套用。</p>
+    </div>
+    <div class="stamp">
+      <b>2026 / 11 / 18</b>
+      原況：5 個 tab、通話頁 8 類功能<br>
+      已落地：① 雙軌對話 ＋ C 青瓷·靜謐<br>
+      狀態：已實作並編譯驗證（2026-11-18）
+    </div>
+  </div>
+
+  <div class="callout">
+    <b>核心判斷</b>：現在的頁面是照「技術模組」排的，不是照「一次對話來回」排的。最嚴重的不是不好看，而是<b>「六點鍵盤反向輸入」被切成獨立頁面</b>——盲聾方要回話就得離開對話現場，雙向溝通其實是斷的。重設計的第一目標是讓「聽 → 讀 → 回」在同一屏閉環。
+  </div>
+
+  <div class="block">
+    <h2 class="sec">一、頁面地圖：從 5 個 tab 收斂成 3 個</h2>
+    <p class="sec-sub">把「溝通現場」和「工具／診斷」徹底分開，一般使用者首屏不再看到任何技術字样。</p>
+    <div class="ia">
+      <div class="ia-card bad">
+        <h3>現況 · 功能過載</h3>
+        <div class="tag">5 tabs · call page carries 8 concerns</div>
+        <div class="pages">
+          <div class="page hot"><b>通話</b><span>轉寫、點陣、錄音、快捷語、設定、歷史、雲同步、日誌</span></div>
+          <div class="page"><b>輸入</b><span>六點鍵盤<br>反向輸入</span></div>
+          <div class="page"><b>盲文</b><span>編碼驗證</span></div>
+          <div class="page"><b>設備</b><span>BLE、反饋、日誌</span></div>
+          <div class="page"><b>科普</b><span>盲文介紹</span></div>
+        </div>
+        <div class="fn-list">
+          <span class="fn">波形裝飾區</span><span class="fn">轉寫卡片</span><span class="fn">點陣卡片</span>
+          <span class="fn">兩段式按鈕</span><span class="fn">快捷回覆</span><span class="fn">歷史列表</span>
+          <span class="fn dev">通道／URL／令牌</span><span class="fn dev">雲檢測／日誌</span>
+        </div>
+        <div class="ia-note">❌ 技術診斷直接壓在一般使用者畫面；❌ 盲文點陣在頁面最底，錄音時視線要跳三段；❌ 回話要跳頁。</div>
+      </div>
+      <div class="ia-card">
+        <h3>建議 · 溝通現場歸一</h3>
+        <div class="tag">3 tabs + settings entry</div>
+        <div class="pages">
+          <div class="page hot" style="flex:2 1 160px"><b>溝通</b><span>聽／讀／回 同一屏閉環<br>六點鍵盤改為底部抽屜</span></div>
+          <div class="page"><b>工具</b><span>編碼驗證<br>盲文練習</span></div>
+          <div class="page"><b>科普</b><span>盲文介紹</span></div>
+          <div class="page" style="border-style:dashed"><b>設定</b><span>導覽列右上角入口<br>非 tab</span></div>
+        </div>
+        <div class="fn-list">
+          <span class="fn">聽：轉寫大字</span><span class="fn">讀：點陣主角</span><span class="fn">回：快捷語＋鍵盤</span>
+          <span class="fn">一顆常駐主鍵</span><span class="fn">精簡狀態帶</span>
+        </div>
+        <div class="ia-note">✅ 技術設定、歷史、雲同步、BLE、反饋、日誌全部集中到「設定」；✅ 通話頁只保留溝通本身；✅ 反向輸入不再跳頁。</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <h2 class="sec">二、功能遷移決策清單</h2>
+    <p class="sec-sub">逐項交代「現在在哪 → 改完去哪 → 為什麼」，不是含糊地說「重新排版」。</p>
+    <table class="migrate">
+      <thead><tr><th>功能</th><th>現況位置</th><th>新位置</th><th>決策與理由</th></tr></thead>
+      <tbody>
+        <tr><td>語音轉寫</td><td>通話頁中段卡片</td><td>「聽」區，首屏大字</td><td class="yes">✅ 升為主角；每段一行，灰色 interim 緊貼其下</td></tr>
+        <tr><td>盲文點陣</td><td>通話頁最底</td><td>「讀」區，首屏，與轉寫上下對照</td><td class="yes">✅ 靈魂輸出主角化，視線不用再往下滾</td></tr>
+        <tr><td>波形動畫</td><td>首屏獨立 320rpx 區</td><td>併入主鍵的狀態環</td><td class="no">❌ 取消獨立區；待機靜止的裝飾不該佔最大面積</td></tr>
+        <tr><td>開始溝通／開始錄音</td><td>兩段式兩顆按鈕</td><td>一顆常駐主鍵，直接開始</td><td class="yes">✅ 移除 <code>inCall</code> 這個多餘中間態</td></tr>
+        <tr><td>快捷回覆</td><td>通話中才條件顯示</td><td>底部固定「回」區，常駐</td><td class="yes">✅ 升級為反向溝通主入口之一</td></tr>
+        <tr><td>六點鍵盤輸入</td><td>獨立「輸入」頁</td><td>通話頁底部抽屜（半屏）</td><td class="yes">✅ 併入對話現場，雙向溝通不斷線</td></tr>
+        <tr><td>通道／URL／令牌／雲檢測／日誌</td><td>通話頁「設定」展開面板</td><td>獨立「設定／診斷」頁</td><td class="no">❌ 完全移出通話頁</td></tr>
+        <tr><td>歷史列表＋雲端同步</td><td>通話頁內嵌</td><td>設定頁「對話記錄」</td><td class="no">❌ 移出通話頁，避免重複分佈</td></tr>
+        <tr><td>BLE 掃描連線／意見反饋</td><td>「設備」tab</td><td>設定頁「硬體與診斷」</td><td class="yes">✅ 與技術設定合併，少一個 tab</td></tr>
+        <tr><td>文字 → 盲文驗證</td><td>「盲文」tab</td><td>「工具」tab（保留）</td><td class="keep">△ 降為教學／驗證工具，不進主流程</td></tr>
+        <tr><td>盲文科普</td><td>「科普」tab</td><td>「科普」tab（不動）</td><td class="keep">✅ 維持 Read surface</td></tr>
+        <tr><td>狀態（連線／識別中／異常）</td><td>獨立狀態列＋技術文字</td><td>頂部一條精簡狀態帶</td><td class="yes">✅ 文字＋形狀雙重表意，不靠純色點</td></tr>
+        <tr><td>底部導覽</td><td>5 個 tab</td><td>3 個 tab ＋ 右上設定入口</td><td class="yes">✅ 收斂，降低誤觸與認知負荷</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="block">
+    <h2 class="sec">三、三套版面線框稿</h2>
+    <p class="sec-sub">中性灰階線框，朱紅只標「結構重點」，不代表配色。三套共用上面的功能遷移，差異在<b>通話頁如何組織一次來回</b>。</p>
+    <div class="layouts">
+
+      <article class="lay">
+        <div class="lay-head">
+          <div class="lay-no">LAYOUT 01</div>
+          <h3>雙軌對話</h3>
+          <div class="lay-dir">Listen / Read / Reply · recommended</div>
+          <p class="lay-line">上半「聽」、下半「讀」，中間一條明確流向；底部固定操作帶。一屏看完一次來回。</p>
+        </div>
+        <div class="lay-stage">
+          <div class="wire">
+            <div class="w-status"><span>9:41</span><span>●●●</span></div>
+            <div class="w-nav">溝通<em>設定</em></div>
+            <div class="w-band"><i></i>即時識別 · 設備已連接<span>00:08</span></div>
+            <div class="w-body">
+              <div class="w-label"><span>01 / 聽 · 對方說</span><span>02 / 02</span></div>
+              <div class="w-box tinted">
+                <p class="w-text lg">好的，我們三點在電腦室見。</p>
+                <span class="w-text mute">還是改到四點比較方便…</span>
+              </div>
+              <div class="w-flow"><s></s>轉為觸覺 · 第 1 / 2 屏<s></s></div>
+              <div class="w-label"><span>02 / 讀 · 盲文點陣</span><span>08 / 14</span></div>
+              <div class="w-box tinted">
+                <div class="w-cells" data-cells="big"></div>
+                <div class="w-hint">共 2 屏 · 3 秒自動換屏</div>
+              </div>
+            </div>
+            <div class="w-dock">
+              <div class="w-mainbtn">按著說話 · 鬆開定稿</div>
+              <div class="w-chips"><span class="w-chip">好</span><span class="w-chip">謝謝</span><span class="w-chip">請再說一次</span></div>
+              <div class="w-handle">六點鍵盤 · 上滑展開</div>
+            </div>
+          </div>
+        </div>
+        <div class="lay-meta">
+          <dl class="kv">
+            <dt>版面單位</dt><dd>一次「聽 → 讀 → 回」，不是功能模組</dd>
+            <dt>點陣尺寸</dt><dd>升到 8 格大字（約 60rpx／格），首屏可讀</dd>
+            <dt>主操作</dt><dd>底部固定，單手可達；快捷語與鍵盤抽屜同區</dd>
+          </dl>
+          <div class="pro">優：視線零跳躍；明眼人與盲聾方看同一屏；改動集中在通話頁，風險最低。</div>
+          <div class="con">代價：小屏要精算高度，轉寫最多顯示 2 段，更早的內容要往「對話記錄」找。</div>
+          <div class="pick">推薦 · 最適合日常課堂與演示</div>
+        </div>
+      </article>
+
+      <article class="lay">
+        <div class="lay-head">
+          <div class="lay-no">LAYOUT 02</div>
+          <h3>單工聚焦</h3>
+          <div class="lay-dir">One task at a time</div>
+          <p class="lay-line">一屏只做一件事，用頂部分段切換「聽／讀／回」，其餘全部收起。資訊量最低。</p>
+        </div>
+        <div class="lay-stage">
+          <div class="wire">
+            <div class="w-status"><span>9:41</span><span>●●●</span></div>
+            <div class="w-nav">溝通<em>設定</em></div>
+            <div class="w-band"><i></i>即時識別 · 設備已連接<span>00:08</span></div>
+            <div class="w-body">
+              <div class="w-seg"><div>聽</div><div class="on">讀</div><div>回</div></div>
+              <div class="w-focus">
+                <div class="cap">02 / 讀 · 盲文點陣 08 / 14</div>
+                <div class="w-cells" data-cells="big"></div>
+                <div class="w-hint">第 1 / 2 屏 · 點一下換屏</div>
+              </div>
+              <div class="w-ghost" style="margin-top:9px">「聽」已收起 · 2 段</div>
+              <div class="w-ghost">「回」已收起 · 6 句快捷語</div>
+            </div>
+            <div class="w-dock">
+              <div class="w-mainbtn outline">停止並定稿</div>
+              <div class="w-handle">按住下方橫條可切換任務</div>
+            </div>
+            <div class="w-tabs"><div>溝通</div><div>工具</div><div class="on">科普</div></div>
+          </div>
+        </div>
+        <div class="lay-meta">
+          <dl class="kv">
+            <dt>版面單位</dt><dd>單一任務，全屏只呈現一個大區塊</dd>
+            <dt>點陣尺寸</dt><dd>最大（約 76rpx／格），可近距離觸讀對照</dd>
+            <dt>主操作</dt><dd>大目標、少選項，適合低視力與單手操作</dd>
+          </dl>
+          <div class="pro">優：對視障／低視力最友善；不會資訊過載；觸控目標可以做到最大。</div>
+          <div class="con">代價：看不見上下文，切換要多一次點擊；明眼協助者會覺得「資料被藏起來」。</div>
+          <div class="pick">適合 · 由盲聾方單獨操作的情境</div>
+        </div>
+      </article>
+
+      <article class="lay">
+        <div class="lay-head">
+          <div class="lay-no">LAYOUT 03</div>
+          <h3>會話流</h3>
+          <div class="lay-dir">Conversation cards</div>
+          <p class="lay-line">每一來回是一張卡：對方的話（文字＋點陣並排）緊接我的回覆，由下往上堆成對話。</p>
+        </div>
+        <div class="lay-stage">
+          <div class="wire">
+            <div class="w-status"><span>9:41</span><span>●●●</span></div>
+            <div class="w-nav">溝通<em>設定</em></div>
+            <div class="w-band"><i></i>即時識別 · 設備已連接<span>00:08</span></div>
+            <div class="w-body">
+              <div class="w-card">
+                <div class="who">對方 · 14:02</div>
+                <p class="w-text">你好，我想確認今天下午的課堂安排。</p>
+                <div class="mini"><i class="on"></i><i></i><i class="on"></i><i></i><i class="on"></i><i></i><i></i><i class="on"></i></div>
+              </div>
+              <div class="w-card reply">
+                <div class="who">我 · 14:02</div>
+                <p class="w-text">三點見</p>
+              </div>
+              <div class="w-card">
+                <div class="who">對方 · 14:03</div>
+                <p class="w-text lg">好的，我們三點在電腦室見。</p>
+                <div class="mini"><i class="on"></i><i class="on"></i><i></i><i class="on"></i><i></i><i class="on"></i><i class="on"></i><i></i></div>
+                <div class="w-hint" style="text-align:left">展開看完整 14 方點陣</div>
+              </div>
+              <div class="w-ghost">灰色 interim：還是改到四點…</div>
+            </div>
+            <div class="w-dock">
+              <div class="w-compose"><div class="field"></div><div class="send"></div></div>
+              <div class="w-chips" style="margin-top:7px;margin-bottom:0"><span class="w-chip">好</span><span class="w-chip">謝謝</span><span class="w-chip">六點鍵盤</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="lay-meta">
+          <dl class="kv">
+            <dt>版面單位</dt><dd>一來回一張卡，時間序由下往上</dd>
+            <dt>點陣尺寸</dt><dd>卡內縮圖；點一下展開成大字全屏</dd>
+            <dt>主操作</dt><dd>底部輸入帶＋快捷語，最接近即時通訊</dd>
+          </dl>
+          <div class="pro">優：最直觀、有上下文、最像「溝通」而不是「工具」；歷史不用另外開頁。</div>
+          <div class="con">代價：卡片密度高、點陣被縮小；要處理自動捲動跟隨與長對話效能。</div>
+          <div class="pick">適合 · 對外展示、家長日、需要看過程</div>
+        </div>
+      </article>
+
+    </div>
+  </div>
+
+  <div class="files">
+    <div>
+      <h2>四、這次會動到 TSX，不只是 SCSS</h2>
+      <ul>
+        <li><b>重排</b>：<code>src/pages/call/index.tsx</code> JSX 結構重寫、移除 <code>inCall</code> 兩段式、新增抽屜／分段／卡片狀態。</li>
+        <li><b>抽出</b>：<code>src/pages/input/index.tsx</code> 的六點鍵盤抽成共用元件 <code>src/components/BrailleKeyboard/</code>，供通話頁抽屜與工具頁共用。</li>
+        <li><b>新增</b>：<code>src/pages/settings/index.*</code> 承接技術診斷、歷史、雲同步、BLE、反饋、日誌；並在 <code>src/app.config.ts</code> 註冊。</li>
+        <li><b>收斂</b>：<code>src/components/TabBar/index.tsx</code> 由 5 個 tab 改 3 個；<code>src/pages/device/index.tsx</code> 內容併入設定頁。</li>
+        <li><b>放大</b>：<code>src/components/BrailleCell/</code> 新增 xl 尺寸；<code>src/components/GuideModal/</code> 引導文案重寫。</li>
+        <li><b>版面</b>：<code>src/pages/call/index.scss</code> 整份重寫（不是換色）、<code>src/app.scss</code> 建 token。</li>
+      </ul>
+    </div>
+    <div>
+      <h2>五、保持不動的部分</h2>
+      <ul>
+        <li><b>業務邏輯零改動</b>：<code>src/services/*</code> 的 asr／ble／braille／protocol／textClean／pinyin／cloud 全不动。</li>
+        <li><b>雲端零改動</b>：<code>cloudfunctions/*</code>、CloudBase 路由、HTTP 網關、密鑰設定都不用重新部署。</li>
+        <li><b>資料與隱私</b>：歷史仍由使用者主動開啟才上傳；技術診斷頁不顯示任何密鑰內容。</li>
+        <li><b>功能需求</b>：PRD 的 FR 編號維持，版面重構只改呈現與功能位置，不改驗收條件。</li>
+      </ul>
+      <div class="box">驗證：bun run build:weapp<br>→ node scripts/check-dist.mjs（5→6 頁註冊、無裸 process.env）<br>→ tests/core.test.ts（38 項）<br>→ 微信開發者工具端到端實測</div>
+      <p style="font-size:12px;line-height:1.8;color:var(--accent);margin:14px 0 0">✅ 已選定 <b>① 雙軌對話 ＋ C 青瓷·靜謐</b> 並落地：<code>src/</code> 與 <code>dist/</code> 已更新、6 頁註冊、編譯與 38 項核心測試全綠。另追加五項功能（手動翻屏／暫停輪播、點方查閱、放大閱讀、重聽／複製轉寫、常用語自訂），詳見 <code>README.md</code>「畫面配置」。</p>
+    </div>
+  </div>
+
+  <footer>
+    <span>配色屬另一份文件：docs/ui-style-proposals.html（四款視覺方向）。先定結構，再套風格。</span>
+    <span>線框稿為結構示意，不代表最終字級與間距。</span>
+  </footer>
+
+</div>
+<script>
+var patterns = ['110000','100100','011000','101010','010100','111000','001100','100010'];
+var html = patterns.map(function (p) {
+  return '<span class="w-cell' + (p === patterns[0] ? '' : '') + '">' + p.split('').map(function (v) {
+    return '<i class="' + (v === '1' ? 'on' : '') + '"></i>';
+  }).join('') + '</span>';
+}).join('');
+Array.prototype.forEach.call(document.querySelectorAll('[data-cells]'), function (el) {
+  el.innerHTML = html;
+  if (el.getAttribute('data-cells') === 'big') {
+    Array.prototype.forEach.call(el.children, function (c) { c.classList.add('big'); });
+  }
+});
+</script>
+</body>
+</html>

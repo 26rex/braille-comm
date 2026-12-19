@@ -1,0 +1,57 @@
+{
+  "name": "braille-comm",
+  "version": "1.0.0",
+  "private": true,
+  "description": "盲聾人士遠程視像溝通系統 - 微信小程序端",
+  "templateInfo": {
+    "name": "default",
+    "typescript": true,
+    "css": "sass"
+  },
+  "scripts": {
+    "build:weapp": "taro build --type weapp",
+    "build:h5": "TARO_OUT_DIR=dist-h5 taro build --type h5",
+    "dev:weapp": "npm run build:weapp -- --watch",
+    "dev:h5": "TARO_OUT_DIR=dist-h5 taro build --type h5 --watch",
+    "build:weapp:si": "ENABLE_WECHAT_SI=1 taro build --type weapp",
+    "dev:weapp:si": "ENABLE_WECHAT_SI=1 taro build --type weapp --watch",
+    "serve:h5": "node scripts/serve-h5.mjs",
+    "mic-bridge": "node scripts/mic-bridge.mjs"
+  },
+  "browserslist": [
+    "last 3 versions",
+    "Android >= 4.1",
+    "ios >= 8"
+  ],
+  "dependencies": {
+    "@babel/runtime": "^7.24.7",
+    "@tarojs/components": "4.1.9",
+    "@tarojs/helper": "4.1.9",
+    "@tarojs/plugin-framework-react": "4.1.9",
+    "@tarojs/plugin-platform-weapp": "4.1.9",
+    "@tarojs/react": "4.1.9",
+    "@tarojs/runtime": "4.1.9",
+    "@tarojs/shared": "4.1.9",
+    "@tarojs/taro": "4.1.9",
+    "pinyin-pro": "^3.29.5",
+    "react": "^18.0.0",
+    "react-dom": "^18.0.0"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.8.0",
+    "@babel/preset-react": "^7.29.7",
+    "@tarojs/cli": "4.1.9",
+    "@tarojs/plugin-platform-h5": "^4.1.9",
+    "@tarojs/webpack5-runner": "4.1.9",
+    "@types/react": "^18.0.0",
+    "@types/webpack-env": "^1.13.6",
+    "babel-preset-taro": "4.1.9",
+    "jest": "^29.7.0",
+    "jest-environment-jsdom": "^29.5.0",
+    "react-refresh": "^0.14.0",
+    "stylelint": "^14.4.0",
+    "ts-node": "^10.9.1",
+    "typescript": "^5.1.0",
+    "webpack": "5.91.0"
+  }
+}

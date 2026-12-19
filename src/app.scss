@@ -1,0 +1,71 @@
+/**
+ * 全域設計 token — C 青瓷·靜謐
+ * 只放色彩／字階／間距／圓角／動效變數，元件樣式各自引用。
+ * 小程序用 page 承載變數，H5 用 body 承載，兩邊都有一份。
+ */
+@mixin design-tokens {
+  /* 色彩：青瓷釉面 + 深松綠 + 銅金只做裝飾線 */
+  --c-bg: #edf1ec;
+  --c-surface: #f8faf7;
+  --c-surface-2: #e1e9e2;
+  --c-text: #18332e;
+  --c-muted: #5b6f68;
+  --c-accent: #1f5b4e;
+  --c-on-accent: #f8faf7;
+  --c-line: #cbd8d0;
+  --c-metal: #b08d57;
+  --c-cell: #f2f6f1;
+  --c-dot-on: #1f5b4e;
+  --c-dot-off: #b9c9bf;
+  --c-danger: #a83a2b;
+  --c-warn: #8a642b;
+
+  /* 圓角：大圓角撐起青瓷的溫潤感 */
+  --r-sm: 8rpx;
+  --r-md: 16rpx;
+  --r-lg: 28rpx;
+  --r-pill: 999rpx;
+
+  /* 間距：4-based，rpx */
+  --sp-1: 8rpx;
+  --sp-2: 16rpx;
+  --sp-3: 24rpx;
+  --sp-4: 40rpx;
+  --sp-5: 64rpx;
+
+  /* 字階 */
+  --fs-caption: 22rpx;
+  --fs-body: 30rpx;
+  --fs-lead: 36rpx;
+  --fs-title: 42rpx;
+  --fs-display: 52rpx;
+
+  /* 動效 */
+  --dur-fast: 180ms;
+  --dur-base: 320ms;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+page {
+  @include design-tokens;
+  background-color: var(--c-bg);
+  color: var(--c-text);
+  font-family: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
+}
+
+body {
+  @include design-tokens;
+}
+
+/* H5 端：Taro 默認把根容器高度鎖死，導致長頁面無法滾動 */
+.taro_router,
+.taro_page {
+  min-height: 100vh !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+}
+
+body,
+html {
+  overflow-y: auto;
+}

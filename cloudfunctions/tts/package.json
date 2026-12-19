@@ -1,0 +1,9 @@
+{
+  "name": "tts",
+  "version": "1.0.0",
+  "description": "文本 → 騰訊雲語音合成（base64 mp3），支援 wx.cloud 與 HTTP 網關兩種入口",
+  "main": "index.js",
+  "dependencies": {
+    "tencentcloud-sdk-nodejs-tts": "^4.0.900"
+  }
+}

@@ -1,0 +1,109 @@
+.guide-mask {
+  position: fixed;
+  inset: 0;
+  background: rgba(24, 51, 46, 0.55);
+  z-index: 999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48rpx;
+}
+
+.guide-modal {
+  width: 600rpx;
+  background: var(--c-surface);
+  border-top: 3rpx solid var(--c-metal);
+  border-radius: var(--r-lg);
+  padding: 48rpx 40rpx 40rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  .guide-icon {
+    font-size: 48rpx;
+    color: var(--c-accent);
+    letter-spacing: 8rpx;
+  }
+
+  .guide-title {
+    font-size: var(--fs-title);
+    font-weight: 500;
+    color: var(--c-text);
+    letter-spacing: 0.02em;
+    margin: 20rpx 0 24rpx;
+    text-align: center;
+  }
+
+  .guide-story {
+    font-size: var(--fs-body);
+    color: var(--c-muted);
+    line-height: 1.75;
+    text-align: justify;
+    margin-bottom: 32rpx;
+  }
+}
+
+.guide-steps {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 24rpx;
+  margin-bottom: 40rpx;
+
+  .guide-step {
+    display: flex;
+    align-items: center;
+    gap: 20rpx;
+
+    .step-num {
+      width: 56rpx;
+      height: 56rpx;
+      border-radius: 50%;
+      border: 2rpx solid var(--c-accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+
+      .step-num-text {
+        color: var(--c-accent);
+        font-size: 28rpx;
+        font-weight: 500;
+      }
+    }
+
+    .step-body {
+      display: flex;
+      flex-direction: column;
+      gap: 4rpx;
+
+      .step-title {
+        font-size: 28rpx;
+        color: var(--c-text);
+        font-weight: 500;
+      }
+
+      .step-desc {
+        font-size: var(--fs-caption);
+        color: var(--c-muted);
+      }
+    }
+  }
+}
+
+.guide-btn {
+  width: 100%;
+  height: 88rpx;
+  background: var(--c-accent);
+  border-radius: var(--r-pill);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  .guide-btn-text {
+    color: var(--c-on-accent);
+    font-size: var(--fs-body);
+    font-weight: 500;
+    letter-spacing: 0.06em;
+  }
+}

@@ -1,0 +1,718 @@
+/**
+ * 通話頁 — 雙軌對話版面（C 青瓷·靜謐）
+ * 結構：狀態帶 → 01 聽 → 流向 → 02 讀 → 底部固定操作帶（回）
+ * 波形獨立區已取消，併入主鍵的狀態環。
+ */
+.call-page {
+  min-height: 100vh;
+  padding: var(--sp-3) var(--sp-3) calc(400rpx + env(safe-area-inset-bottom));
+  box-sizing: border-box;
+  background: var(--c-bg);
+}
+
+/* 精簡狀態帶 */
+.top-band {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-1) var(--sp-1) var(--sp-3);
+  border-bottom: 1rpx solid var(--c-line);
+  margin-bottom: var(--sp-3);
+
+  .band-mark {
+    width: 18rpx;
+    height: 18rpx;
+    flex-shrink: 0;
+    border: 2rpx solid var(--c-accent);
+    border-radius: 50%;
+
+    &.is-live {
+      background: var(--c-accent);
+      animation: bandPulse 1.2s ease-in-out infinite;
+    }
+
+    &.no-motion { animation: none; }
+  }
+
+  .band-text {
+    font-size: var(--fs-caption);
+    color: var(--c-text);
+    font-weight: 500;
+    flex-shrink: 0;
+  }
+
+  .band-device {
+    font-size: var(--fs-caption);
+    color: var(--c-muted);
+    margin-left: auto;
+    flex-shrink: 0;
+  }
+
+  .band-timer {
+    font-size: var(--fs-caption);
+    color: var(--c-muted);
+    font-family: Menlo, Consolas, monospace;
+    flex-shrink: 0;
+  }
+
+  .band-end,
+  .band-clear {
+    font-size: var(--fs-caption);
+    padding: 6rpx 18rpx;
+    border: 1rpx solid var(--c-line);
+    border-radius: var(--r-pill);
+    flex-shrink: 0;
+  }
+
+  .band-end {
+    color: var(--c-accent);
+  }
+
+  /* 清空：次要動作，與「結束」區分；無內容時淡出但保留點擊區 */
+  .band-clear {
+    color: var(--c-muted);
+
+    &.is-disabled {
+      opacity: 0.4;
+    }
+  }
+}
+
+@keyframes bandPulse {
+  0%, 100% { transform: scale(1); opacity: 0.85; }
+  50% { transform: scale(1.22); opacity: 1; }
+}
+
+/* 01 聽 / 02 讀 共用軌道 */
+.track {
+  margin-bottom: var(--sp-2);
+}
+
+.track-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-2);
+
+  .track-no {
+    font-size: var(--fs-caption);
+    font-family: Menlo, Consolas, monospace;
+    letter-spacing: 0.1em;
+    color: var(--c-accent);
+  }
+
+  .track-name {
+    font-size: var(--fs-body);
+    font-weight: 500;
+    color: var(--c-text);
+    letter-spacing: 0.04em;
+  }
+
+  .track-meta {
+    margin-left: auto;
+    font-size: var(--fs-caption);
+    color: var(--c-muted);
+    font-family: Menlo, Consolas, monospace;
+  }
+}
+
+.track-foot {
+  display: block;
+  font-size: var(--fs-caption);
+  color: var(--c-muted);
+  margin-top: var(--sp-1);
+  padding-left: var(--sp-1);
+}
+
+.listen-box {
+  background: var(--c-surface);
+  border: 1rpx solid var(--c-line);
+  border-left: 4rpx solid var(--c-accent);
+  border-radius: 0 var(--r-lg) var(--r-lg) 0;
+  padding: var(--sp-3);
+  min-height: 176rpx;
+  box-sizing: border-box;
+}
+
+.listen-paras {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.listen-para {
+  display: block;
+  font-size: var(--fs-lead);
+  line-height: 1.65;
+  color: var(--c-text);
+  word-break: break-word;
+}
+
+/* 即時識別文字：邊說邊刷新，獨立成醒目區塊（原本只是灰色斜體，很容易被忽略） */
+.listen-live {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+  padding: var(--sp-2);
+  background: var(--c-cell);
+  border-left: 3rpx solid var(--c-metal);
+  border-radius: 0 var(--r-md) var(--r-md) 0;
+
+  &.no-motion {
+    .live-dot,
+    .listen-interim::after { animation: none; }
+  }
+}
+
+.live-dot {
+  width: 14rpx;
+  height: 14rpx;
+  border-radius: 50%;
+  background: var(--c-accent);
+  flex-shrink: 0;
+  margin-top: 14rpx;
+  animation: livePulse 1s ease-in-out infinite;
+}
+
+@keyframes livePulse {
+  0%, 100% { opacity: 0.35; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1.15); }
+}
+
+.listen-live-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6rpx;
+}
+
+.listen-live-tag {
+  display: block;
+  font-size: var(--fs-caption);
+  color: var(--c-accent);
+  letter-spacing: 0.06em;
+}
+
+.listen-interim {
+  display: block;
+  font-size: var(--fs-lead);
+  line-height: 1.6;
+  color: var(--c-text);
+  word-break: break-word;
+
+  &::after {
+    content: '';
+    display: inline-block;
+    width: 3rpx;
+    height: 28rpx;
+    background: var(--c-accent);
+    margin-left: 6rpx;
+    vertical-align: -4rpx;
+    animation: caretBlink 0.9s step-end infinite;
+  }
+}
+
+@keyframes caretBlink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+.listen-empty {
+  display: block;
+  font-size: var(--fs-body);
+  line-height: 1.7;
+  color: var(--c-muted);
+}
+
+/* 聽 → 讀 的流向分隔：銅金髮絲線 */
+.flow {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: var(--sp-2) 0 var(--sp-3);
+
+  .flow-line {
+    flex: 1;
+    height: 1rpx;
+    background: var(--c-metal);
+    opacity: 0.7;
+  }
+
+  .flow-text {
+    font-size: var(--fs-caption);
+    color: var(--c-accent);
+    letter-spacing: 0.06em;
+    flex-shrink: 0;
+  }
+}
+
+.read-box {
+  background: var(--c-surface);
+  border: 1rpx solid var(--c-line);
+  border-top: 2rpx solid var(--c-metal);
+  border-radius: var(--r-lg);
+  padding: var(--sp-3);
+  box-sizing: border-box;
+}
+
+/**
+ * 8 方盲文視窗：彈性平分，不用固定 rpx 累加。
+ * 可用寬約 618rpx，固定格 8×84=672rpx 會溢出 54rpx；
+ * 交給 flex:1 + min-width:0 後，任何容器寬度都剛好鋪滿、不外溢。
+ */
+.braille-window {
+  display: flex;
+  align-items: center;
+  background: var(--c-cell);
+  border: 1rpx solid var(--c-line);
+  border-radius: var(--r-md);
+  padding: var(--sp-2);
+  box-sizing: border-box;
+  overflow: hidden;
+
+  .cell-tap {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 2rpx;
+    box-sizing: border-box;
+  }
+
+  /* 說話中的草稿態：用底色與銅金邊區隔「尚未定稿」 */
+  &.is-preview {
+    border-color: var(--c-metal);
+    background: var(--c-surface-2);
+  }
+}
+
+.draft-badge {
+  display: block;
+  font-size: var(--fs-caption);
+  color: var(--c-warn);
+  letter-spacing: 0.04em;
+  margin-bottom: var(--sp-2);
+}
+
+.read-hint {
+  display: block;
+  font-size: var(--fs-caption);
+  color: var(--c-muted);
+  text-align: center;
+  margin-top: var(--sp-2);
+}
+
+/* 底部固定操作帶（回） */
+.dock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(104rpx + env(safe-area-inset-bottom));
+  z-index: 90;
+  background: var(--c-surface);
+  border-top: 1rpx solid var(--c-line);
+  padding: var(--sp-2) var(--sp-3) var(--sp-3);
+  box-sizing: border-box;
+}
+
+.reply-echo {
+  display: block;
+  font-size: var(--fs-caption);
+  color: var(--c-muted);
+  margin-bottom: var(--sp-2);
+  padding-left: var(--sp-1);
+}
+
+.main-key {
+  height: 96rpx;
+  border-radius: var(--r-pill);
+  background: var(--c-accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+
+  .key-ring {
+    width: 40rpx;
+    height: 40rpx;
+    border: 3rpx solid var(--c-on-accent);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+  }
+
+  .key-core {
+    width: 14rpx;
+    height: 14rpx;
+    border-radius: 50%;
+    background: var(--c-on-accent);
+  }
+
+  /* 啟動／收尾中的 Loading：按下即轉，不等 onStart */
+  .key-spinner {
+    width: 28rpx;
+    height: 28rpx;
+    border: 3rpx solid rgba(248, 250, 247, 0.35);
+    border-top-color: var(--c-on-accent);
+    border-radius: 50%;
+    box-sizing: border-box;
+    animation: keySpin 0.8s linear infinite;
+  }
+
+  &.is-live .key-ring {
+    animation: keyPulse 1.2s ease-in-out infinite;
+  }
+
+  /* 轉圈時關掉呼吸放大，兩個動畫疊在一起會抖（放在 is-live 之後才蓋得住） */
+  &.is-busy {
+    opacity: 0.9;
+
+    .key-ring {
+      animation: none;
+    }
+  }
+
+  &.no-motion .key-ring,
+  &.no-motion .key-spinner {
+    animation: none;
+  }
+
+  .key-label {
+    color: var(--c-on-accent);
+    font-size: var(--fs-body);
+    font-weight: 500;
+    letter-spacing: 0.08em;
+  }
+}
+
+@keyframes keyPulse {
+  0%, 100% { transform: scale(1); opacity: 0.85; }
+  50% { transform: scale(1.24); opacity: 1; }
+}
+
+@keyframes keySpin {
+  to { transform: rotate(360deg); }
+}
+
+.quick-row {
+  width: 100%;
+  white-space: nowrap;
+  margin-top: var(--sp-2);
+}
+
+.quick-chip {
+  display: inline-block;
+  font-size: var(--fs-caption);
+  color: var(--c-text);
+  padding: 10rpx 22rpx;
+  border: 1rpx solid var(--c-line);
+  border-radius: var(--r-pill);
+  background: var(--c-cell);
+  margin-right: var(--sp-1);
+}
+
+.drawer-handle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-1);
+  margin-top: var(--sp-2);
+  min-height: 44rpx;
+
+  .drawer-bar {
+    width: 64rpx;
+    height: 4rpx;
+    border-radius: 2rpx;
+    background: var(--c-line);
+  }
+
+  .drawer-text {
+    font-size: var(--fs-caption);
+    color: var(--c-muted);
+  }
+}
+
+/* 聽區工具列（重聽／複製） */
+.track-tools {
+  display: flex;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+  padding-left: var(--sp-1);
+}
+
+.tool-btn {
+  font-size: var(--fs-caption);
+  color: var(--c-accent);
+  padding: 8rpx 18rpx;
+  border: 1rpx solid var(--c-line);
+  border-radius: var(--r-pill);
+  background: var(--c-surface);
+}
+
+.track-action {
+  font-size: var(--fs-caption);
+  color: var(--c-accent);
+  padding: 6rpx 18rpx;
+  border: 1rpx solid var(--c-line);
+  border-radius: var(--r-pill);
+  flex-shrink: 0;
+  margin-left: var(--sp-1);
+}
+
+/* 盲方可點選查閱 */
+.cell-tap {
+  display: inline-flex;
+  border-radius: var(--r-sm);
+  transition: background-color var(--dur-fast) var(--ease);
+
+  &.is-active {
+    background: var(--c-surface-2);
+  }
+}
+
+/* 手動翻屏與暫停輪播 */
+.pager {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+}
+
+.pager-btn {
+  font-size: var(--fs-caption);
+  color: var(--c-accent);
+  padding: 10rpx 20rpx;
+  border: 1rpx solid var(--c-line);
+  border-radius: var(--r-pill);
+  background: var(--c-surface);
+
+  &.is-disabled { opacity: 0.4; }
+
+  &.is-on {
+    background: var(--c-accent);
+    border-color: var(--c-accent);
+    color: var(--c-on-accent);
+  }
+}
+
+.pager-info {
+  font-size: var(--fs-caption);
+  color: var(--c-muted);
+  margin-left: auto;
+  font-family: Menlo, Consolas, monospace;
+}
+
+/* 點方查閱結果 */
+.inspect-card {
+  margin-top: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--c-cell);
+  border-left: 3rpx solid var(--c-metal);
+  border-radius: 0 var(--r-md) var(--r-md) 0;
+}
+
+.inspect-title {
+  display: block;
+  font-size: var(--fs-caption);
+  color: var(--c-text);
+  font-family: Menlo, Consolas, monospace;
+}
+
+.inspect-hits {
+  display: block;
+  margin-top: 6rpx;
+  font-size: var(--fs-body);
+  line-height: 1.6;
+  color: var(--c-accent);
+}
+
+.inspect-close {
+  display: block;
+  margin-top: var(--sp-1);
+  font-size: var(--fs-caption);
+  color: var(--c-muted);
+}
+
+/* 放大閱讀模式 */
+.zoom-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(24, 51, 46, 0.72);
+  z-index: 400;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--sp-3);
+}
+
+.zoom-panel {
+  width: 100%;
+  background: var(--c-surface);
+  border-top: 2rpx solid var(--c-metal);
+  border-radius: var(--r-lg);
+  padding: var(--sp-3);
+  box-sizing: border-box;
+}
+
+.zoom-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--sp-3);
+
+  .zoom-title {
+    font-size: var(--fs-body);
+    font-weight: 500;
+    color: var(--c-text);
+  }
+
+  .zoom-close {
+    font-size: var(--fs-caption);
+    color: var(--c-accent);
+    padding: 8rpx 18rpx;
+    border: 1rpx solid var(--c-line);
+    border-radius: var(--r-pill);
+  }
+}
+
+.zoom-cells {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sp-1);
+  background: var(--c-cell);
+  border: 1rpx solid var(--c-line);
+  border-radius: var(--r-md);
+  padding: var(--sp-2);
+}
+
+/* 輸入方式切換（語音／鍵盤打字） */
+.input-switch {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+}
+
+.input-chip {
+  font-size: var(--fs-caption);
+  color: var(--c-accent);
+  padding: 10rpx 24rpx;
+  border: 1rpx solid var(--c-line);
+  border-radius: var(--r-pill);
+  background: var(--c-surface);
+
+  &.is-on {
+    background: var(--c-accent);
+    border-color: var(--c-accent);
+    color: var(--c-on-accent);
+  }
+}
+
+.input-switch-hint {
+  font-size: var(--fs-caption);
+  color: var(--c-muted);
+}
+
+.text-panel {
+  margin-top: var(--sp-2);
+  background: var(--c-surface);
+  border: 1rpx solid var(--c-line);
+  border-left: 4rpx solid var(--c-metal);
+  border-radius: 0 var(--r-lg) var(--r-lg) 0;
+  padding: var(--sp-2);
+  box-sizing: border-box;
+}
+
+.text-input {
+  width: 100%;
+  min-height: 120rpx;
+  font-size: var(--fs-lead);
+  line-height: 1.5;
+  color: var(--c-text);
+  background: var(--c-cell);
+  border: 1rpx solid var(--c-line);
+  border-radius: var(--r-md);
+  padding: var(--sp-2);
+  box-sizing: border-box;
+}
+
+.text-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+}
+
+.tool-btn--primary {
+  background: var(--c-accent);
+  border-color: var(--c-accent);
+  color: var(--c-on-accent);
+}
+
+/* 硬件顯示方式（整段／一次一字／一次一詞） */
+.hw-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+}
+
+.hw-label {
+  font-size: var(--fs-caption);
+  color: var(--c-muted);
+  letter-spacing: 0.04em;
+}
+
+.hw-chip {
+  font-size: var(--fs-caption);
+  color: var(--c-accent);
+  padding: 8rpx 20rpx;
+  border: 1rpx solid var(--c-line);
+  border-radius: var(--r-pill);
+  background: var(--c-surface);
+
+  &.is-on {
+    background: var(--c-accent);
+    border-color: var(--c-accent);
+    color: var(--c-on-accent);
+  }
+}
+
+.hw-replay {
+  margin-left: auto;
+  font-size: var(--fs-caption);
+  color: var(--c-metal);
+  padding: 8rpx 20rpx;
+  border: 1rpx solid var(--c-metal);
+  border-radius: var(--r-pill);
+  background: var(--c-surface);
+}
+
+.hw-note {
+  display: block;
+  margin-top: var(--sp-1);
+  padding-left: var(--sp-1);
+  font-size: var(--fs-caption);
+  color: var(--c-muted);
+  line-height: 1.5;
+}
+
+.hw-badge {
+  display: block;
+  font-size: var(--fs-caption);
+  color: var(--c-accent);
+  letter-spacing: 0.04em;
+  margin-bottom: var(--sp-2);
+}

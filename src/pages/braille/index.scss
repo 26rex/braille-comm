@@ -1,0 +1,130 @@
+.braille-page {
+  width: 100%;
+  padding: 24rpx 24rpx calc(140rpx + env(safe-area-inset-bottom));
+  /* 卡片內是 100% 寬的表單控制項，padding 必須算進盒寬，否則右側會溢出 */
+  box-sizing: border-box;
+  overflow-x: hidden;
+}
+
+.input-section {
+  width: 100%;
+  background: var(--c-surface);
+  border-radius: 16rpx;
+  padding: 24rpx;
+  margin-bottom: 24rpx;
+  box-sizing: border-box;
+
+  .section-title {
+    display: block;
+    font-size: 26rpx;
+    color: var(--c-muted);
+    margin-bottom: 12rpx;
+  }
+
+  .input-area {
+    display: block;
+    width: 100%;
+    min-height: 120rpx;
+    background: var(--c-cell);
+    border-radius: 8rpx;
+    padding: 16rpx;
+    font-size: 28rpx;
+    margin-bottom: 20rpx;
+    box-sizing: border-box;
+  }
+
+  .btn-convert {
+    width: 100%;
+    box-sizing: border-box;
+    background: var(--c-accent);
+    color: var(--c-surface);
+    border-radius: 48rpx;
+    margin: 0;
+  }
+
+  .input-hint {
+    display: block;
+    font-size: 22rpx;
+    color: var(--c-muted);
+    text-align: center;
+    margin-top: 12rpx;
+  }
+}
+
+.empty-tip {
+  background: var(--c-surface);
+  border: 2rpx dashed var(--c-line);
+  border-radius: 16rpx;
+  padding: 28rpx 24rpx;
+  font-size: 26rpx;
+  color: var(--c-muted);
+  text-align: center;
+}
+
+.warn-box {
+  background: var(--c-cell);
+  border: 2rpx solid var(--c-warn);
+  color: var(--c-metal);
+  border-radius: 8rpx;
+  padding: 16rpx;
+  font-size: 26rpx;
+  margin-bottom: 24rpx;
+}
+
+.result-section {
+  background: var(--c-surface);
+  border-radius: 16rpx;
+  padding: 24rpx;
+
+  .section-title {
+    display: block;
+    font-size: 26rpx;
+    color: var(--c-muted);
+    margin-bottom: 12rpx;
+    margin-top: 16rpx;
+  }
+}
+
+.text-box {
+  background: var(--c-cell);
+  border-radius: 8rpx;
+  padding: 16rpx;
+  font-size: 28rpx;
+}
+
+.braille-scroll {
+  width: 100%;
+  white-space: nowrap;
+
+  .braille-row {
+    display: inline-flex;
+    align-items: flex-end;
+  }
+
+  .cell-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-right: 12rpx;
+
+    .cell-code {
+      font-size: 18rpx;
+      color: var(--c-muted);
+      font-family: monospace;
+      margin-top: 4rpx;
+    }
+  }
+}
+
+.frame-box {
+  background: var(--c-text);
+  border-radius: 8rpx;
+  padding: 16rpx;
+
+  .frame-text {
+    font-size: 22rpx;
+    color: var(--c-on-accent);
+    font-family: Menlo, Consolas, monospace;
+    white-space: pre-wrap;
+  }
+}

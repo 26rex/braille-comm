@@ -1,0 +1,138 @@
+<svg viewBox="0 0 680 900" width="680" height="900" role="img" xmlns="http://www.w3.org/2000/svg" font-family="system-ui, sans-serif">
+<title>盲文點顯機硬件示意圖</title>
+<desc>上半部為微信小程序經 BLE 到 ESP32、PCA9685、SG90 舵機的訊號與接線；下半部為 3D 打印面板、頂針、凸輪與舵機的單格剖面，底部為供電注意事項。</desc>
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+<path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+</marker>
+<g id="dots6">
+<circle cx="0" cy="0" r="4" fill="none" stroke="#AFA9EC" stroke-width="0.8"/>
+<circle cx="14" cy="0" r="4" fill="none" stroke="#AFA9EC" stroke-width="0.8"/>
+<circle cx="0" cy="14" r="4" fill="none" stroke="#AFA9EC" stroke-width="0.8"/>
+<circle cx="14" cy="14" r="4" fill="none" stroke="#AFA9EC" stroke-width="0.8"/>
+<circle cx="0" cy="28" r="4" fill="none" stroke="#AFA9EC" stroke-width="0.8"/>
+<circle cx="14" cy="28" r="4" fill="none" stroke="#AFA9EC" stroke-width="0.8"/>
+</g>
+<g id="spring">
+<path d="M0 0 v5 l-4 3 l8 3 l-8 3 l8 3 l-8 3 l8 3 v5" fill="none" stroke="#888780" stroke-width="1"/>
+</g>
+</defs>
+<rect x="0" y="0" width="680" height="900" fill="#14161E"/>
+<text x="40" y="44" font-size="15" font-weight="500" fill="#EDEAF6">盲文點顯機硬件示意圖</text>
+<text x="40" y="64" font-size="12" fill="#A9A7B8">訊號鏈路 · 接線 · 3D 打印結構（示意版 8 格 / 完整版 48 通道）</text>
+
+<rect x="40" y="82" width="600" height="360" rx="16" fill="none" stroke="#3A3A46" stroke-width="0.5"/>
+<text x="56" y="106" font-size="13" font-weight="500" fill="#D3D1C7">A　訊號鏈路</text>
+<text x="56" y="124" font-size="11" fill="#888780">括號內為完整版 48 通道方案的數量</text>
+
+<rect x="56" y="136" width="196" height="48" rx="10" fill="#0C447C" stroke="#85B7EB" stroke-width="0.5"/>
+<text x="68" y="156" font-size="13" font-weight="500" fill="#B5D4F4">微信小程序</text>
+<text x="68" y="173" font-size="11" fill="#85B7EB">語音 → 盲文封包</text>
+
+<rect x="56" y="218" width="196" height="48" rx="10" fill="#0C447C" stroke="#85B7EB" stroke-width="0.5"/>
+<text x="68" y="238" font-size="13" font-weight="500" fill="#B5D4F4">ESP32 DevKit</text>
+<text x="68" y="255" font-size="11" fill="#85B7EB">BLE 從機 · 解幀校驗</text>
+
+<rect x="56" y="300" width="196" height="48" rx="10" fill="#0C447C" stroke="#85B7EB" stroke-width="0.5"/>
+<text x="68" y="320" font-size="13" font-weight="500" fill="#B5D4F4">PCA9685 ×1（×3）</text>
+<text x="68" y="337" font-size="11" fill="#85B7EB">16 路 PWM 舵機驅動</text>
+
+<rect x="56" y="382" width="196" height="48" rx="10" fill="#0C447C" stroke="#85B7EB" stroke-width="0.5"/>
+<text x="68" y="402" font-size="13" font-weight="500" fill="#B5D4F4">SG90 ×8（×48）</text>
+<text x="68" y="419" font-size="11" fill="#85B7EB">旋轉輸出 180°</text>
+
+<path d="M154 184 V214" fill="none" stroke="#888780" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M154 266 V296" fill="none" stroke="#888780" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M154 348 V378" fill="none" stroke="#888780" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+<text x="268" y="194" font-size="11" fill="#B4B2A9">BLE　服務 FFE0 / 寫入 FFE1</text>
+<text x="268" y="210" font-size="11" fill="#888780">幀 0xAA | len | data | checksum · ≤20 B</text>
+<text x="268" y="276" font-size="11" fill="#B4B2A9">I2C　SDA=GPIO21　SCL=GPIO22</text>
+<text x="268" y="292" font-size="11" fill="#888780">地址 0x40 / 0x41 / 0x42（級聯）</text>
+<text x="268" y="358" font-size="11" fill="#B4B2A9">PWM 50 Hz · 4096 級</text>
+<text x="268" y="374" font-size="11" fill="#888780">凸起 400 tick / 回落 150 tick</text>
+
+<rect x="300" y="382" width="196" height="48" rx="10" fill="#3C3489" stroke="#AFA9EC" stroke-width="0.5"/>
+<text x="312" y="402" font-size="13" font-weight="500" fill="#CECBF6">3D 打印凸輪／頂針</text>
+<text x="312" y="419" font-size="11" fill="#AFA9EC">導孔面板 · 復位彈簧</text>
+
+<rect x="528" y="382" width="112" height="48" rx="10" fill="#085041" stroke="#5DCAA5" stroke-width="0.5"/>
+<text x="540" y="402" font-size="13" font-weight="500" fill="#9FE1CB">盲文點陣</text>
+<text x="540" y="419" font-size="11" fill="#5DCAA5">8 格 × 6 點</text>
+
+<path d="M252 406 H296" fill="none" stroke="#888780" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M496 406 H524" fill="none" stroke="#888780" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+<rect x="40" y="458" width="600" height="342" rx="16" fill="none" stroke="#3A3A46" stroke-width="0.5"/>
+<text x="56" y="482" font-size="13" font-weight="500" fill="#D3D1C7">B　3D 打印主體結構</text>
+<text x="56" y="500" font-size="11" fill="#888780">上方為面板俯視（8 格），下方為單格升降機構剖面放大</text>
+
+<rect x="96" y="512" width="470" height="52" rx="8" fill="#26215C" stroke="#7F77DD" stroke-width="0.5"/>
+<use href="#dots6" x="120" y="524"/>
+<use href="#dots6" x="178" y="524"/>
+<use href="#dots6" x="236" y="524"/>
+<use href="#dots6" x="294" y="524"/>
+<use href="#dots6" x="352" y="524"/>
+<use href="#dots6" x="410" y="524"/>
+<use href="#dots6" x="468" y="524"/>
+<use href="#dots6" x="526" y="524"/>
+<circle cx="120" cy="524" r="4" fill="#FAC775"/>
+<circle cx="134" cy="552" r="4" fill="#FAC775"/>
+<circle cx="236" cy="538" r="4" fill="#FAC775"/>
+<circle cx="410" cy="524" r="4" fill="#FAC775"/>
+<circle cx="424" cy="538" r="4" fill="#FAC775"/>
+<circle cx="526" cy="552" r="4" fill="#FAC775"/>
+<text x="578" y="532" font-size="11" fill="#AFA9EC">面板</text>
+<text x="578" y="548" font-size="11" fill="#AFA9EC">×8 格</text>
+<text x="96" y="582" font-size="11" fill="#888780">點徑 Ø1.5 mm　點距 2.5 mm　格距 6 mm　凸起 0.5 mm</text>
+
+<rect x="140" y="606" width="320" height="16" rx="3" fill="#3C3489" stroke="#AFA9EC" stroke-width="0.5"/>
+<rect x="196" y="604" width="8" height="46" rx="4" fill="#7F77DD" stroke="#AFA9EC" stroke-width="0.5"/>
+<rect x="236" y="588" width="8" height="62" rx="4" fill="#CECBF6" stroke="#EEEDFE" stroke-width="0.5"/>
+<rect x="276" y="604" width="8" height="46" rx="4" fill="#7F77DD" stroke="#AFA9EC" stroke-width="0.5"/>
+<rect x="316" y="604" width="8" height="46" rx="4" fill="#7F77DD" stroke="#AFA9EC" stroke-width="0.5"/>
+<rect x="356" y="588" width="8" height="62" rx="4" fill="#CECBF6" stroke="#EEEDFE" stroke-width="0.5"/>
+<rect x="396" y="604" width="8" height="46" rx="4" fill="#7F77DD" stroke="#AFA9EC" stroke-width="0.5"/>
+
+<use href="#spring" x="200" y="650"/>
+<use href="#spring" x="240" y="650"/>
+<use href="#spring" x="280" y="650"/>
+<use href="#spring" x="320" y="650"/>
+<use href="#spring" x="360" y="650"/>
+<use href="#spring" x="400" y="650"/>
+
+<circle cx="200" cy="700" r="12" fill="#3C3489" stroke="#AFA9EC" stroke-width="0.5"/>
+<circle cx="240" cy="694" r="12" fill="#534AB7" stroke="#CECBF6" stroke-width="0.5"/>
+<circle cx="280" cy="700" r="12" fill="#3C3489" stroke="#AFA9EC" stroke-width="0.5"/>
+<circle cx="320" cy="700" r="12" fill="#3C3489" stroke="#AFA9EC" stroke-width="0.5"/>
+<circle cx="360" cy="694" r="12" fill="#534AB7" stroke="#CECBF6" stroke-width="0.5"/>
+<circle cx="400" cy="700" r="12" fill="#3C3489" stroke="#AFA9EC" stroke-width="0.5"/>
+
+<rect x="170" y="724" width="260" height="44" rx="8" fill="#0C447C" stroke="#85B7EB" stroke-width="0.5"/>
+<text x="300" y="750" font-size="11" fill="#B5D4F4" text-anchor="middle">SG90 舵機　示意版 8 個 / 完整版 48 個</text>
+<rect x="130" y="776" width="340" height="14" rx="3" fill="#26215C" stroke="#7F77DD" stroke-width="0.5"/>
+
+<text x="56" y="628" font-size="11" fill="#888780">剖面</text>
+<rect x="480" y="602" width="10" height="10" rx="2" fill="#3C3489" stroke="#AFA9EC" stroke-width="0.5"/>
+<text x="498" y="611" font-size="11" fill="#AFA9EC">打印件：面板／頂針／凸輪／底座</text>
+<rect x="480" y="624" width="10" height="10" rx="2" fill="#0C447C" stroke="#85B7EB" stroke-width="0.5"/>
+<text x="498" y="633" font-size="11" fill="#85B7EB">電子件：ESP32／PCA9685／舵機</text>
+<rect x="480" y="646" width="10" height="10" rx="2" fill="#633806" stroke="#FAC775" stroke-width="0.5"/>
+<text x="498" y="655" font-size="11" fill="#FAC775">凸起盲點（手指讀取面）</text>
+<text x="480" y="690" font-size="11" fill="#B4B2A9">① 舵機轉動</text>
+<text x="480" y="708" font-size="11" fill="#B4B2A9">② 凸輪抬起頂針</text>
+<text x="480" y="726" font-size="11" fill="#B4B2A9">③ 彈簧協助回落</text>
+<text x="480" y="758" font-size="11" fill="#888780">PULSE_UP　400 tick</text>
+<text x="480" y="776" font-size="11" fill="#888780">PULSE_DOWN　150 tick</text>
+
+<rect x="40" y="816" width="600" height="64" rx="12" fill="none" stroke="#3A3A46" stroke-width="0.5"/>
+<rect x="56" y="826" width="180" height="44" rx="8" fill="#633806" stroke="#FAC775" stroke-width="0.5"/>
+<text x="68" y="845" font-size="12" font-weight="500" fill="#FAC775">5V 4A（完整版 8A）</text>
+<text x="68" y="861" font-size="11" fill="#EF9F27">舵機電源接 PCA9685 V+</text>
+<rect x="248" y="826" width="180" height="44" rx="8" fill="#0C447C" stroke="#85B7EB" stroke-width="0.5"/>
+<text x="260" y="845" font-size="12" font-weight="500" fill="#B5D4F4">I2C 接線</text>
+<text x="260" y="861" font-size="11" fill="#85B7EB">21→SDA　22→SCL　共地</text>
+<rect x="440" y="826" width="200" height="44" rx="8" fill="#501313" stroke="#F09595" stroke-width="0.5"/>
+<text x="452" y="845" font-size="12" font-weight="500" fill="#F09595">注意：勿用 3.3V 供舵機</text>
+<text x="452" y="861" font-size="11" fill="#F09595">否則掉電重啟／燒板</text>
+</svg>
